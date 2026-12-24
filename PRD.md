@@ -202,22 +202,25 @@ ESPYRO Base is **strictly Light Mode** to guarantee readability under direct out
   * `DataPlate` -> Key-value technical spec sheets for Batteries & Airframes.
   * `CrewCard` -> Member directory cards (`ESPYRO / CREW ID`).
 
-### 5.3 Existing Brand Assets & Mandatory File Organization (AI Agent Action)
+### 5.3 Brand Assets & File Organization
 
-The project root (`ESPYRO-BASE/`) currently contains 8 raw brand PNG files placed by the owner. **During Milestone M1 scaffolding, the AI coding agent MUST move (not delete) all 8 files cleanly into `apps/web/public/assets/brand/`** and reference them exclusively through a centralized config file (`apps/web/src/config/brandAssets.ts`):
+All brand images live in `apps/web/public/assets/brand/`. Milestone M1 moved the owner's 8 original PNGs there from the project root (`Logo-PENS_HD.png` was renamed to `pens-logo.png`); **never delete them**. Five trimmed files synced from `espyro-website-main` sit beside them. Components reference these files only through `apps/web/src/config/brandAssets.ts`; the favicon (`index.html`) and the PWA manifest icon (`vite.config.ts`) point at `espyro-logo.png` directly.
 
-| Current Root Filename | Target Path (`apps/web/public/assets/brand/`) | Intended UI Usage |
+| File | Set | Current use |
 | :--- | :--- | :--- |
-| `espyro-logo.png` | `apps/web/public/assets/brand/espyro-logo.png` | Primary color emblem (Navbar mark, Favicon, PWA manifest icon) |
-| `espyro-logo-black.png` | `apps/web/public/assets/brand/espyro-logo-black.png` | Monochrome emblem (Print views / QR battery labels) |
-| `espyro-logo-white.png` | `apps/web/public/assets/brand/espyro-logo-white.png` | White emblem (Dark `--color-hangar` accent strips or mobile drawer) |
-| `espyro-typograph.png` | `apps/web/public/assets/brand/espyro-typograph.png` | Primary ESPYRO wordmark (Paired with `espyro-logo.png` in top navbar) |
-| `espyro-typograph-black.png` | `apps/web/public/assets/brand/espyro-typograph-black.png` | Monochrome wordmark (Print/export headers) |
-| `espyro-logo-full-original.png` | `apps/web/public/assets/brand/espyro-logo-full-original.png` | Full color lockup (Login page, Register via Invite Link page, Splash/About) |
-| `espyro-logo-full-original-black.png` | `apps/web/public/assets/brand/espyro-logo-full-original-black.png` | Monochrome full lockup (Printable flight/battery reports) |
-| `Logo-PENS_HD.png` | `apps/web/public/assets/brand/pens-logo.png` *(renamed to kebab-case)* | Institutional PENS badge (Login footer, Sidebar footer, Printable headers) |
+| `espyro-logo.png` | Original | Favicon, PWA manifest icon |
+| `espyro-logo-full-original-black.png` | Original | Printable battery QR label |
+| `espyro-logo-black.png` | Original | Not used in the UI; kept for monochrome print |
+| `espyro-logo-white.png` | Original | Not used in the UI; kept for dark surfaces |
+| `espyro-typograph.png` | Original | Not used in the UI; color wordmark |
+| `espyro-typograph-black.png` | Original | Not used in the UI; monochrome wordmark |
+| `espyro-logo-full-original.png` | Original | Not used in the UI; color lockup |
+| `pens-logo.png` | Original | Not used in the UI; full-size PENS badge |
+| `nav-mark.png`, `nav-word-navy.png` | Trimmed | Top navbar and mobile menu |
+| `nav-mark-white.png`, `nav-word-white.png` | Trimmed | Hangar panel on Login and Register |
+| `pens-compact.png` | Trimmed | PENS mark in the app shell, Login and Register |
 
-*Note: Because `Logo-PENS_HD.png` is \~1.2 MB, ensure it is rendered with explicit `width`/`height` attributes and `loading="lazy"` where appropriate, or generate an optimized web copy if needed while preserving aspect ratio.*
+*Note: `pens-logo.png` is \~1.2 MB. If it is ever rendered, give it explicit `width`/`height` attributes and `loading="lazy"` where appropriate, or use an optimized copy that keeps the aspect ratio.*
 
 ---
 
