@@ -15,6 +15,13 @@
       "when": 1798118346429,
       "tag": "0001_majestic_blink",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798128000000,
+      "tag": "0002_merge_subteams_and_general",
+      "breakpoints": true
     }
   ]
 }

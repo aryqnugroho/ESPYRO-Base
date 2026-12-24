@@ -178,8 +178,8 @@ describe('M1 API: migrations, auth, invites, handover, bootstrap', () => {
     });
     expect(bootRes.status).toBe(200);
     const boot = (await bootRes.json()) as {
-      divisions: unknown[];
-      subteams: unknown[];
+      divisions: { code: string }[];
+      subteams: { name: string }[];
       tags: unknown[];
       airframes: unknown[];
       batteries: unknown[];
@@ -187,8 +187,8 @@ describe('M1 API: migrations, auth, invites, handover, bootstrap', () => {
       noteTemplates: unknown[];
       referenceCategories: unknown[];
     };
-    expect(boot.divisions.length).toBeGreaterThanOrEqual(3);
-    expect(boot.subteams.length).toBeGreaterThanOrEqual(5);
+    expect(boot.divisions.map((d) => d.code).sort()).toEqual(['FW', 'LELA']);
+    expect(boot.subteams.map((s) => s.name).sort()).toEqual(['Electrical', 'Mechanical', 'Official', 'Programming']);
     expect(boot.airframes.length).toBeGreaterThanOrEqual(2);
     expect(boot.batteries.length).toBeGreaterThanOrEqual(2);
     expect(boot.checklists.length).toBeGreaterThanOrEqual(5);

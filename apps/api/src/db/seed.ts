@@ -31,7 +31,6 @@ export async function seedDatabase(db: AppDatabase, opts: SeedOptions = {}) {
   const divRows = [
     { name: 'Fixed Wing', code: 'FW', sortOrder: 1 },
     { name: 'LELA', code: 'LELA', sortOrder: 2 },
-    { name: 'General', code: 'GEN', sortOrder: 3 },
   ];
   for (const row of divRows) {
     await db.insert(divisions).values(row).onConflictDoNothing({ target: divisions.code });
@@ -40,10 +39,9 @@ export async function seedDatabase(db: AppDatabase, opts: SeedOptions = {}) {
   const divByCode = new Map(allDivs.map((d) => [d.code, d]));
   const lela = divByCode.get('LELA')!;
   const fw = divByCode.get('FW')!;
-  const gen = divByCode.get('GEN')!;
 
   // Subteams
-  const subteamNames = ['Mechanical', 'Electrical', 'GCS', 'Telemetry', 'Computer Vision'];
+  const subteamNames = ['Mechanical', 'Electrical', 'Programming', 'Official'];
   for (const [idx, name] of subteamNames.entries()) {
     await db.insert(subteams).values({ name, sortOrder: idx + 1 }).onConflictDoNothing({ target: subteams.name });
   }
@@ -72,7 +70,7 @@ export async function seedDatabase(db: AppDatabase, opts: SeedOptions = {}) {
         nrp: '0000000001',
         className: '4 D4 TE A',
         batchYear: 2023,
-        divisionId: gen.id,
+        divisionId: lela.id,
         role: 'LEADER',
       })
       .returning();
