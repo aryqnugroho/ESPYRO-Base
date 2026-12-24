@@ -103,7 +103,7 @@ Registri pack Li-Ion & Li-Po dengan `PageHeader` (`05 / BATTERY REGISTRY`), ring
 ![Halaman Detail Baterai](docs/screenshots/08-battery-detail.png)
 
 ### 9. Knowledge Base (`/knowledge`)
-`PageHeader` (`06 / KNOWLEDGE BASE`), tab tajam `Research Notes` / `Curated References` dengan penanda `<Star/>` aktif, pemilih 4 template catatan baru, daftar catatan riset lengkap, serta direktori referensi eksternal dengan tombol `Sudah Dibaca`.
+`PageHeader` (`06 / KNOWLEDGE BASE`), tab tajam `Research Notes` / `Curated References` dengan penanda `<Star/>` aktif, pemilih 4 template catatan baru, catatan riset dalam bentuk kartu yang dikelompokkan per divisi, serta direktori referensi eksternal dengan tombol `Sudah Dibaca`.
 
 ![Halaman Knowledge Base](docs/screenshots/09-knowledge.png)
 
