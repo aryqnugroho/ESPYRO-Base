@@ -74,7 +74,7 @@
   ],
   "narrative": {
     "northStar": "ESPYRO Ground Control Workspace",
-    "overview": "Synced directly with espyro-website-main: sharp aviation geometry (3px corners everywhere), layered navy shadows, #eaf0f6 chart strips, Hangar #0a1e33 contrast anchors (Login hero & Dashboard scorecard Strip), Star/Feathers/Corners/Contours motifs, and short 120-360ms operational motion, over a contour-map page ground with a slow two-layer parallax.",
+    "overview": "Synced directly with espyro-website-main: sharp aviation geometry (3px corners everywhere), layered navy shadows, #eaf0f6 chart strips, Hangar #0a1e33 contrast anchors (Login hero & Dashboard scorecard Strip), Star/Feathers/Corners/Contours motifs, and short 120-360ms operational motion, over a contour-map page ground with a slow parallax and a few scattered stars.",
     "keyCharacteristics": [
       "Dial ENERGY 2 / RHYTHM 2 / MOTION 3.",
       "Top navbar stays visible while scrolling, with nav-mark.png + nav-word-navy.png and the active Star marker underneath.",

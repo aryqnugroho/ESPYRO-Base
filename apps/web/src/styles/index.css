@@ -103,45 +103,36 @@
 }
 
 @layer components {
-  /* Page ground: a tileable contour map with a few stars, and survey marks above it. Both are fixed
-     pseudo-elements that drift up at their own speed while the page scrolls, which gives the depth. */
+  /* Page ground: a tileable contour map that drifts up slower than the page scrolls. The stars have their own
+     3 by 2 tile area, so no star repeats side by side, and they still sit on the contour lines. */
   .chart-ground {
     --tile: 720px;
     isolation: isolate;
     background: linear-gradient(180deg, var(--color-strip), var(--color-paper)) top / 100% 100vh no-repeat var(--color-paper);
   }
-  .chart-ground::before,
-  .chart-ground::after {
+  .chart-ground::before {
     content: "";
     position: fixed;
-    inset: 0 0 calc(-1 * var(--tile));
+    inset: 0 0 calc(-2 * var(--tile));
     z-index: -1;
     pointer-events: none;
-    background: url("./chart-ground.svg") center top / var(--tile);
-  }
-  .chart-ground::after {
-    background-image: url("./chart-marks.svg");
+    background:
+      url("./chart-stars.svg") center top / calc(3 * var(--tile)),
+      url("./chart-ground.svg") center top / var(--tile);
   }
   @media (min-width: 768px) {
     .chart-ground {
       --tile: 960px;
     }
   }
-  /* One tile per iteration, so the loop has no seam. Tile / speed = scroll distance per iteration.
-     shortcut: the drift stops after about 30,000px of scroll on phones; raise the counts if a page gets longer. */
+  /* Each iteration travels the full star area (2 tiles), so the loop has no seam. 0.15 is the drift speed.
+     shortcut: the drift stops after about 48,000px of scroll on phones; raise both 5s if a page gets longer. */
   @supports (animation-timeline: scroll()) {
     @media (prefers-reduced-motion: no-preference) {
-      .chart-ground::before,
-      .chart-ground::after {
-        --speed: 0.12;
+      .chart-ground::before {
         animation: chart-drift linear 5 both;
         animation-timeline: scroll(root);
-        animation-range: 0px calc(5 * var(--tile) / var(--speed));
-      }
-      .chart-ground::after {
-        --speed: 0.3;
-        animation-iteration-count: 12;
-        animation-range: 0px calc(12 * var(--tile) / var(--speed));
+        animation-range: 0px calc(5 * 2 * var(--tile) / 0.15);
       }
     }
   }
@@ -232,7 +223,7 @@
 
 @keyframes chart-drift {
   to {
-    transform: translateY(calc(-1 * var(--tile)));
+    transform: translateY(calc(-2 * var(--tile)));
   }
 }
 
