@@ -303,7 +303,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       {/* Main Content Canvas with snappy 220ms route enter transition */}
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-24 sm:px-6 md:py-7 md:pb-12 lg:px-8">
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-12 lg:px-8">
         <div key={location.pathname} className="page-enter">
           {children}
         </div>
@@ -345,8 +345,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="fixed inset-0 z-40 flex justify-end md:hidden"
         >
           <div className="fixed inset-0 bg-hangar/40" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
-          <div className="shadow-popover relative z-10 flex w-[290px] max-w-[85vw] flex-col border-l border-chart bg-surface text-ink">
-            <div className="flex h-14 items-center justify-between border-b border-chart bg-strip px-4">
+          {/* The panel scrolls as one, so short and landscape screens can still reach Logout */}
+          <div className="shadow-popover relative z-10 flex w-[290px] max-w-[85vw] flex-col overflow-y-auto overscroll-contain border-l border-chart bg-surface text-ink">
+            <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b border-chart bg-strip px-4">
               <div className="flex items-center gap-2">
                 <img
                   src={BRAND_ASSETS.navMark}
@@ -416,7 +417,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               })}
             </nav>
 
-            <div className="space-y-2.5 border-t border-chart bg-paper p-4">
+            <div className="space-y-2.5 border-t border-chart bg-paper p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={syncNow}
