@@ -112,10 +112,50 @@
   animation: espyro-shimmer 1.6s ease-in-out infinite;
 }
 
+/* Native <dialog>: eases out on open and close over a blurred backdrop.
+   display and overlay transition discretely so the closing frames stay on screen. */
+.espyro-dialog {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms ease-out,
+    overlay 180ms ease-out allow-discrete,
+    display 180ms ease-out allow-discrete;
+}
+.espyro-dialog[open] {
+  opacity: 1;
+  transform: none;
+}
+.espyro-dialog::backdrop {
+  background-color: rgba(10, 30, 51, 0);
+  backdrop-filter: blur(0);
+  transition:
+    background-color 180ms ease-out,
+    backdrop-filter 180ms ease-out,
+    overlay 180ms ease-out allow-discrete,
+    display 180ms ease-out allow-discrete;
+}
+.espyro-dialog[open]::backdrop {
+  background-color: rgba(10, 30, 51, 0.35);
+  backdrop-filter: blur(4px);
+}
+@starting-style {
+  .espyro-dialog[open] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  .espyro-dialog[open]::backdrop {
+    background-color: rgba(10, 30, 51, 0);
+    backdrop-filter: blur(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

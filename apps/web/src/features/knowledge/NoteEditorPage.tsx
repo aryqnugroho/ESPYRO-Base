@@ -1,5 +1,5 @@
 import '@blocknote/mantine/style.css';
-import { useEffect, useState, type ChangeEvent, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SuggestionMenu } from '@blocknote/core/extensions';
@@ -8,7 +8,7 @@ import { BlockNoteView } from '@blocknote/mantine';
 import { enumLabel, formatIndonesianDate } from '@espyro/shared';
 import { ChevronDown, Download, HelpCircle, History, Paperclip, Plus, RotateCcw, Save, X } from 'lucide-react';
 import { Star } from '../../components/ui/AviationMotifs';
-import { Button } from '../../components/ui/Button';
+import { Button, buttonClass } from '../../components/ui/Button';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { Input } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
@@ -70,6 +70,21 @@ const SIDE_MENU_OPTIONS: ComponentProps<typeof SideMenuController>['floatingUIOp
   },
 };
 
+// Weakest to strongest. Verifying is the main outcome of a review.
+const STATUS_ACTIONS = [
+  ['DRAFT', 'subtle'],
+  ['IN_PROGRESS', 'subtle'],
+  ['NEEDS_REVIEW', 'ghost'],
+  ['VERIFIED', 'primary'],
+] as const;
+
+const STATUS_RULES = [
+  ['DRAFT', 'Langsung terlihat oleh seluruh anggota tim.'],
+  ['IN_PROGRESS', 'Riset aktif yang disetujui Leader.'],
+  ['VERIFIED', 'Acuan resmi tim.'],
+  ['NEEDS_REVIEW', 'Otomatis aktif jika Member mengedit catatan Verified (versi lama disimpan di Revisions).'],
+] as const;
+
 function Property({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start gap-3">
@@ -111,7 +126,7 @@ export function NoteEditorPage() {
   const [version, setVersion] = useState(1);
   const [status, setStatus] = useState<NoteDTO['status']>('DRAFT');
   const [reviewNote, setReviewNote] = useState('');
-  const [showGuide, setShowGuide] = useState(false);
+  const guideRef = useRef<HTMLDialogElement>(null);
   const [showRevisions, setShowRevisions] = useState(false);
   const [conflictNote, setConflictNote] = useState<NoteDTO | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err' | 'warn'; text: string } | null>(null);
@@ -148,16 +163,13 @@ export function NoteEditorPage() {
   }
 
   useEffect(() => {
-    if (!showGuide && !conflictNote) return;
+    if (!conflictNote) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        setShowGuide(false);
-        setConflictNote(null);
-      }
+      if (e.key === 'Escape') setConflictNote(null);
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [showGuide, conflictNote]);
+  }, [conflictNote]);
 
   useEffect(() => {
     if (isNew && bootQ.data) {
@@ -354,7 +366,8 @@ export function NoteEditorPage() {
         <div className="flex shrink-0 items-center gap-2">
           <Button
             variant="ghost"
-            onClick={() => setShowGuide(true)}
+            aria-haspopup="dialog"
+            onClick={() => guideRef.current?.showModal()}
             className="flex-1 md:min-h-9 md:flex-none md:px-3 md:text-xs"
             icon={<HelpCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
           >
@@ -494,12 +507,13 @@ export function NoteEditorPage() {
         {/* Document Attachments Footer */}
         {!isNew && (
           <section className="space-y-3 border-t border-chart px-4 py-5 md:px-[72px]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-sans text-xs font-semibold text-body">
-                Lampiran File (PDF, CAD/STL, .param)
-              </span>
-              <label className="inline-flex min-h-11 shrink-0 cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy items-center gap-2 rounded-[2px] border border-chart bg-surface px-3 font-sans text-xs font-medium whitespace-nowrap text-navy hover:border-navy/40 hover:bg-strip">
-                <Paperclip className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-base font-semibold text-hangar">Lampiran</h2>
+                <p className="text-xs text-muted">PDF, CAD/STL, atau .param</p>
+              </div>
+              <label className={`${buttonClass('ghost')} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy`}>
+                <Paperclip className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                 <span>{uploadingAttach ? 'Uploading...' : 'Attach File'}</span>
                 <input type="file" className="sr-only" onChange={handleAttachment} disabled={uploadingAttach} />
               </label>
@@ -536,10 +550,8 @@ export function NoteEditorPage() {
 
         {/* Leader Review Workflow inside Document Footer */}
         {!isNew && isLeader && (
-          <section className="space-y-3 border-t border-chart bg-paper/50 px-4 py-5 md:px-[72px]">
-            <div className="font-sans text-xs font-semibold text-navy">
-              Leader Review & Status Workflow
-            </div>
+          <section className="space-y-4 border-t border-chart bg-paper/50 px-4 py-6 md:px-[72px]">
+            <h2 className="font-display text-base font-semibold text-hangar">Leader Review & Status Workflow</h2>
             <Input
               id="review-note"
               label="Catatan Review Leader (wajib jika Needs Review)"
@@ -547,14 +559,15 @@ export function NoteEditorPage() {
               value={reviewNote}
               onChange={(e) => setReviewNote(e.target.value)}
             />
-            <div className="flex flex-wrap gap-2">
-              {(['DRAFT', 'IN_PROGRESS', 'VERIFIED', 'NEEDS_REVIEW'] as const).map((st) => (
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              {STATUS_ACTIONS.map(([st, variant]) => (
                 <Button
                   key={st}
-                  variant={st === 'VERIFIED' ? 'primary' : st === 'NEEDS_REVIEW' ? 'danger' : 'ghost'}
+                  variant={variant}
                   onClick={() => statusMut.mutate(st)}
-                  loading={statusMut.isPending}
-                  disabled={st === status}
+                  loading={statusMut.isPending && statusMut.variables === st}
+                  disabled={st === status || statusMut.isPending}
+                  className={st === 'NEEDS_REVIEW' ? 'sm:ml-auto' : ''}
                 >
                   Set {enumLabel(st)}
                 </Button>
@@ -620,43 +633,47 @@ export function NoteEditorPage() {
         </Button>
       </div>
 
-      {/* Panduan Menulis Side Drawer */}
-      {showGuide && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Panduan Menulis"
-          className="fixed inset-0 z-40 flex justify-end"
-        >
-          <div className="fixed inset-0 bg-hangar/35" onClick={() => setShowGuide(false)} aria-hidden="true" />
-          <aside className="shadow-popover relative z-10 flex w-full max-w-md flex-col border-l border-chart bg-surface p-6">
-            <div className="flex items-center justify-between border-b border-chart pb-3">
-              <h2 className="font-display text-lg font-semibold text-ink">Panduan Menulis</h2>
-              <button
-                type="button"
-                onClick={() => setShowGuide(false)}
-                aria-label="Tutup panduan"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-chart hover:bg-strip"
-              >
-                <X className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="mt-4 space-y-4 overflow-y-auto text-sm leading-relaxed text-body">
-              <p>Ketik <code className="rounded bg-strip px-1.5 py-0.5 font-mono text-navy">/</code> di baris kosong untuk membuka menu blok (Heading, Daftar, Tabel, Kode, Checklist).</p>
-              <p>Tekan <code className="rounded bg-strip px-1.5 py-0.5 font-mono text-navy">Ctrl+V</code> untuk menempel screenshot diagram wiring atau grafik log langsung ke penyimpanan.</p>
-              <div className="border border-chart bg-paper p-4 text-sm">
-                <div className="font-sans text-xs font-semibold text-navy">Aturan Status Catatan</div>
-                <ul className="mt-2 list-disc space-y-1.5 pl-4">
-                  <li><strong>Draft:</strong> Langsung terlihat oleh seluruh anggota tim.</li>
-                  <li><strong>In Progress:</strong> Riset aktif yang disetujui Leader.</li>
-                  <li><strong>Verified:</strong> Acuan resmi tim.</li>
-                  <li><strong>Needs Review:</strong> Otomatis aktif jika Member mengedit catatan Verified (versi lama disimpan di Revisions).</li>
-                </ul>
-              </div>
-            </div>
-          </aside>
+      {/* showModal() brings the focus trap, Escape and focus return; a click on the backdrop also closes */}
+      <dialog
+        ref={guideRef}
+        aria-labelledby="guide-title"
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+        className="espyro-dialog shadow-popover m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] flex-col border border-chart bg-surface p-0 text-body open:flex"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-chart bg-strip py-2 pr-2 pl-5">
+          <h2 id="guide-title" className="flex items-center gap-2 font-display text-base font-semibold text-hangar">
+            <Star size={10} className="text-navy" />
+            <span>Panduan Menulis</span>
+          </h2>
+          <button
+            type="button"
+            onClick={() => guideRef.current?.close()}
+            aria-label="Tutup panduan"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-chart bg-surface text-navy hover:border-navy hover:bg-paper"
+          >
+            <X className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+          </button>
         </div>
-      )}
+        <div className="space-y-5 overflow-y-auto p-5 text-sm leading-relaxed">
+          <div className="space-y-2">
+            <p>Ketik <code className="rounded-[2px] bg-strip px-1.5 py-0.5 font-mono text-navy">/</code> di baris kosong untuk membuka menu blok (Heading, Daftar, Tabel, Kode, Checklist).</p>
+            <p>Tekan <code className="rounded-[2px] bg-strip px-1.5 py-0.5 font-mono text-navy">Ctrl+V</code> untuk menempel screenshot diagram wiring atau grafik log langsung ke penyimpanan.</p>
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-display text-sm font-semibold text-hangar">Aturan Status Catatan</h3>
+            <dl className="divide-y divide-chart border border-chart">
+              {STATUS_RULES.map(([st, text]) => (
+                <div key={st} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-start sm:gap-3">
+                  <dt className="sm:w-32 sm:shrink-0">
+                    <NoteStatusChip status={st} />
+                  </dt>
+                  <dd className="m-0">{text}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </dialog>
 
       {/* 409 Optimistic-Locking Conflict Modal */}
       {conflictNote && (
@@ -666,7 +683,7 @@ export function NoteEditorPage() {
           aria-label="Konflik Versi Terdeteksi"
           className="fixed inset-0 z-50 flex items-center justify-center bg-hangar/40 p-4"
         >
-          <div className="shadow-popover w-full max-w-2xl border border-chart bg-surface p-6">
+          <div className="shadow-popover max-h-full w-full max-w-2xl overflow-y-auto border border-chart bg-surface p-6">
             <h2 className="font-display text-lg font-semibold text-ink">Konflik Versi Terdeteksi (409)</h2>
             <p className="mt-1 text-sm text-body">
               Catatan ini telah diperbarui oleh <strong>{conflictNote.lastEditorName}</strong> ke versi <strong>v{conflictNote.version}</strong>.
