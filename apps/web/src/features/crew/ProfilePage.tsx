@@ -78,7 +78,6 @@ export function ProfilePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        code="07 / CREW PROFILE"
         title="Profile"
         description="Perbarui identitas kelas, angkatan, divisi, dan keamanan password akun Anda."
         breadcrumb={

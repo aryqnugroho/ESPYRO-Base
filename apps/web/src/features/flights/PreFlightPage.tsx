@@ -118,7 +118,6 @@ export function PreFlightPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        code="04 / PRE-FLIGHT"
         title="Pre-Flight Session"
         description="Membuat sesi In Flight, mengunci snapshot komponen historis, dan menandai baterai sedang terbang."
         breadcrumb={

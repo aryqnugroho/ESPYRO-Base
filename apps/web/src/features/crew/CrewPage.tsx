@@ -97,7 +97,6 @@ export function CrewPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        code="07 / CREW & INVITES"
         title="Crew & Invites"
         description="Direktori anggota aktif ESPYRO, manajemen link undangan, dan handover kepemimpinan tahunan."
       />

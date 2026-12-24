@@ -53,37 +53,26 @@ export function Contours({ className = '' }: { className?: string }) {
 }
 
 export function PageHeader({
-  code,
   title,
   description,
   breadcrumb,
   actions,
 }: {
-  code: string;
   title: string;
   description?: string;
   breadcrumb?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
-    <header className="relative isolate overflow-hidden border border-chart bg-strip px-5 py-5 text-navy sm:px-6 sm:py-6">
-      <Contours className="-z-10 opacity-[0.06]" />
-      {breadcrumb && <div className="mb-4">{breadcrumb}</div>}
+    <header className="border-b border-chart pb-5">
+      {breadcrumb && <div className="mb-3">{breadcrumb}</div>}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 font-mono text-xs font-medium tracking-[0.1em] text-navy uppercase">
-            <Star size={11} />
-            <span>{code}</span>
-          </div>
-          <h1 className="mt-1.5 font-display text-2xl leading-tight font-semibold tracking-[-0.03em] text-hangar sm:text-[28px]">
+          <h1 className="font-display text-[28px] leading-tight font-semibold tracking-[-0.03em] text-hangar sm:text-[32px]">
             {title}
           </h1>
-          <Feathers className="mt-2.5 text-navy" />
-          {description && (
-            <p className="mt-2.5 max-w-[64ch] text-sm leading-relaxed text-[#29496b]">
-              {description}
-            </p>
-          )}
+          <Feathers className="mt-2 text-navy" />
+          {description && <p className="mt-2 max-w-[64ch] text-sm leading-relaxed text-muted">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>

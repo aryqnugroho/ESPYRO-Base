@@ -159,7 +159,6 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        code="08 / MODULAR SETTINGS"
         title="Modular Settings"
         description="Kelola divisi, sub-tim, tag, katalog airframe/propulsi, pre-flight checklist, dan template langsung dari UI tanpa ubah kode."
       />

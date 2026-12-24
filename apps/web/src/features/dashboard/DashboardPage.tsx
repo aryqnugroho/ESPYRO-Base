@@ -1,11 +1,16 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
-import { CheckCircle2, Clock, PlaneTakeoff, Plus, Radar, ShieldCheck } from 'lucide-react';
-import { PageHeader, Star } from '../../components/ui/AviationMotifs';
-import { Skeleton } from '../../components/ui/Feedback';
-import { Instrument } from '../../components/ui/Instrument';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Link } from '@astryxdesign/core/Link';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { Selector } from '@astryxdesign/core/Selector';
+import { Skeleton } from '@astryxdesign/core/Skeleton';
+import { PlaneTakeoff, Plus } from 'lucide-react';
+import { PageHeader } from '../../components/ui/AviationMotifs';
 import { NoteStatusChip, StatusChip } from '../../components/ui/StatusChip';
 import { apiRequest } from '../../lib/api';
 import { useBootstrap } from '../../offline/useBootstrap';
@@ -101,289 +106,213 @@ export function DashboardPage() {
   }
   const hasPriorityItems = activeFlights.length > 0 || priorityBatteries.length > 0;
 
+  const kpi = data?.kpis;
+  const stats = [
+    { label: 'Penerbangan selesai', value: String(kpi?.totalFlights ?? 0) },
+    { label: 'Total waktu terbang', value: formatDurationMmSs(kpi?.cumulativeTimeOnAirSec ?? 0), unit: 'mm:ss' },
+    { label: 'Jarak terjauh', value: ((kpi?.maxRangeM ?? 0) / 1000).toFixed(2), unit: 'km' },
+    { label: 'Catatan terverifikasi', value: String(kpi?.verifiedNotesCount ?? 0) },
+  ];
+  const divisionOptions = [
+    { value: 'all', label: 'Semua Divisi' },
+    ...(bootQ.data?.divisions ?? []).filter((d) => d.isActive).map((d) => ({ value: d.id, label: d.name })),
+  ];
+
   return (
     <div className="space-y-6">
       <PageHeader
-        code="GCS / OPERATIONS HOME"
         title="Operations Home"
         description="Prioritas terbang hari ini, status baterai, dan catatan riset terbaru."
         actions={
           <>
-            <select
-              id="dash-division"
-              aria-label="Filter divisi"
-              value={divisionId}
-              onChange={(e) => setDivisionId(e.target.value)}
-              className="min-h-11 rounded-[2px] border border-chart bg-surface px-3 text-sm text-ink transition-colors duration-150 hover:border-navy focus-visible:border-navy"
-            >
-              <option value="">Semua Divisi</option>
-              {(bootQ.data?.divisions ?? []).filter((d) => d.isActive).map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-            <Link
-              to="/knowledge/notes/new"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[3px] border border-chart bg-surface px-3.5 font-sans text-sm font-semibold whitespace-nowrap text-navy transition-colors duration-150 hover:border-navy hover:bg-paper"
-            >
-              <Plus className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-              <span>New Note</span>
-            </Link>
-            <Link
-              to="/flights/preflight"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[3px] border border-[#d4b000] bg-signal px-4 font-sans text-sm font-semibold whitespace-nowrap text-ink transition-colors duration-150 hover:border-hangar hover:bg-signal-hover"
-            >
-              <PlaneTakeoff className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-              <span>Start Pre-Flight</span>
-            </Link>
+            <Selector
+              label="Filter divisi"
+              isLabelHidden
+              width={180}
+              options={divisionOptions}
+              value={divisionId || 'all'}
+              onChange={(v) => setDivisionId(!v || v === 'all' ? '' : v)}
+            />
+            <Button
+              label="New Note"
+              href="/knowledge/notes/new"
+              icon={<Plus className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />}
+            />
+            <Button
+              label="Start Pre-Flight"
+              variant="primary"
+              href="/flights/preflight"
+              icon={<PlaneTakeoff className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />}
+            />
           </>
         }
       />
 
-      {/* Dark Hangar 4-Channel Telemetry Strip (synced from espyro-website-main) */}
-      <section
-        aria-label="Season telemetry summary"
-        className="grid grid-cols-2 gap-px border border-[#294666] bg-[#294666] lg:grid-cols-4"
-      >
-        <Instrument
-          dark
-          channel="CH 01"
-          label="FLIGHTS"
-          value={dashQ.isLoading ? '-' : (data?.kpis.totalFlights ?? 0)}
-          meta="Total completed"
-          fillPct={48}
-          icon={<PlaneTakeoff className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />}
-        />
-        <Instrument
-          dark
-          channel="CH 02"
-          label="AIR TIME"
-          value={dashQ.isLoading ? '-' : formatDurationMmSs(data?.kpis.cumulativeTimeOnAirSec ?? 0)}
-          unit="mm:ss"
-          meta="Kumulatif efektif"
-          fillPct={59}
-          icon={<Clock className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />}
-        />
-        <Instrument
-          dark
-          channel="CH 03"
-          label="MAX RANGE"
-          value={dashQ.isLoading ? '-' : ((data?.kpis.maxRangeM ?? 0) / 1000).toFixed(2)}
-          unit="km"
-          meta="Rekor dari Home"
-          fillPct={72}
-          icon={<Radar className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />}
-        />
-        <Instrument
-          dark
-          channel="CH 04"
-          label="VERIFIED"
-          value={dashQ.isLoading ? '-' : (data?.kpis.verifiedNotesCount ?? 0)}
-          meta="Catatan resmi tim"
-          fillPct={82}
-          icon={<ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />}
-        />
-      </section>
-
-      {/* Asymmetric 8/4 Operations Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Primary Column (8 cols) */}
-        <div className="space-y-6 lg:col-span-8">
-          <section className="border border-chart bg-surface">
-            <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-4 py-2.5">
-              <h2 className="flex items-center gap-2 font-mono text-xs font-medium tracking-[0.1em] text-navy uppercase">
-                <Star size={10} />
-                <span>Perlu Perhatian</span>
-              </h2>
-              <Link
-                to="/batteries"
-                className="font-sans text-xs font-semibold whitespace-nowrap text-navy hover:underline"
-              >
-                Kelola Baterai
-              </Link>
-            </div>
-
-            {dashQ.isLoading ? (
-              <div className="p-4">
-                <Skeleton className="h-16 w-full" />
+      {dashQ.isError && !data ? (
+        <Card>
+          <EmptyState
+            title="Dashboard gagal dimuat"
+            description="Periksa koneksi ke server, lalu coba lagi."
+            actions={<Button label="Coba Lagi" onClick={() => void dashQ.refetch()} />}
+          />
+        </Card>
+      ) : (
+        <>
+          {/* Dark hangar scorecard: the one signature block of the page (DESIGN.md) */}
+          <section
+            aria-label="Ringkasan musim"
+            className="grid grid-cols-2 gap-px border border-[#294666] bg-[#294666] lg:grid-cols-4"
+          >
+            {stats.map((stat) => (
+              <div key={stat.label} className="min-w-0 bg-hangar px-4 py-4 sm:px-5">
+                <div className="text-sm text-[#b9cde0]">{stat.label}</div>
+                <div className="mt-1 font-mono text-[28px] leading-10 font-medium text-white tabular-nums sm:text-[32px]">
+                  {dashQ.isLoading ? '-' : stat.value}
+                  {stat.unit && <span className="ml-1.5 text-xs text-[#8fa7bf]">{stat.unit}</span>}
+                </div>
               </div>
-            ) : !hasPriorityItems ? (
-              <div className="flex items-center gap-2.5 px-4 py-4 text-sm text-body">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#13653f]" strokeWidth={1.6} aria-hidden="true" />
-                <span>Tidak ada sesi terbang aktif atau peringatan baterai hari ini.</span>
-              </div>
-            ) : (
-              <div className="divide-y divide-chart">
-                {activeFlights.map((f) => (
-                  <Link
-                    key={f.id}
-                    to={`/flights/${f.id}`}
-                    className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 transition-colors duration-150 hover:bg-paper"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-ink">
-                        <span className="mr-2 font-mono text-xs font-semibold text-navy">{f.flightCode}</span>
-                        {f.missionTitle}
-                      </div>
-                      <div className="truncate text-xs text-muted">
-                        Menunggu input post-flight ·{' '}
-                        {f.componentSnapshotJson.airframeRegCode ?? f.componentSnapshotJson.airframeName}
-                      </div>
-                    </div>
-                    <StatusChip tone="warn">
-                      In Flight
-                    </StatusChip>
-                  </Link>
-                ))}
-
-                {priorityBatteries.map((b) => (
-                  <Link
-                    key={b.id}
-                    to={`/batteries/${b.id}/quick-log`}
-                    className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 transition-colors duration-150 hover:bg-paper"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate font-mono text-sm font-semibold text-ink">{b.packCode}</div>
-                      <div className="truncate text-xs text-muted tabular-nums">
-                        {b.cycles} siklus tercatat · klik untuk Quick Log
-                      </div>
-                    </div>
-                    <StatusChip tone="warn">{b.reason}</StatusChip>
-                  </Link>
-                ))}
-              </div>
-            )}
+            ))}
           </section>
 
-          <section className="border border-chart bg-surface">
-            <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-4 py-2.5">
-              <h2 className="flex items-center gap-2 font-mono text-xs font-medium tracking-[0.1em] text-navy uppercase">
-                <Star size={10} />
-                <span>Flight Log / Recent</span>
-              </h2>
-              <Link to="/flights" className="font-sans text-xs font-semibold whitespace-nowrap text-navy hover:underline">
-                Lihat Semua
-              </Link>
-            </div>
-            <div className="divide-y divide-chart">
-              {dashQ.isLoading ? (
-                <div className="p-4">
-                  <Skeleton className="h-14 w-full" />
-                </div>
-              ) : (data?.recentFlights ?? []).length === 0 ? (
-                <p className="p-4 text-sm text-muted">Belum ada catatan penerbangan.</p>
-              ) : (
-                data!.recentFlights.map((f) => (
-                  <Link
-                    key={f.id}
-                    to={`/flights/${f.id}`}
-                    className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 transition-colors duration-150 hover:bg-paper"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-ink">
-                        <span className="mr-2 font-mono text-xs font-semibold text-navy">{f.flightCode}</span>
-                        {f.missionTitle}
-                      </div>
-                      <div className="truncate text-xs text-muted tabular-nums">
-                        {f.componentSnapshotJson.airframeRegCode ?? f.componentSnapshotJson.airframeName} ·{' '}
-                        {formatIndonesianDate(f.flightDate)}
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {f.maxRangeM !== null && (
-                        <span className="hidden font-mono text-xs text-muted tabular-nums sm:inline">
-                          {(f.maxRangeM / 1000).toFixed(2)} km
-                        </span>
-                      )}
-                      <StatusChip tone={f.status === 'IN_FLIGHT' ? 'warn' : 'ready'}>
-                        {f.status === 'IN_FLIGHT' ? 'In Flight' : formatDurationMmSs(f.timeOnAirSec)}
-                      </StatusChip>
-                    </div>
-                  </Link>
-                ))
-              )}
-            </div>
-          </section>
-        </div>
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+            <div className="min-w-0 space-y-4 lg:col-span-7">
+              <Panel title="Perlu Perhatian" href="/batteries" linkLabel="Kelola Baterai" loading={dashQ.isLoading}>
+                {!hasPriorityItems ? (
+                  <Empty>Tidak ada sesi terbang aktif atau peringatan baterai hari ini.</Empty>
+                ) : (
+                  <List hasDividers density="spacious">
+                    {activeFlights.map((f) => (
+                      <ListItem
+                        key={f.id}
+                        href={`/flights/${f.id}`}
+                        label={<span className="block leading-snug">{f.missionTitle}</span>}
+                        description={<span className="block">{`${f.flightCode} · menunggu input post-flight · ${f.componentSnapshotJson.airframeRegCode ?? f.componentSnapshotJson.airframeName}`}</span>}
+                        endContent={<StatusChip tone="warn">In Flight</StatusChip>}
+                      />
+                    ))}
+                    {priorityBatteries.map((b) => (
+                      <ListItem
+                        key={b.id}
+                        href={`/batteries/${b.id}/quick-log`}
+                        label={<span className="font-mono font-semibold">{b.packCode}</span>}
+                        description={`${b.cycles} siklus tercatat · buka Quick Log`}
+                        endContent={<StatusChip tone="warn">{b.reason}</StatusChip>}
+                      />
+                    ))}
+                  </List>
+                )}
+              </Panel>
 
-        {/* Secondary Column (4 cols) */}
-        <div className="space-y-6 lg:col-span-4">
-          {isLeader && (
-            <section className="border border-chart bg-surface">
-              <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-4 py-2.5">
-                <h2 className="flex items-center gap-2 font-mono text-xs font-medium tracking-[0.1em] text-navy uppercase">
-                  <Star size={10} />
-                  <span>Review Queue ({data?.reviewQueue.length ?? 0})</span>
-                </h2>
-                <Link to="/knowledge" className="font-sans text-xs font-semibold whitespace-nowrap text-navy hover:underline">
-                  Lihat Semua
-                </Link>
-              </div>
-              {(data?.reviewQueue ?? []).length === 0 ? (
-                <div className="px-4 py-4 text-sm text-muted">
-                  Tidak ada catatan menunggu validasi.
-                </div>
-              ) : (
-                <div className="divide-y divide-chart">
-                  {data!.reviewQueue.slice(0, 5).map((n) => (
-                    <Link
-                      key={n.id}
-                      to={`/knowledge/notes/${n.id}`}
-                      className="block space-y-1.5 px-4 py-3 transition-colors duration-150 hover:bg-paper"
-                    >
-                      <div className="text-sm font-semibold leading-snug text-ink">{n.title}</div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs text-muted">
-                          {n.divisionName} · {formatIndonesianDate(n.updatedAt)}
-                        </span>
-                        <NoteStatusChip status={n.status} />
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
+              <Panel title="Penerbangan Terakhir" href="/flights" linkLabel="Semua penerbangan" loading={dashQ.isLoading}>
+                {(data?.recentFlights ?? []).length === 0 ? (
+                  <Empty>Belum ada catatan penerbangan.</Empty>
+                ) : (
+                  <List hasDividers density="spacious">
+                    {data!.recentFlights.map((f) => (
+                      <ListItem
+                        key={f.id}
+                        href={`/flights/${f.id}`}
+                        label={<span className="block leading-snug">{f.missionTitle}</span>}
+                        description={<span className="block tabular-nums">{`${f.flightCode} · ${f.componentSnapshotJson.airframeRegCode ?? f.componentSnapshotJson.airframeName} · ${formatIndonesianDate(f.flightDate)}${f.maxRangeM !== null ? ` · ${(f.maxRangeM / 1000).toFixed(2)} km` : ''}`}</span>}
+                        endContent={
+                          <StatusChip tone={f.status === 'IN_FLIGHT' ? 'warn' : 'ready'}>
+                            {f.status === 'IN_FLIGHT' ? 'In Flight' : formatDurationMmSs(f.timeOnAirSec)}
+                          </StatusChip>
+                        }
+                      />
+                    ))}
+                  </List>
+                )}
+              </Panel>
+            </div>
 
-          <section className="border border-chart bg-surface">
-            <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-4 py-2.5">
-              <h2 className="flex items-center gap-2 font-mono text-xs font-medium tracking-[0.1em] text-navy uppercase">
-                <Star size={10} />
-                <span>Knowledge / Recent</span>
-              </h2>
-              <Link to="/knowledge" className="font-sans text-xs font-semibold whitespace-nowrap text-navy hover:underline">
-                Lihat Semua
-              </Link>
-            </div>
-            <div className="divide-y divide-chart">
-              {dashQ.isLoading ? (
-                <div className="p-4">
-                  <Skeleton className="h-14 w-full" />
-                </div>
-              ) : (data?.recentNotes ?? []).length === 0 ? (
-                <p className="p-4 text-sm text-muted">Belum ada catatan riset.</p>
-              ) : (
-                data!.recentNotes.map((n) => (
-                  <Link
-                    key={n.id}
-                    to={`/knowledge/notes/${n.id}`}
-                    className="block space-y-1.5 px-4 py-3 transition-colors duration-150 hover:bg-paper"
-                  >
-                    <div className="text-sm font-medium leading-snug text-ink">{n.title}</div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs text-muted tabular-nums">
-                        {n.divisionName} · {formatIndonesianDate(n.updatedAt)}
-                      </span>
-                      <NoteStatusChip status={n.status} />
-                    </div>
-                  </Link>
-                ))
+            <aside aria-label="Catatan riset" className="min-w-0 space-y-4 lg:col-span-5">
+              {isLeader && (
+                <Panel
+                  title={`Menunggu Review (${data?.reviewQueue.length ?? 0})`}
+                  href="/knowledge"
+                  linkLabel="Buka Knowledge"
+                  loading={dashQ.isLoading}
+                >
+                  <NoteList hideStatus notes={(data?.reviewQueue ?? []).slice(0, 4)} empty="Tidak ada catatan menunggu validasi." />
+                </Panel>
               )}
-            </div>
-          </section>
-        </div>
-      </div>
+              <Panel title="Catatan Terbaru" href="/knowledge" linkLabel="Semua catatan" loading={dashQ.isLoading}>
+                <NoteList notes={(data?.recentNotes ?? []).slice(0, 4)} empty="Belum ada catatan riset." />
+              </Panel>
+            </aside>
+          </div>
+        </>
+      )}
     </div>
+  );
+}
+
+function Panel({
+  title,
+  href,
+  linkLabel,
+  loading,
+  children,
+}: {
+  title: string;
+  href: string;
+  linkLabel: string;
+  loading: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Card padding={2}>
+      <div className="flex items-center justify-between gap-3 px-2">
+        <Heading level={3} accessibilityLevel={2}>
+          {title}
+        </Heading>
+        <Link href={href} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold">
+          {linkLabel}
+        </Link>
+      </div>
+      {loading ? (
+        <div className="p-2">
+          <Skeleton height={64} />
+        </div>
+      ) : (
+        children
+      )}
+    </Card>
+  );
+}
+
+function Empty({ children }: { children: ReactNode }) {
+  return <p className="px-2 py-3 text-sm text-muted">{children}</p>;
+}
+
+function NoteList({
+  notes,
+  empty,
+  hideStatus = false,
+}: {
+  notes: DashboardResponse['recentNotes'];
+  empty: string;
+  hideStatus?: boolean;
+}) {
+  if (notes.length === 0) return <Empty>{empty}</Empty>;
+  return (
+    <List hasDividers density="spacious">
+      {notes.map((n) => (
+        <ListItem
+          key={n.id}
+          href={`/knowledge/notes/${n.id}`}
+          label={<span className="block leading-snug">{n.title}</span>}
+          description={
+            <span className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="tabular-nums">
+                {n.divisionName} · {formatIndonesianDate(n.updatedAt)}
+              </span>
+              {!hideStatus && <NoteStatusChip status={n.status} />}
+            </span>
+          }
+        />
+      ))}
+    </List>
   );
 }

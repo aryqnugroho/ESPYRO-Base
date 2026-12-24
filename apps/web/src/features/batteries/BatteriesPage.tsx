@@ -107,7 +107,6 @@ export function BatteriesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        code="05 / BATTERY REGISTRY"
         title="Battery Registry"
         description="Pelacakan siklus baterai Skema A (anti hitung ganda), status tegangan simpan, IR sel, dan QR code."
         actions={

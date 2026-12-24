@@ -125,7 +125,6 @@ export function KnowledgePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        code="06 / KNOWLEDGE BASE"
         title="Knowledge Base"
         description="Catatan riset tim dan referensi pilihan."
         actions={
@@ -250,7 +249,7 @@ export function KnowledgePage() {
                 <Skeleton key={i} className="h-44 border border-chart" />
               ))}
             </div>
-          ) : notesQ.isError ? (
+          ) : notesQ.isError && !notesQ.data ? (
             <EmptyState
               title="Catatan gagal dimuat"
               description="Periksa koneksi ke server, lalu coba lagi."

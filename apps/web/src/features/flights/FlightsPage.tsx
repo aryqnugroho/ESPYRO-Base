@@ -70,7 +70,6 @@ export function FlightsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        code="04 / FLIGHT LOGS"
         title="Flight Logs"
         description="Alur 2-tahap Pre-Flight ke Post-Flight dengan chunked upload .bin/.tlog, override manual, dan sinkronisasi siklus baterai atomik."
         actions={

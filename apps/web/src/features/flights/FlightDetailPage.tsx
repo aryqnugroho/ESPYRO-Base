@@ -203,7 +203,6 @@ export function FlightDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        code={`FLIGHT LOG / ${flight.flightCode}`}
         title={flight.flightCode}
         description={`${flight.missionTitle} · ${formatIndonesianDate(flight.flightDate)} · ${flight.pilotName ?? '-'}`}
         breadcrumb={

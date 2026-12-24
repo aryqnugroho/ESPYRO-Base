@@ -169,7 +169,6 @@ export function BatteryDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        code={`BATTERY PACK / ${battery.packCode}`}
         title={battery.packCode}
         breadcrumb={
           <PageBreadcrumb

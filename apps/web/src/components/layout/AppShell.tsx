@@ -121,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link
             to="/"
             aria-label="ESPYRO Base Home"
-            className="flex shrink-0 items-center gap-2.5 py-1 transition-opacity duration-150 hover:opacity-85"
+            className="flex min-h-11 shrink-0 items-center gap-2.5 py-1 transition-opacity duration-150 hover:opacity-85"
           >
             <img
               src={BRAND_ASSETS.navMark}
@@ -177,7 +177,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               disabled={syncState === 'syncing'}
               title={`Status sinkronisasi: ${syncText}. Klik untuk sinkronisasi ulang.`}
               aria-label={`Status ${syncText}. Klik untuk sinkronisasi sekarang.`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[2px] border border-chart bg-paper px-2.5 font-mono text-xs font-medium whitespace-nowrap text-navy transition-colors duration-150 hover:border-navy hover:bg-strip disabled:opacity-60 sm:min-h-9"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[2px] border border-chart bg-paper px-2.5 font-mono text-xs font-medium whitespace-nowrap text-navy transition-colors duration-150 hover:border-navy hover:bg-strip disabled:opacity-60"
             >
               <span className={`h-2 w-2 shrink-0 rounded-full ${syncDot}`} aria-hidden="true" />
               <span className="hidden uppercase sm:inline">{syncText}</span>
@@ -196,7 +196,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 aria-label="Menu akun pengguna"
-                className={`inline-flex min-h-10 items-center gap-2 rounded-[2px] border px-1.5 py-1 pr-2 transition-colors duration-150 ${
+                className={`inline-flex min-h-11 items-center gap-2 rounded-[2px] border px-1.5 py-1 pr-2 transition-colors duration-150 ${
                   menuOpen
                     ? 'border-navy bg-strip'
                     : 'border-chart bg-surface hover:border-navy hover:bg-strip'
@@ -235,7 +235,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       role="menuitem"
                       to="/profile"
-                      className="flex min-h-10 items-center gap-2.5 px-3 font-sans text-sm font-medium text-body transition-colors duration-150 hover:bg-strip hover:text-hangar"
+                      className="flex min-h-11 items-center gap-2.5 px-3 font-sans text-sm font-medium text-body transition-colors duration-150 hover:bg-strip hover:text-hangar"
                     >
                       <User className="h-4 w-4 shrink-0 text-navy" strokeWidth={1.6} aria-hidden="true" />
                       <span>Profile & Password</span>
@@ -248,7 +248,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         syncNow();
                       }}
                       disabled={syncState === 'syncing'}
-                      className="flex min-h-10 w-full items-center gap-2.5 px-3 font-sans text-sm font-medium text-body transition-colors duration-150 hover:bg-strip hover:text-hangar disabled:opacity-50"
+                      className="flex min-h-11 w-full items-center gap-2.5 px-3 font-sans text-sm font-medium text-body transition-colors duration-150 hover:bg-strip hover:text-hangar disabled:opacity-50"
                     >
                       <RefreshCw
                         className={`h-4 w-4 shrink-0 text-navy ${syncState === 'syncing' ? 'animate-spin' : ''}`}
@@ -264,7 +264,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       role="menuitem"
                       type="button"
                       onClick={handleLogout}
-                      className="flex min-h-10 w-full items-center gap-2.5 px-3 font-sans text-sm font-medium text-[#9b1c1c] transition-colors duration-150 hover:bg-[#fdecec]"
+                      className="flex min-h-11 w-full items-center gap-2.5 px-3 font-sans text-sm font-medium text-[#9b1c1c] transition-colors duration-150 hover:bg-[#fdecec]"
                     >
                       <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                       <span>Logout</span>
