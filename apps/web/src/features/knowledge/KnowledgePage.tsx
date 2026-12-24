@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatIndonesianDate } from '@espyro/shared';
+import { enumLabel, formatIndonesianDate, NOTE_STATUSES } from '@espyro/shared';
 import { Check, ExternalLink, FilePlus2, Plus } from 'lucide-react';
 import { PageHeader, Star } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
 import { Input, Select } from '../../components/ui/Input';
 import { Logbook } from '../../components/ui/Logbook';
-import { StatusChip, type ChipTone } from '../../components/ui/StatusChip';
+import { NoteStatusChip } from '../../components/ui/StatusChip';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useBootstrap } from '../../offline/useBootstrap';
 import { useAuth } from '../auth/AuthContext';
@@ -38,13 +38,6 @@ interface RefItem {
   isRead: boolean;
 }
 
-const STATUS_TONE: Record<NoteListItem['status'], ChipTone> = {
-  DRAFT: 'neutral',
-  IN_PROGRESS: 'navy',
-  VERIFIED: 'ready',
-  NEEDS_REVIEW: 'warn',
-};
-
 export function KnowledgePage() {
   const { user } = useAuth();
   const isLeader = user?.role === 'LEADER';
@@ -55,6 +48,7 @@ export function KnowledgePage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [divisionFilter, setDivisionFilter] = useState('');
+  const [subteamFilter, setSubteamFilter] = useState('');
   const [showTemplates, setShowTemplates] = useState(false);
 
   const [showAddRef, setShowAddRef] = useState(false);
@@ -71,9 +65,10 @@ export function KnowledgePage() {
   if (search) qs.set('search', search);
   if (statusFilter) qs.set('status', statusFilter);
   if (divisionFilter) qs.set('divisionId', divisionFilter);
+  if (subteamFilter) qs.set('subteamId', subteamFilter);
 
   const notesQ = useQuery({
-    queryKey: ['notes', search, statusFilter, divisionFilter],
+    queryKey: ['notes', search, statusFilter, divisionFilter, subteamFilter],
     queryFn: () => apiRequest<{ items: NoteListItem[] }>(`/notes${qs.toString() ? `?${qs}` : ''}`),
   });
 
@@ -202,29 +197,43 @@ export function KnowledgePage() {
             </section>
           )}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Input
-              id="kb-search"
-              label="Cari Catatan"
-              placeholder="Ketik judul catatan..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <Select id="kb-status" label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="">Semua Status</option>
-              <option value="DRAFT">DRAFT</option>
-              <option value="IN_PROGRESS">IN PROGRESS</option>
-              <option value="VERIFIED">VERIFIED</option>
-              <option value="NEEDS_REVIEW">NEEDS REVIEW</option>
-            </Select>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+            <div className="col-span-2 lg:col-span-1">
+              <Input
+                id="kb-search"
+                type="search"
+                label="Cari Catatan"
+                placeholder="Ketik judul catatan..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
             <Select id="kb-div" label="Divisi" value={divisionFilter} onChange={(e) => setDivisionFilter(e.target.value)}>
               <option value="">Semua Divisi</option>
-              {(bootQ.data?.divisions ?? []).map((d) => (
+              {(bootQ.data?.divisions ?? []).filter((d) => d.isActive).map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
                 </option>
               ))}
             </Select>
+            <Select id="kb-sub" label="Sub-tim" value={subteamFilter} onChange={(e) => setSubteamFilter(e.target.value)}>
+              <option value="">Semua Sub-tim</option>
+              {(bootQ.data?.subteams ?? []).filter((s) => s.isActive).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </Select>
+            <div className="col-span-2 lg:col-span-1">
+              <Select id="kb-status" label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                <option value="">Semua Status</option>
+                {NOTE_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {enumLabel(st)}
+                  </option>
+                ))}
+              </Select>
+            </div>
           </div>
 
           <Logbook
@@ -249,32 +258,32 @@ export function KnowledgePage() {
                   </Link>
                   <span className="ml-2 font-mono text-xs text-muted">v{n.version}</span>
                 </div>,
-                <StatusChip key="s" tone={STATUS_TONE[n.status]}>{n.status.replace('_', ' ')}</StatusChip>,
+                <NoteStatusChip key="s" status={n.status} />,
                 <span key="d" className="text-sm text-body">
                   {n.divisionName}
                   {n.subteamName ? ` · ${n.subteamName}` : ''}
                 </span>,
                 <div key="a" className="text-xs">
                   <div className="font-medium text-ink">{n.authorName}</div>
-                  <div className="font-mono text-muted tabular-nums">{formatIndonesianDate(n.createdAt)}</div>
+                  <div className="font-mono whitespace-nowrap text-muted tabular-nums">{formatIndonesianDate(n.createdAt)}</div>
                 </div>,
                 <div key="e" className="text-xs">
                   <div className="text-body">{n.lastEditorName}</div>
-                  <div className="font-mono text-muted tabular-nums">{formatIndonesianDate(n.updatedAt)}</div>
+                  <div className="font-mono whitespace-nowrap text-muted tabular-nums">{formatIndonesianDate(n.updatedAt)}</div>
                 </div>,
               ],
               mobileCard: (
-                <Link to={`/knowledge/notes/${n.id}`} className="block space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-base font-semibold text-navy">{n.title}</span>
-                    <StatusChip tone={STATUS_TONE[n.status]}>{n.status.replace('_', ' ')}</StatusChip>
+                <Link to={`/knowledge/notes/${n.id}`} className="block space-y-2">
+                  <span className="block text-base leading-snug font-semibold text-balance text-navy">{n.title}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-body">
+                    <span>
+                      {n.divisionName}
+                      {n.subteamName ? ` · ${n.subteamName}` : ''}
+                    </span>
+                    <NoteStatusChip status={n.status} />
                   </div>
-                  <div className="text-xs text-body">
-                    {n.divisionName}
-                    {n.subteamName ? ` · ${n.subteamName}` : ''} · <span className="font-mono">v{n.version}</span>
-                  </div>
-                  <div className="border-t border-chart pt-2 font-mono text-xs text-muted tabular-nums">
-                    {n.lastEditorName} · {formatIndonesianDate(n.updatedAt)}
+                  <div className="text-xs text-muted tabular-nums">
+                    {n.lastEditorName}, {formatIndonesianDate(n.updatedAt)} · v{n.version}
                   </div>
                 </Link>
               ),
@@ -339,7 +348,7 @@ export function KnowledgePage() {
                             <span>{ref.title}</span>
                             <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
                           </a>
-                          {ref.sourceName && <StatusChip tone="neutral">{ref.sourceName}</StatusChip>}
+                          {ref.sourceName && <span className="text-[13px] text-muted">{ref.sourceName}</span>}
                         </div>
                         {ref.internalNotes && (
                           <p className="border-l-2 border-navy bg-paper px-3 py-2 text-sm leading-relaxed text-body">

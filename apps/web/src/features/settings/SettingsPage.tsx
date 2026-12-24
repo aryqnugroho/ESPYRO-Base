@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { enumLabel } from '@espyro/shared';
 import { Plus, Trash2 } from 'lucide-react';
 import { PageHeader, Star } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
@@ -214,7 +215,7 @@ export function SettingsPage() {
                 cells: [
                   <span key="c" className="font-mono font-semibold text-ink">{d.code}</span>,
                   d.name,
-                  <StatusChip key="s" tone={d.isActive ? 'ready' : 'neutral'}>{d.isActive ? 'ACTIVE' : 'INACTIVE'}</StatusChip>,
+                  <StatusChip key="s" tone={d.isActive ? 'ready' : 'neutral'}>{d.isActive ? 'Active' : 'Inactive'}</StatusChip>,
                   <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/divisions/${d.id}`, method: 'PATCH', body: { isActive: !d.isActive } })}>
                     {d.isActive ? 'Disable' : 'Enable'}
                   </Button>,
@@ -236,7 +237,7 @@ export function SettingsPage() {
                 id: s.id,
                 cells: [
                   s.name,
-                  <StatusChip key="s" tone={s.isActive ? 'ready' : 'neutral'}>{s.isActive ? 'ACTIVE' : 'INACTIVE'}</StatusChip>,
+                  <StatusChip key="s" tone={s.isActive ? 'ready' : 'neutral'}>{s.isActive ? 'Active' : 'Inactive'}</StatusChip>,
                   <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/subteams/${s.id}`, method: 'PATCH', body: { isActive: !s.isActive } })}>
                     {s.isActive ? 'Disable' : 'Enable'}
                   </Button>,
@@ -262,8 +263,8 @@ export function SettingsPage() {
                 id: t.id,
                 cells: [
                   t.name,
-                  <StatusChip key="c" tone="navy">{t.category}</StatusChip>,
-                  <StatusChip key="s" tone={t.isActive ? 'ready' : 'neutral'}>{t.isActive ? 'ACTIVE' : 'INACTIVE'}</StatusChip>,
+                  <StatusChip key="c" tone="navy">{enumLabel(t.category)}</StatusChip>,
+                  <StatusChip key="s" tone={t.isActive ? 'ready' : 'neutral'}>{t.isActive ? 'Active' : 'Inactive'}</StatusChip>,
                   <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/tags/${t.id}`, method: 'PATCH', body: { isActive: !t.isActive } })}>
                     {t.isActive ? 'Disable' : 'Enable'}
                   </Button>,
@@ -351,7 +352,7 @@ export function SettingsPage() {
                   id: m.id,
                   cells: [
                     m.name,
-                    <StatusChip key="s" tone={m.isActive ? 'ready' : 'neutral'}>{m.isActive ? 'ACTIVE' : 'INACTIVE'}</StatusChip>,
+                    <StatusChip key="s" tone={m.isActive ? 'ready' : 'neutral'}>{m.isActive ? 'Active' : 'Inactive'}</StatusChip>,
                     <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/motors/${m.id}`, method: 'PATCH', body: { isActive: !m.isActive } })}>
                       {m.isActive ? 'Disable' : 'Enable'}
                     </Button>,
@@ -375,7 +376,7 @@ export function SettingsPage() {
                   id: p.id,
                   cells: [
                     p.name,
-                    <StatusChip key="s" tone={p.isActive ? 'ready' : 'neutral'}>{p.isActive ? 'ACTIVE' : 'INACTIVE'}</StatusChip>,
+                    <StatusChip key="s" tone={p.isActive ? 'ready' : 'neutral'}>{p.isActive ? 'Active' : 'Inactive'}</StatusChip>,
                     <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/propellers/${p.id}`, method: 'PATCH', body: { isActive: !p.isActive } })}>
                       {p.isActive ? 'Disable' : 'Enable'}
                     </Button>,
@@ -407,10 +408,10 @@ export function SettingsPage() {
               cells: [
                 <span key="o" className="font-mono tabular-nums">{item.sortOrder}</span>,
                 <StatusChip key="sc" tone={item.divisionId ? 'navy' : 'neutral'}>
-                  {item.divisionId ? (divMap.get(item.divisionId) ?? 'DIV') : 'GLOBAL'}
+                  {item.divisionId ? (divMap.get(item.divisionId) ?? 'Divisi') : 'Semua divisi'}
                 </StatusChip>,
                 item.label,
-                <StatusChip key="st" tone={item.isActive ? 'ready' : 'neutral'}>{item.isActive ? 'ACTIVE' : 'INACTIVE'}</StatusChip>,
+                <StatusChip key="st" tone={item.isActive ? 'ready' : 'neutral'}>{item.isActive ? 'Active' : 'Inactive'}</StatusChip>,
                 <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/checklists/${item.id}`, method: 'PATCH', body: { isActive: !item.isActive } })}>
                   {item.isActive ? 'Disable' : 'Enable'}
                 </Button>,
@@ -438,7 +439,7 @@ export function SettingsPage() {
                 cells: [
                   <span key="n" className="font-semibold text-ink">{t.name}</span>,
                   <span key="d" className="text-sm text-body">{t.description || '-'}</span>,
-                  <StatusChip key="s" tone={t.isActive ? 'ready' : 'neutral'}>{t.isActive ? 'ACTIVE' : 'INACTIVE'}</StatusChip>,
+                  <StatusChip key="s" tone={t.isActive ? 'ready' : 'neutral'}>{t.isActive ? 'Active' : 'Inactive'}</StatusChip>,
                   <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/templates/${t.id}`, method: 'PATCH', body: { isActive: !t.isActive } })}>
                     {t.isActive ? 'Disable' : 'Enable'}
                   </Button>,
@@ -462,7 +463,7 @@ export function SettingsPage() {
                 cells: [
                   <span key="n" className="font-semibold text-ink">{c.name}</span>,
                   <span key="d" className="text-sm text-body">{c.description || '-'}</span>,
-                  <StatusChip key="s" tone={c.isActive ? 'ready' : 'neutral'}>{c.isActive ? 'ACTIVE' : 'INACTIVE'}</StatusChip>,
+                  <StatusChip key="s" tone={c.isActive ? 'ready' : 'neutral'}>{c.isActive ? 'Active' : 'Inactive'}</StatusChip>,
                   <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/reference-categories/${c.id}`, method: 'PATCH', body: { isActive: !c.isActive } })}>
                     {c.isActive ? 'Disable' : 'Enable'}
                   </Button>,

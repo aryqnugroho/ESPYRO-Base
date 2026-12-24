@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  enumLabel,
   formatDurationMmSs,
   formatIndonesianDate,
   isBatteryStorageOverdue,
@@ -25,6 +26,11 @@ describe('shared format helpers', () => {
     expect(isBatteryStorageOverdue('CHARGED', '2026-12-21T11:59:00Z', now)).toBe(true); // >72h
     expect(isBatteryStorageOverdue('STORAGE', '2026-12-01T00:00:00Z', now)).toBe(false);
     expect(isBatteryStorageOverdue('CHARGED', null, now)).toBe(false);
+  });
+
+  it('turns enum values into title-case labels', () => {
+    expect(enumLabel('NEEDS_REVIEW')).toBe('Needs Review');
+    expect(enumLabel('DRAFT')).toBe('Draft');
   });
 
   it('slugifies titles safely', () => {

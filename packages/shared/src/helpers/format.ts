@@ -14,6 +14,14 @@ export function formatIndonesianDate(input: Date | string): string {
   return `${day}, ${date} ${month} ${year}`;
 }
 
+// NEEDS_CHARGE -> "Needs Charge"
+export function enumLabel(value: string): string {
+  return value
+    .split('_')
+    .map((w) => w.charAt(0) + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
 export function formatDurationMmSs(seconds: number | null | undefined): string {
   if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return '-';
   const total = Math.floor(seconds);

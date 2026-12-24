@@ -6,7 +6,7 @@ import { CheckCircle2, Clock, PlaneTakeoff, Plus, Radar, ShieldCheck } from 'luc
 import { PageHeader, Star } from '../../components/ui/AviationMotifs';
 import { Skeleton } from '../../components/ui/Feedback';
 import { Instrument } from '../../components/ui/Instrument';
-import { StatusChip } from '../../components/ui/StatusChip';
+import { NoteStatusChip, StatusChip } from '../../components/ui/StatusChip';
 import { apiRequest } from '../../lib/api';
 import { useBootstrap } from '../../offline/useBootstrap';
 import { useAuth } from '../auth/AuthContext';
@@ -63,13 +63,6 @@ interface DashboardResponse {
   }[];
 }
 
-function noteStatusLabel(status: string): string {
-  if (status === 'VERIFIED') return 'Verified';
-  if (status === 'NEEDS_REVIEW') return 'Needs Review';
-  if (status === 'IN_PROGRESS') return 'In Progress';
-  return 'Draft';
-}
-
 export function DashboardPage() {
   const { user } = useAuth();
   const isLeader = user?.role === 'LEADER';
@@ -124,7 +117,7 @@ export function DashboardPage() {
               className="min-h-11 rounded-[2px] border border-chart bg-surface px-3 text-sm text-ink transition-colors duration-150 hover:border-navy focus-visible:border-navy"
             >
               <option value="">Semua Divisi</option>
-              {(bootQ.data?.divisions ?? []).map((d) => (
+              {(bootQ.data?.divisions ?? []).filter((d) => d.isActive).map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
                 </option>
@@ -238,7 +231,7 @@ export function DashboardPage() {
                         {f.componentSnapshotJson.airframeRegCode ?? f.componentSnapshotJson.airframeName}
                       </div>
                     </div>
-                    <StatusChip tone="warn" dot>
+                    <StatusChip tone="warn">
                       In Flight
                     </StatusChip>
                   </Link>
@@ -303,7 +296,7 @@ export function DashboardPage() {
                           {(f.maxRangeM / 1000).toFixed(2)} km
                         </span>
                       )}
-                      <StatusChip tone={f.status === 'IN_FLIGHT' ? 'warn' : 'ready'} dot={f.status === 'IN_FLIGHT'}>
+                      <StatusChip tone={f.status === 'IN_FLIGHT' ? 'warn' : 'ready'}>
                         {f.status === 'IN_FLIGHT' ? 'In Flight' : formatDurationMmSs(f.timeOnAirSec)}
                       </StatusChip>
                     </div>
@@ -341,9 +334,7 @@ export function DashboardPage() {
                         <span className="truncate text-xs text-muted">
                           {n.divisionName} · {formatIndonesianDate(n.updatedAt)}
                         </span>
-                        <StatusChip tone={n.status === 'NEEDS_REVIEW' ? 'warn' : 'neutral'}>
-                          {noteStatusLabel(n.status)}
-                        </StatusChip>
+                        <NoteStatusChip status={n.status} />
                       </div>
                     </Link>
                   ))}
@@ -381,11 +372,7 @@ export function DashboardPage() {
                       <span className="truncate text-xs text-muted tabular-nums">
                         {n.divisionName} · {formatIndonesianDate(n.updatedAt)}
                       </span>
-                      <StatusChip
-                        tone={n.status === 'VERIFIED' ? 'ready' : n.status === 'NEEDS_REVIEW' ? 'warn' : n.status === 'IN_PROGRESS' ? 'navy' : 'neutral'}
-                      >
-                        {noteStatusLabel(n.status)}
-                      </StatusChip>
+                      <NoteStatusChip status={n.status} />
                     </div>
                   </Link>
                 ))

@@ -10,7 +10,7 @@ import { Skeleton } from '../../components/ui/Feedback';
 import { Input, Select } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
 import { StatusChip } from '../../components/ui/StatusChip';
-import { ApiError, apiRequest } from '../../lib/api';
+import { ApiError, apiRequest, downloadFile } from '../../lib/api';
 import { uploadFileChunked } from '../../lib/chunkedUpload';
 import type { FlightRecord } from './FlightsPage';
 
@@ -173,7 +173,7 @@ export function FlightDetailPage() {
       setFeedback({
         tone: 'ok',
         text: complete
-          ? 'Flight selesai! Siklus baterai atomik +1 dan status baterai menjadi NEEDS CHARGE.'
+          ? 'Flight selesai! Siklus baterai atomik +1 dan status baterai menjadi Needs Charge.'
           : 'Perubahan Flight Log berhasil disimpan.',
       });
     },
@@ -217,20 +217,24 @@ export function FlightDetailPage() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <StatusChip tone={flight.status === 'IN_FLIGHT' ? 'warn' : 'ready'} dot={flight.status === 'IN_FLIGHT'}>
+            <StatusChip tone={flight.status === 'IN_FLIGHT' ? 'warn' : 'ready'}>
               {flight.status === 'IN_FLIGHT' ? 'In Flight' : 'Completed'}
             </StatusChip>
             <StatusChip tone={dataSource === 'MANUAL' ? 'neutral' : 'navy'}>
-              {dataSource.replace('_', ' ')}
+              {dataSource === 'MANUAL' ? 'Manual' : `Log ${dataSource.replace('_PARSED', '')}`}
             </StatusChip>
             {rawLogKey && (
-              <a
-                href={`/api/v1/flights/${flight.id}/download-log`}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[3px] border border-chart bg-surface px-4 font-sans text-sm font-medium whitespace-nowrap text-navy hover:border-navy hover:bg-paper"
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  downloadFile(`/api/v1/flights/${flight.id}/download-log`, rawLogName ?? `${flight.flightCode}.bin`).catch(() =>
+                    setFeedback({ tone: 'err', text: 'Gagal mengunduh log. Periksa koneksi lalu coba lagi.' }),
+                  )
+                }
+                icon={<Download className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
               >
-                <Download className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                <span>Download Raw Log</span>
-              </a>
+                Download Raw Log
+              </Button>
             )}
           </div>
         }
@@ -369,7 +373,7 @@ function MetricField({
           {label}
         </label>
         <StatusChip tone={state === 'MANUAL_OVERRIDE' ? 'warn' : state === 'AUTO_PARSED' ? 'navy' : 'neutral'}>
-          {state === 'MANUAL_OVERRIDE' ? 'OVERRIDE' : state === 'AUTO_PARSED' ? 'AUTO' : 'MANUAL'}
+          {state === 'MANUAL_OVERRIDE' ? 'Override' : state === 'AUTO_PARSED' ? 'Auto' : 'Manual'}
         </StatusChip>
       </div>
       <Input id={id} type="number" step={step} value={value} onChange={(e) => onChange(e.target.value)} hint={hint} className="font-mono" />

@@ -1,18 +1,19 @@
 import '@blocknote/mantine/style.css';
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCreateBlockNote } from '@blocknote/react';
+import { SuggestionMenu } from '@blocknote/core/extensions';
+import { SideMenuController, useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
-import { formatIndonesianDate } from '@espyro/shared';
-import { HelpCircle, History, Paperclip, RotateCcw, Save, X } from 'lucide-react';
+import { enumLabel, formatIndonesianDate } from '@espyro/shared';
+import { ChevronDown, Download, HelpCircle, History, Paperclip, Plus, RotateCcw, Save, X } from 'lucide-react';
 import { Star } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
-import { Skeleton } from '../../components/ui/Feedback';
+import { EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { Input } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
-import { StatusChip } from '../../components/ui/StatusChip';
-import { ApiError, apiRequest } from '../../lib/api';
+import { NoteStatusChip } from '../../components/ui/StatusChip';
+import { ApiError, apiRequest, downloadFile, resolveFileUrl } from '../../lib/api';
 import { uploadFileChunked } from '../../lib/chunkedUpload';
 import { enqueueOutbox, isNetworkFailure } from '../../offline/syncEngine';
 import { useBootstrap } from '../../offline/useBootstrap';
@@ -50,11 +51,48 @@ interface AttachmentDTO {
   fileSizeBytes: number;
 }
 
-function statusLabel(st: NoteDTO['status']): string {
-  if (st === 'VERIFIED') return 'Verified';
-  if (st === 'NEEDS_REVIEW') return 'Needs Review';
-  if (st === 'IN_PROGRESS') return 'In Progress';
-  return 'Draft';
+// Lines the add/drag buttons (30px tall) up with the first text line. BlockNote's own offsets assume 48px headings.
+const SIDE_MENU_OPTIONS: ComponentProps<typeof SideMenuController>['floatingUIOptions'] = {
+  useFloatingOptions: {
+    middleware: [
+      {
+        name: 'firstLineOffset',
+        fn: ({ x, y, elements }) => {
+          const block = 'contextElement' in elements.reference ? elements.reference.contextElement : elements.reference;
+          const line = block instanceof Element ? block.querySelector('.bn-inline-content') : null;
+          if (!(block instanceof Element) || !line) return {};
+          const lineTop = line.getBoundingClientRect().top - block.getBoundingClientRect().top;
+          const lineHeight = parseFloat(getComputedStyle(line).lineHeight) || 24;
+          return { x: x - 8, y: y + lineTop + lineHeight / 2 - 15 };
+        },
+      },
+    ],
+  },
+};
+
+function Property({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <dt className="w-20 shrink-0 py-2.5 text-xs leading-6 font-medium text-muted md:py-1.5">{label}</dt>
+      <dd className="m-0 min-w-0 flex-1">{children}</dd>
+    </div>
+  );
+}
+
+function PropertySelect(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className="group relative -ml-2 block">
+      <select
+        {...props}
+        className="min-h-11 w-full appearance-none rounded-[2px] border border-transparent bg-transparent pr-8 pl-2 text-sm font-medium text-ink transition-colors duration-150 hover:border-chart hover:bg-paper focus-visible:border-navy md:min-h-9"
+      />
+      <ChevronDown
+        className="pointer-events-none absolute top-1/2 right-2 h-4 w-4 -translate-y-1/2 text-muted group-hover:text-navy"
+        strokeWidth={1.6}
+        aria-hidden="true"
+      />
+    </span>
+  );
 }
 
 export function NoteEditorPage() {
@@ -96,7 +134,18 @@ export function NoteEditorPage() {
       const res = await uploadFileChunked(file, 'NOTE_IMAGE');
       return res.url;
     },
+    resolveFileUrl,
   });
+
+  function addBlock() {
+    // Never touched: append at the end. Otherwise insert below the block being edited.
+    const current = editor.isFocused() ? editor.getTextCursorPosition().block : editor.document[editor.document.length - 1]!;
+    const isEmpty = Array.isArray(current.content) && current.content.length === 0;
+    const target = isEmpty ? current : editor.insertBlocks([{ type: 'paragraph' }], current, 'after')[0]!;
+    editor.setTextCursorPosition(target);
+    editor.focus();
+    editor.getExtension(SuggestionMenu)?.openSuggestionMenu('/');
+  }
 
   useEffect(() => {
     if (!showGuide && !conflictNote) return;
@@ -221,7 +270,7 @@ export function NoteEditorPage() {
       setStatus(res.note.status);
       qc.invalidateQueries({ queryKey: ['note', id] });
       qc.invalidateQueries({ queryKey: ['notes'] });
-      setFeedback({ tone: 'ok', text: `Status diperbarui menjadi ${statusLabel(res.note.status)}.` });
+      setFeedback({ tone: 'ok', text: `Status diperbarui menjadi ${enumLabel(res.note.status)}.` });
     },
     onError: (err) => setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Gagal mengubah status.' }),
   });
@@ -264,10 +313,27 @@ export function NoteEditorPage() {
 
   if (!isNew && noteQ.isLoading) {
     return (
-      <div className="mx-auto max-w-[860px] space-y-4">
+      <div className="mx-auto max-w-[880px] space-y-4">
         <Skeleton className="h-9 w-56" />
         <Skeleton className="h-[520px] w-full border border-chart" />
       </div>
+    );
+  }
+
+  if (!isNew && !noteQ.data) {
+    return (
+      <EmptyState
+        title="Catatan tidak bisa dibuka"
+        description={noteQ.error instanceof ApiError ? noteQ.error.message : 'Periksa koneksi ke server, lalu coba lagi.'}
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button onClick={() => void noteQ.refetch()}>Coba Lagi</Button>
+            <Button variant="ghost" onClick={() => navigate('/knowledge')}>
+              Kembali ke Knowledge
+            </Button>
+          </div>
+        }
+      />
     );
   }
 
@@ -275,9 +341,9 @@ export function NoteEditorPage() {
   const pageCrumbTitle = isNew ? 'Catatan Baru' : title.trim() || 'Tanpa Judul';
 
   return (
-    <div className="mx-auto max-w-[860px] space-y-4">
-      {/* Top Action & Breadcrumb Row */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mx-auto max-w-[880px] space-y-4 pb-16 md:pb-0">
+      {/* Breadcrumb and actions. Sticks below the navbar on desktop so Save stays in reach in long notes. */}
+      <header className="flex flex-col gap-3 bg-paper md:sticky md:top-[calc(4rem+var(--strip-h,0rem))] md:z-20 md:-mt-3 md:mb-1 md:flex-row md:items-center md:justify-between md:py-3">
         <PageBreadcrumb
           fallbackTo="/knowledge"
           items={[
@@ -285,11 +351,11 @@ export function NoteEditorPage() {
             { label: pageCrumbTitle },
           ]}
         />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             variant="ghost"
             onClick={() => setShowGuide(true)}
-            className="sm:min-h-9 sm:px-3 sm:text-xs"
+            className="flex-1 md:min-h-9 md:flex-none md:px-3 md:text-xs"
             icon={<HelpCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
           >
             Panduan Menulis
@@ -298,7 +364,7 @@ export function NoteEditorPage() {
             <Button
               variant="ghost"
               onClick={() => setShowRevisions((v) => !v)}
-              className="sm:min-h-9 sm:px-3 sm:text-xs"
+              className="flex-1 md:min-h-9 md:flex-none md:px-3 md:text-xs"
               icon={<History className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
             >
               Revisions
@@ -308,7 +374,7 @@ export function NoteEditorPage() {
             variant="primary"
             loading={saveMut.isPending}
             onClick={() => saveMut.mutate(undefined)}
-            className="sm:min-h-9 sm:px-3.5 sm:text-xs"
+            className="max-md:hidden md:min-h-9 md:px-3.5 md:text-xs"
             icon={<Save className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
           >
             {isNew ? 'Create Draft' : 'Save Note'}
@@ -333,7 +399,7 @@ export function NoteEditorPage() {
 
       {/* Unified Notion-Style Document Sheet with ESPYRO strip header */}
       <article className="border border-chart bg-surface">
-        <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-7 py-2 font-mono text-xs font-medium tracking-[0.1em] text-navy sm:px-[54px]">
+        <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-4 py-2 font-mono text-xs font-medium tracking-[0.1em] text-navy md:px-[72px]">
           <span className="inline-flex items-center gap-1.5 uppercase">
             <Star size={10} />
             <span>Knowledge / Research Note</span>
@@ -341,104 +407,98 @@ export function NoteEditorPage() {
           {!isNew && <span className="tabular-nums">v{version}</span>}
         </div>
 
-        {/* Document Header & Inline Properties (aligned 54px desktop / 28px mobile with BlockNote gutter) */}
-        <div className="space-y-4 border-b border-chart px-7 pt-7 pb-5 sm:px-[54px]">
-          <input
-            id="note-title"
-            name="note-title"
-            aria-label="Judul Catatan"
-            placeholder="Judul catatan..."
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full rounded-[2px] border-0 bg-transparent px-1 py-0.5 font-display text-2xl leading-tight font-bold tracking-[-0.02em] text-ink placeholder:text-muted/45 focus-visible:ring-2 focus-visible:ring-navy/25 focus-visible:outline-none sm:text-[28px]"
-          />
+        {/* Document Header & Inline Properties (aligned 72px desktop / 16px mobile with BlockNote gutter) */}
+        <div className="space-y-4 border-b border-chart px-4 pt-6 pb-4 md:px-[72px] md:pt-8">
+          {/* The hidden copy sizes the grid cell, so the textarea grows with the title at any width */}
+          <div className="grid font-display text-2xl leading-tight font-bold tracking-[-0.02em] text-ink md:text-[28px]">
+            <span aria-hidden="true" className="invisible col-start-1 row-start-1 min-w-0 break-words whitespace-pre-wrap">
+              {`${title || 'Judul catatan...'} `}
+            </span>
+            <textarea
+              id="note-title"
+              name="note-title"
+              aria-label="Judul Catatan"
+              placeholder="Judul catatan..."
+              rows={1}
+              value={title}
+              onChange={(e) => setTitle(e.target.value.replace(/\s*\n\s*/g, ' '))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  editor.focus();
+                }
+              }}
+              className="col-start-1 row-start-1 min-w-0 resize-none overflow-hidden border-0 bg-transparent p-0 break-words outline-offset-4 placeholder:text-muted"
+            />
+          </div>
 
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
-            <div className="flex items-center gap-3">
-              <dt className="w-20 shrink-0 font-sans text-xs font-medium text-muted">Status</dt>
-              <dd className="m-0 flex items-center gap-2">
-                <StatusChip
-                  tone={status === 'VERIFIED' ? 'ready' : status === 'NEEDS_REVIEW' ? 'warn' : status === 'IN_PROGRESS' ? 'navy' : 'neutral'}
-                >
-                  {statusLabel(status)}
-                </StatusChip>
-                {!isNew && <span className="font-mono text-xs text-muted">v{version}</span>}
-              </dd>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <dt className="w-20 shrink-0 font-sans text-xs font-medium text-muted">Divisi</dt>
-              <dd className="m-0 min-w-0 flex-1">
-                <select
-                  id="note-div"
-                  aria-label="Divisi catatan"
-                  value={divisionId}
-                  onChange={(e) => setDivisionId(e.target.value)}
-                  className="w-full rounded-[2px] border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-ink transition-colors duration-150 hover:bg-strip focus-visible:border-navy focus-visible:bg-surface"
-                >
-                  {(bootQ.data?.divisions ?? [])
-                    .filter((d) => d.isActive)
-                    .map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                </select>
-              </dd>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <dt className="w-20 shrink-0 font-sans text-xs font-medium text-muted">Sub-tim</dt>
-              <dd className="m-0 min-w-0 flex-1">
-                <select
-                  id="note-sub"
-                  aria-label="Sub-tim catatan"
-                  value={subteamId}
-                  onChange={(e) => setSubteamId(e.target.value)}
-                  className="w-full rounded-[2px] border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-ink transition-colors duration-150 hover:bg-strip focus-visible:border-navy focus-visible:bg-surface"
-                >
-                  <option value="">Opsional</option>
-                  {(bootQ.data?.subteams ?? [])
-                    .filter((s) => s.isActive)
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                </select>
-              </dd>
-            </div>
-
+          <dl className="grid grid-cols-1 gap-x-8 text-sm md:grid-cols-2">
+            <Property label="Status">
+              <span className="flex min-h-11 items-center md:min-h-9">
+                <NoteStatusChip status={status} />
+              </span>
+            </Property>
+            <Property label="Divisi">
+              <PropertySelect id="note-div" aria-label="Divisi catatan" value={divisionId} onChange={(e) => setDivisionId(e.target.value)}>
+                {(bootQ.data?.divisions ?? [])
+                  .filter((d) => d.isActive || d.id === divisionId)
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+              </PropertySelect>
+            </Property>
+            <Property label="Sub-tim">
+              <PropertySelect id="note-sub" aria-label="Sub-tim catatan" value={subteamId} onChange={(e) => setSubteamId(e.target.value)}>
+                <option value="">Tanpa sub-tim</option>
+                {(bootQ.data?.subteams ?? [])
+                  .filter((s) => s.isActive || s.id === subteamId)
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+              </PropertySelect>
+            </Property>
             {note && (
-              <div className="flex items-center gap-3">
-                <dt className="w-20 shrink-0 font-sans text-xs font-medium text-muted">Updated</dt>
-                <dd className="m-0 truncate text-xs text-body tabular-nums">
-                  {note.lastEditorName} · {formatIndonesianDate(note.updatedAt)}
-                </dd>
-              </div>
+              <>
+                <Property label="Penulis awal">
+                  <p className="py-2.5 leading-6 text-body md:py-1.5">
+                    {note.authorName}, <span className="whitespace-nowrap">{formatIndonesianDate(note.createdAt)}</span>
+                  </p>
+                </Property>
+                <Property label="Diperbarui">
+                  <p className="py-2.5 leading-6 text-body md:py-1.5">
+                    {note.lastEditorName}, <span className="whitespace-nowrap">{formatIndonesianDate(note.updatedAt)}</span>
+                  </p>
+                </Property>
+              </>
             )}
           </dl>
 
-          {note && (
-            <p className="text-xs text-muted tabular-nums">
-              Penulis awal: {note.authorName} ({formatIndonesianDate(note.createdAt)})
-            </p>
+          {status === 'NEEDS_REVIEW' && note?.leaderReviewNote && (
+            <div className="border border-[#f4cfa0] bg-[#fef3e6] px-4 py-3 text-sm leading-relaxed text-[#9a3d0a]">
+              <strong className="font-semibold">Perlu ditinjau:</strong> {note.leaderReviewNote}
+            </div>
           )}
         </div>
 
-        {/* Integrated BlockNote Canvas (zero inner border, overflow visible, aligned gutter) */}
+        {/* Integrated BlockNote Canvas */}
         <div className="espyro-blocknote py-2">
-          <BlockNoteView editor={editor} theme="light" />
+          <BlockNoteView editor={editor} theme="light" sideMenu={false}>
+            <SideMenuController floatingUIOptions={SIDE_MENU_OPTIONS} />
+          </BlockNoteView>
         </div>
 
         {/* Document Attachments Footer */}
         {!isNew && (
-          <section className="space-y-3 border-t border-chart px-7 py-5 sm:px-[54px]">
+          <section className="space-y-3 border-t border-chart px-4 py-5 md:px-[72px]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-sans text-xs font-semibold text-body">
                 Lampiran File (PDF, CAD/STL, .param)
               </span>
-              <label className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-[2px] border border-chart bg-surface px-3 font-sans text-xs font-medium whitespace-nowrap text-navy hover:border-navy/40 hover:bg-strip">
+              <label className="inline-flex min-h-11 shrink-0 cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy items-center gap-2 rounded-[2px] border border-chart bg-surface px-3 font-sans text-xs font-medium whitespace-nowrap text-navy hover:border-navy/40 hover:bg-strip">
                 <Paperclip className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                 <span>{uploadingAttach ? 'Uploading...' : 'Attach File'}</span>
                 <input type="file" className="sr-only" onChange={handleAttachment} disabled={uploadingAttach} />
@@ -447,13 +507,22 @@ export function NoteEditorPage() {
             {(noteQ.data?.attachments ?? []).length > 0 ? (
               <ul className="divide-y divide-chart overflow-hidden rounded-[2px] border border-chart bg-paper">
                 {noteQ.data!.attachments.map((a) => (
-                  <li key={a.id} className="flex min-h-11 items-center justify-between gap-2 px-3 text-sm">
-                    <a href={a.url} target="_blank" rel="noreferrer" className="truncate font-medium text-navy hover:underline">
-                      {a.fileName}
-                    </a>
-                    <span className="shrink-0 font-mono text-xs text-muted tabular-nums">
-                      {(a.fileSizeBytes / 1024).toFixed(1)} KB
-                    </span>
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadFile(a.url, a.fileName).catch(() =>
+                          setFeedback({ tone: 'err', text: `Gagal mengunduh ${a.fileName}. Periksa koneksi lalu coba lagi.` }),
+                        )
+                      }
+                      className="flex min-h-11 w-full items-center gap-2.5 px-3 text-left text-sm text-navy transition-colors duration-150 hover:bg-strip"
+                    >
+                      <Download className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                      <span className="min-w-0 flex-1 font-medium break-words">{a.fileName}</span>
+                      <span className="shrink-0 font-mono text-xs text-muted tabular-nums">
+                        {(a.fileSizeBytes / 1024).toFixed(1)} KB
+                      </span>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -467,7 +536,7 @@ export function NoteEditorPage() {
 
         {/* Leader Review Workflow inside Document Footer */}
         {!isNew && isLeader && (
-          <section className="space-y-3 border-t border-chart bg-paper/50 px-7 py-5 sm:px-[54px]">
+          <section className="space-y-3 border-t border-chart bg-paper/50 px-4 py-5 md:px-[72px]">
             <div className="font-sans text-xs font-semibold text-navy">
               Leader Review & Status Workflow
             </div>
@@ -485,8 +554,9 @@ export function NoteEditorPage() {
                   variant={st === 'VERIFIED' ? 'primary' : st === 'NEEDS_REVIEW' ? 'danger' : 'ghost'}
                   onClick={() => statusMut.mutate(st)}
                   loading={statusMut.isPending}
+                  disabled={st === status}
                 >
-                  Set {statusLabel(st)}
+                  Set {enumLabel(st)}
                 </Button>
               ))}
             </div>
@@ -510,7 +580,7 @@ export function NoteEditorPage() {
                       {rev.title}
                     </div>
                     <div className="font-mono text-xs text-muted">
-                      {rev.previousStatus} · {rev.editedByName} · {formatIndonesianDate(rev.createdAt)}
+                      {enumLabel(rev.previousStatus)} · {rev.editedByName} · {formatIndonesianDate(rev.createdAt)}
                     </div>
                   </div>
                   {isLeader && (
@@ -528,6 +598,27 @@ export function NoteEditorPage() {
           )}
         </section>
       )}
+
+      {/* Mobile toolbar, sits right above the bottom navigation */}
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-20 grid grid-cols-2 gap-2 border-t border-chart bg-surface px-4 py-2 md:hidden">
+        <Button
+          variant="ghost"
+          // Keeps focus, and with it the cursor position, inside the editor
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={addBlock}
+          icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
+        >
+          Tambah Blok
+        </Button>
+        <Button
+          variant="primary"
+          loading={saveMut.isPending}
+          onClick={() => saveMut.mutate(undefined)}
+          icon={<Save className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
+        >
+          {isNew ? 'Create Draft' : 'Save Note'}
+        </Button>
+      </div>
 
       {/* Panduan Menulis Side Drawer */}
       {showGuide && (

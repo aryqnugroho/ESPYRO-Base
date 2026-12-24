@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatIndonesianDate } from '@espyro/shared';
-import { AlertTriangle, Printer, Trash2 } from 'lucide-react';
+import { enumLabel, formatIndonesianDate } from '@espyro/shared';
+import { Printer, Trash2 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { BRAND_ASSETS } from '../../config/brandAssets';
 import { PageHeader } from '../../components/ui/AviationMotifs';
@@ -183,12 +183,11 @@ export function BatteryDetailPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <StatusChip tone={battery.storageOverdue ? 'warn' : battery.chargeState === 'CHARGED' ? 'ready' : 'navy'}>
-              {battery.chargeState.replace('_', ' ')}
+              {enumLabel(battery.chargeState)}
             </StatusChip>
             {battery.storageOverdue && (
               <StatusChip tone="warn">
-                <AlertTriangle className="h-3 w-3 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                &gt;72h
+                &gt;72 jam
               </StatusChip>
             )}
             <Select
@@ -387,7 +386,7 @@ export function BatteryDetailPage() {
                 </span>,
                 <div key="a" className="space-y-1">
                   <StatusChip tone={isFlight ? 'navy' : 'neutral'}>
-                    {t.actionType.replace('_', ' ')}
+                    {enumLabel(t.actionType)}
                   </StatusChip>
                   {t.flightCode && (
                     <div className="text-xs text-body">
@@ -415,7 +414,7 @@ export function BatteryDetailPage() {
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <StatusChip tone={isFlight ? 'navy' : 'neutral'}>
-                      {t.actionType.replace('_', ' ')}
+                      {enumLabel(t.actionType)}
                     </StatusChip>
                     <span className={`font-mono text-sm font-semibold tabular-nums ${t.cycleIncrement > 0 ? 'text-navy' : 'text-muted'}`}>
                       +{t.cycleIncrement} cyc

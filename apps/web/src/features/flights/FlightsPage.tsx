@@ -124,7 +124,7 @@ export function FlightsPage() {
         </Select>
         <Select id="fl-filter-div" label="Divisi" value={divisionFilter} onChange={(e) => setDivisionFilter(e.target.value)}>
           <option value="">Semua Divisi</option>
-          {(bootQ.data?.divisions ?? []).map((d) => (
+          {(bootQ.data?.divisions ?? []).filter((d) => d.isActive).map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
             </option>
@@ -158,7 +158,7 @@ export function FlightsPage() {
         }}
         rows={items.map((f) => {
           const sourceTone = f.status === 'IN_FLIGHT' ? 'warn' : f.dataSource === 'MANUAL' ? 'neutral' : 'navy';
-          const sourceLabel = f.status === 'IN_FLIGHT' ? 'IN FLIGHT' : f.dataSource.replace('_PARSED', '');
+          const sourceLabel = f.status === 'IN_FLIGHT' ? 'In Flight' : f.dataSource === 'MANUAL' ? 'Manual' : `Log ${f.dataSource.replace('_PARSED', '')}`;
           const droppingEl =
             f.droppingResult === 'NONE' ? (
               <span className="font-mono text-sm text-muted">-</span>
@@ -187,7 +187,7 @@ export function FlightsPage() {
               <span key="mah" className="font-mono text-sm whitespace-nowrap tabular-nums">{f.powerConsumedMah ?? '-'}</span>,
               <div key="s" className="flex flex-wrap gap-1.5">
                 <StatusChip tone={sourceTone}>{sourceLabel}</StatusChip>
-                {f.manualOverrideFields.length > 0 && <StatusChip tone="warn">OVERRIDE</StatusChip>}
+                {f.manualOverrideFields.length > 0 && <StatusChip tone="warn">Override</StatusChip>}
               </div>,
               droppingEl,
             ],

@@ -24,7 +24,7 @@ export function PageBreadcrumb({
   }
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+    <div className="flex min-w-0 flex-wrap items-center gap-2.5 md:flex-nowrap">
       <button
         type="button"
         onClick={handleBack}
@@ -38,7 +38,7 @@ export function PageBreadcrumb({
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;
           return (
-            <span key={`${item.label}-${idx}`} className="flex min-w-0 items-center gap-1.5">
+            <span key={`${item.label}-${idx}`} className={`flex items-center gap-1.5 ${isLast ? 'min-w-0' : 'shrink-0'}`}>
               {idx > 0 && (
                 <span aria-hidden="true" className="shrink-0 text-chart">
                   /

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { enumLabel } from '@espyro/shared';
 import { AlertTriangle, Plus, QrCode } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
@@ -213,10 +214,10 @@ export function BatteriesPage() {
             </span>,
             <span key="cy" className="font-mono text-sm font-semibold text-ink tabular-nums">{b.totalCycles}</span>,
             <div key="st" className="flex flex-wrap items-center gap-1.5">
-              <StatusChip tone={CHARGE_TONE[b.chargeState]}>{b.chargeState.replace('_', ' ')}</StatusChip>
-              {b.storageOverdue && <StatusChip tone="warn">&gt;72H</StatusChip>}
+              <StatusChip tone={CHARGE_TONE[b.chargeState]}>{enumLabel(b.chargeState)}</StatusChip>
+              {b.storageOverdue && <StatusChip tone="warn">&gt;72 jam</StatusChip>}
             </div>,
-            <StatusChip key="he" tone={HEALTH_TONE[b.healthStatus]}>{b.healthStatus.replace('_', ' ')}</StatusChip>,
+            <StatusChip key="he" tone={HEALTH_TONE[b.healthStatus]}>{enumLabel(b.healthStatus)}</StatusChip>,
             <span key="ir" className="font-mono text-sm text-body whitespace-nowrap tabular-nums">
               {b.avgIrMohm !== null ? `${b.avgIrMohm.toFixed(2)} mΩ` : '-'}
             </span>,
@@ -236,8 +237,8 @@ export function BatteriesPage() {
                   {b.packCode}
                 </Link>
                 <div className="flex flex-wrap justify-end gap-1.5">
-                  <StatusChip tone={CHARGE_TONE[b.chargeState]}>{b.chargeState.replace('_', ' ')}</StatusChip>
-                  {b.storageOverdue && <StatusChip tone="warn">&gt;72H</StatusChip>}
+                  <StatusChip tone={CHARGE_TONE[b.chargeState]}>{enumLabel(b.chargeState)}</StatusChip>
+                  {b.storageOverdue && <StatusChip tone="warn">&gt;72 jam</StatusChip>}
                 </div>
               </div>
               <div className="font-mono text-xs text-muted tabular-nums">
@@ -256,7 +257,7 @@ export function BatteriesPage() {
                 </div>
                 <div className="flex items-center justify-center">
                   <StatusChip tone={HEALTH_TONE[b.healthStatus]}>
-                    {b.healthStatus === 'NEEDS_CHECK' ? 'Check' : b.healthStatus === 'PRACTICE_ONLY' ? 'Practice' : b.healthStatus}
+                    {enumLabel(b.healthStatus)}
                   </StatusChip>
                 </div>
               </div>
