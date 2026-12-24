@@ -1,0 +1,606 @@
+import '@blocknote/mantine/style.css';
+import { useEffect, useState, type ChangeEvent } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCreateBlockNote } from '@blocknote/react';
+import { BlockNoteView } from '@blocknote/mantine';
+import { formatIndonesianDate } from '@espyro/shared';
+import { HelpCircle, History, Paperclip, RotateCcw, Save, X } from 'lucide-react';
+import { Star } from '../../components/ui/AviationMotifs';
+import { Button } from '../../components/ui/Button';
+import { Skeleton } from '../../components/ui/Feedback';
+import { Input } from '../../components/ui/Input';
+import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
+import { StatusChip } from '../../components/ui/StatusChip';
+import { ApiError, apiRequest } from '../../lib/api';
+import { uploadFileChunked } from '../../lib/chunkedUpload';
+import { enqueueOutbox, isNetworkFailure } from '../../offline/syncEngine';
+import { useBootstrap } from '../../offline/useBootstrap';
+import { useAuth } from '../auth/AuthContext';
+
+interface NoteDTO {
+  id: string;
+  title: string;
+  contentJson: unknown[];
+  divisionId: string;
+  subteamId: string | null;
+  status: 'DRAFT' | 'IN_PROGRESS' | 'VERIFIED' | 'NEEDS_REVIEW';
+  version: number;
+  authorName: string;
+  lastEditorName: string;
+  leaderReviewNote: string | null;
+  tags: { id: string; name: string }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface RevisionDTO {
+  id: string;
+  version: number;
+  previousStatus: string;
+  title: string;
+  editedByName: string;
+  createdAt: string;
+}
+
+interface AttachmentDTO {
+  id: string;
+  fileName: string;
+  url: string;
+  fileSizeBytes: number;
+}
+
+function statusLabel(st: NoteDTO['status']): string {
+  if (st === 'VERIFIED') return 'Verified';
+  if (st === 'NEEDS_REVIEW') return 'Needs Review';
+  if (st === 'IN_PROGRESS') return 'In Progress';
+  return 'Draft';
+}
+
+export function NoteEditorPage() {
+  const { id } = useParams();
+  const isNew = !id;
+  const [params] = useSearchParams();
+  const templateId = params.get('templateId');
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  const isLeader = user?.role === 'LEADER';
+
+  const [title, setTitle] = useState('');
+  const [divisionId, setDivisionId] = useState('');
+  const [subteamId, setSubteamId] = useState('');
+  const [version, setVersion] = useState(1);
+  const [status, setStatus] = useState<NoteDTO['status']>('DRAFT');
+  const [reviewNote, setReviewNote] = useState('');
+  const [showGuide, setShowGuide] = useState(false);
+  const [showRevisions, setShowRevisions] = useState(false);
+  const [conflictNote, setConflictNote] = useState<NoteDTO | null>(null);
+  const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err' | 'warn'; text: string } | null>(null);
+  const [uploadingAttach, setUploadingAttach] = useState(false);
+
+  const bootQ = useBootstrap();
+  const noteQ = useQuery({
+    queryKey: ['note', id],
+    queryFn: () => apiRequest<{ note: NoteDTO; attachments: AttachmentDTO[] }>(`/notes/${id}`),
+    enabled: !isNew,
+  });
+  const revsQ = useQuery({
+    queryKey: ['note-revs', id],
+    queryFn: () => apiRequest<{ items: RevisionDTO[] }>(`/notes/${id}/revisions`),
+    enabled: !isNew && showRevisions,
+  });
+
+  const editor = useCreateBlockNote({
+    uploadFile: async (file: File) => {
+      const res = await uploadFileChunked(file, 'NOTE_IMAGE');
+      return res.url;
+    },
+  });
+
+  useEffect(() => {
+    if (!showGuide && !conflictNote) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setShowGuide(false);
+        setConflictNote(null);
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showGuide, conflictNote]);
+
+  useEffect(() => {
+    if (isNew && bootQ.data) {
+      if (!divisionId && bootQ.data.divisions[0]) {
+        setDivisionId(bootQ.data.divisions[0].id);
+      }
+      if (templateId) {
+        const tpl = bootQ.data.noteTemplates.find((t) => t.id === templateId);
+        if (tpl && Array.isArray(tpl.contentJson) && tpl.contentJson.length > 0) {
+          editor.replaceBlocks(editor.document, tpl.contentJson as never[]);
+        }
+      }
+    }
+  }, [bootQ.data, divisionId, editor, isNew, templateId]);
+
+  useEffect(() => {
+    const n = noteQ.data?.note;
+    if (!n) return;
+    setTitle(n.title);
+    setDivisionId(n.divisionId);
+    setSubteamId(n.subteamId ?? '');
+    setVersion(n.version);
+    setStatus(n.status);
+    setReviewNote(n.leaderReviewNote ?? '');
+    if (Array.isArray(n.contentJson) && n.contentJson.length > 0) {
+      editor.replaceBlocks(editor.document, n.contentJson as never[]);
+    }
+  }, [editor, noteQ.data]);
+
+  const saveMut = useMutation({
+    mutationFn: async (overrideVersion?: number) => {
+      const contentJson = editor.document;
+      if (isNew) {
+        const draftUuid = crypto.randomUUID();
+        const payload = {
+          clientUuid: draftUuid,
+          title: title.trim() || 'Catatan Tanpa Judul',
+          contentJson,
+          divisionId: divisionId || bootQ.data?.divisions[0]?.id,
+          subteamId: subteamId || null,
+        };
+        try {
+          return {
+            offline: false as const,
+            res: await apiRequest<{ note: NoteDTO }>('/notes', { method: 'POST', body: JSON.stringify(payload) }),
+          };
+        } catch (err) {
+          if (isNetworkFailure(err)) {
+            await enqueueOutbox({ id: draftUuid, type: 'note_draft', endpoint: '/notes', method: 'POST', payload });
+            return { offline: true as const };
+          }
+          throw err;
+        }
+      }
+      return {
+        offline: false as const,
+        res: await apiRequest<{ note: NoteDTO; downgraded?: boolean }>(`/notes/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            version: overrideVersion ?? version,
+            title,
+            contentJson,
+            divisionId,
+            subteamId: subteamId || null,
+          }),
+        }),
+      };
+    },
+    onSuccess: (outcome) => {
+      if (outcome.offline) {
+        setFeedback({ tone: 'warn', text: 'Sedang offline: draf catatan disimpan ke antrean lokal dan akan disinkronkan otomatis saat online.' });
+        return;
+      }
+      const res = outcome.res;
+      qc.invalidateQueries({ queryKey: ['notes'] });
+      if (isNew) {
+        navigate(`/knowledge/notes/${res.note.id}`, { replace: true });
+        return;
+      }
+      qc.invalidateQueries({ queryKey: ['note', id] });
+      qc.invalidateQueries({ queryKey: ['note-revs', id] });
+      setVersion(res.note.version);
+      setStatus(res.note.status);
+      setConflictNote(null);
+      if ('downgraded' in res && res.downgraded) {
+        setFeedback({
+          tone: 'warn',
+          text: 'Revisi tersimpan. Versi Verified sebelumnya disimpan ke riwayat dan status otomatis turun menjadi Needs Review.',
+        });
+      } else {
+        setFeedback({ tone: 'ok', text: `Catatan tersimpan (v${res.note.version}).` });
+      }
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 409) {
+        apiRequest<{ note: NoteDTO }>(`/notes/${id}`).then((latest) => setConflictNote(latest.note));
+        return;
+      }
+      setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Gagal menyimpan catatan.' });
+    },
+  });
+
+  const statusMut = useMutation({
+    mutationFn: (nextStatus: NoteDTO['status']) =>
+      apiRequest<{ note: NoteDTO }>(`/notes/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: nextStatus, leaderReviewNote: reviewNote || null }),
+      }),
+    onSuccess: (res) => {
+      setStatus(res.note.status);
+      qc.invalidateQueries({ queryKey: ['note', id] });
+      qc.invalidateQueries({ queryKey: ['notes'] });
+      setFeedback({ tone: 'ok', text: `Status diperbarui menjadi ${statusLabel(res.note.status)}.` });
+    },
+    onError: (err) => setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Gagal mengubah status.' }),
+  });
+
+  const restoreMut = useMutation({
+    mutationFn: (revId: string) =>
+      apiRequest<{ note: NoteDTO }>(`/notes/${id}/revisions/${revId}/restore`, { method: 'POST' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['note', id] });
+      qc.invalidateQueries({ queryKey: ['note-revs', id] });
+      setShowRevisions(false);
+      setFeedback({ tone: 'ok', text: 'Revisi berhasil dipulihkan.' });
+    },
+  });
+
+  async function handleAttachment(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !id) return;
+    setUploadingAttach(true);
+    try {
+      const up = await uploadFileChunked(file, 'NOTE_ATTACHMENT');
+      await apiRequest(`/notes/${id}/attachments`, {
+        method: 'POST',
+        body: JSON.stringify({
+          fileName: up.fileName,
+          mimeType: up.mimeType,
+          fileSizeBytes: up.fileSizeBytes,
+          storageKey: up.storageKey,
+        }),
+      });
+      qc.invalidateQueries({ queryKey: ['note', id] });
+      setFeedback({ tone: 'ok', text: `Lampiran ${file.name} berhasil diunggah.` });
+    } catch (err) {
+      setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Gagal mengunggah lampiran.' });
+    } finally {
+      setUploadingAttach(false);
+      e.target.value = '';
+    }
+  }
+
+  if (!isNew && noteQ.isLoading) {
+    return (
+      <div className="mx-auto max-w-[860px] space-y-4">
+        <Skeleton className="h-9 w-56" />
+        <Skeleton className="h-[520px] w-full border border-chart" />
+      </div>
+    );
+  }
+
+  const note = noteQ.data?.note;
+  const pageCrumbTitle = isNew ? 'Catatan Baru' : title.trim() || 'Tanpa Judul';
+
+  return (
+    <div className="mx-auto max-w-[860px] space-y-4">
+      {/* Top Action & Breadcrumb Row */}
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <PageBreadcrumb
+          fallbackTo="/knowledge"
+          items={[
+            { label: 'Knowledge Base', to: '/knowledge' },
+            { label: pageCrumbTitle },
+          ]}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="ghost"
+            onClick={() => setShowGuide(true)}
+            className="sm:min-h-9 sm:px-3 sm:text-xs"
+            icon={<HelpCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
+          >
+            Panduan Menulis
+          </Button>
+          {!isNew && (
+            <Button
+              variant="ghost"
+              onClick={() => setShowRevisions((v) => !v)}
+              className="sm:min-h-9 sm:px-3 sm:text-xs"
+              icon={<History className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
+            >
+              Revisions
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            loading={saveMut.isPending}
+            onClick={() => saveMut.mutate(undefined)}
+            className="sm:min-h-9 sm:px-3.5 sm:text-xs"
+            icon={<Save className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
+          >
+            {isNew ? 'Create Draft' : 'Save Note'}
+          </Button>
+        </div>
+      </header>
+
+      {feedback && (
+        <div
+          role={feedback.tone === 'err' ? 'alert' : 'status'}
+          className={`rounded-[2px] px-4 py-2.5 text-sm ${
+            feedback.tone === 'err'
+              ? 'bg-[#fdecec] text-[#9b1c1c]'
+              : feedback.tone === 'warn'
+                ? 'bg-[#fef3e6] text-[#9a3d0a]'
+                : 'bg-[#e6f6ee] text-[#13653f]'
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+
+      {/* Unified Notion-Style Document Sheet with ESPYRO strip header */}
+      <article className="border border-chart bg-surface">
+        <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-7 py-2 font-mono text-xs font-medium tracking-[0.1em] text-navy sm:px-[54px]">
+          <span className="inline-flex items-center gap-1.5 uppercase">
+            <Star size={10} />
+            <span>Knowledge / Research Note</span>
+          </span>
+          {!isNew && <span className="tabular-nums">v{version}</span>}
+        </div>
+
+        {/* Document Header & Inline Properties (aligned 54px desktop / 28px mobile with BlockNote gutter) */}
+        <div className="space-y-4 border-b border-chart px-7 pt-7 pb-5 sm:px-[54px]">
+          <input
+            id="note-title"
+            name="note-title"
+            aria-label="Judul Catatan"
+            placeholder="Judul catatan..."
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="w-full rounded-[2px] border-0 bg-transparent px-1 py-0.5 font-display text-2xl leading-tight font-bold tracking-[-0.02em] text-ink placeholder:text-muted/45 focus-visible:ring-2 focus-visible:ring-navy/25 focus-visible:outline-none sm:text-[28px]"
+          />
+
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
+            <div className="flex items-center gap-3">
+              <dt className="w-20 shrink-0 font-sans text-xs font-medium text-muted">Status</dt>
+              <dd className="m-0 flex items-center gap-2">
+                <StatusChip
+                  tone={status === 'VERIFIED' ? 'ready' : status === 'NEEDS_REVIEW' ? 'warn' : status === 'IN_PROGRESS' ? 'navy' : 'neutral'}
+                >
+                  {statusLabel(status)}
+                </StatusChip>
+                {!isNew && <span className="font-mono text-xs text-muted">v{version}</span>}
+              </dd>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <dt className="w-20 shrink-0 font-sans text-xs font-medium text-muted">Divisi</dt>
+              <dd className="m-0 min-w-0 flex-1">
+                <select
+                  id="note-div"
+                  aria-label="Divisi catatan"
+                  value={divisionId}
+                  onChange={(e) => setDivisionId(e.target.value)}
+                  className="w-full rounded-[2px] border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-ink transition-colors duration-150 hover:bg-strip focus-visible:border-navy focus-visible:bg-surface"
+                >
+                  {(bootQ.data?.divisions ?? [])
+                    .filter((d) => d.isActive)
+                    .map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                </select>
+              </dd>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <dt className="w-20 shrink-0 font-sans text-xs font-medium text-muted">Sub-tim</dt>
+              <dd className="m-0 min-w-0 flex-1">
+                <select
+                  id="note-sub"
+                  aria-label="Sub-tim catatan"
+                  value={subteamId}
+                  onChange={(e) => setSubteamId(e.target.value)}
+                  className="w-full rounded-[2px] border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-ink transition-colors duration-150 hover:bg-strip focus-visible:border-navy focus-visible:bg-surface"
+                >
+                  <option value="">Opsional</option>
+                  {(bootQ.data?.subteams ?? [])
+                    .filter((s) => s.isActive)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                </select>
+              </dd>
+            </div>
+
+            {note && (
+              <div className="flex items-center gap-3">
+                <dt className="w-20 shrink-0 font-sans text-xs font-medium text-muted">Updated</dt>
+                <dd className="m-0 truncate text-xs text-body tabular-nums">
+                  {note.lastEditorName} · {formatIndonesianDate(note.updatedAt)}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          {note && (
+            <p className="text-xs text-muted tabular-nums">
+              Penulis awal: {note.authorName} ({formatIndonesianDate(note.createdAt)})
+            </p>
+          )}
+        </div>
+
+        {/* Integrated BlockNote Canvas (zero inner border, overflow visible, aligned gutter) */}
+        <div className="espyro-blocknote py-2">
+          <BlockNoteView editor={editor} theme="light" />
+        </div>
+
+        {/* Document Attachments Footer */}
+        {!isNew && (
+          <section className="space-y-3 border-t border-chart px-7 py-5 sm:px-[54px]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-sans text-xs font-semibold text-body">
+                Lampiran File (PDF, CAD/STL, .param)
+              </span>
+              <label className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-[2px] border border-chart bg-surface px-3 font-sans text-xs font-medium whitespace-nowrap text-navy hover:border-navy/40 hover:bg-strip">
+                <Paperclip className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                <span>{uploadingAttach ? 'Uploading...' : 'Attach File'}</span>
+                <input type="file" className="sr-only" onChange={handleAttachment} disabled={uploadingAttach} />
+              </label>
+            </div>
+            {(noteQ.data?.attachments ?? []).length > 0 ? (
+              <ul className="divide-y divide-chart overflow-hidden rounded-[2px] border border-chart bg-paper">
+                {noteQ.data!.attachments.map((a) => (
+                  <li key={a.id} className="flex min-h-11 items-center justify-between gap-2 px-3 text-sm">
+                    <a href={a.url} target="_blank" rel="noreferrer" className="truncate font-medium text-navy hover:underline">
+                      {a.fileName}
+                    </a>
+                    <span className="shrink-0 font-mono text-xs text-muted tabular-nums">
+                      {(a.fileSizeBytes / 1024).toFixed(1)} KB
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-muted">
+                Belum ada lampiran. Gambar juga bisa ditempel langsung dengan Ctrl+V di dalam editor.
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* Leader Review Workflow inside Document Footer */}
+        {!isNew && isLeader && (
+          <section className="space-y-3 border-t border-chart bg-paper/50 px-7 py-5 sm:px-[54px]">
+            <div className="font-sans text-xs font-semibold text-navy">
+              Leader Review & Status Workflow
+            </div>
+            <Input
+              id="review-note"
+              label="Catatan Review Leader (wajib jika Needs Review)"
+              placeholder="Jelaskan revisi yang dibutuhkan..."
+              value={reviewNote}
+              onChange={(e) => setReviewNote(e.target.value)}
+            />
+            <div className="flex flex-wrap gap-2">
+              {(['DRAFT', 'IN_PROGRESS', 'VERIFIED', 'NEEDS_REVIEW'] as const).map((st) => (
+                <Button
+                  key={st}
+                  variant={st === 'VERIFIED' ? 'primary' : st === 'NEEDS_REVIEW' ? 'danger' : 'ghost'}
+                  onClick={() => statusMut.mutate(st)}
+                  loading={statusMut.isPending}
+                >
+                  Set {statusLabel(st)}
+                </Button>
+              ))}
+            </div>
+          </section>
+        )}
+      </article>
+
+      {/* Revision History Panel */}
+      {!isNew && showRevisions && (
+        <section className="space-y-3 border border-chart bg-surface p-5">
+          <h2 className="font-display text-base font-semibold text-ink">Revision History</h2>
+          {(revsQ.data?.items ?? []).length === 0 ? (
+            <p className="text-sm text-muted">Belum ada snapshot revisi. Snapshot dibuat otomatis saat catatan Verified diedit.</p>
+          ) : (
+            <div className="divide-y divide-chart overflow-hidden rounded-[2px] border border-chart">
+              {revsQ.data!.items.map((rev) => (
+                <div key={rev.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                  <div>
+                    <div className="text-sm font-medium text-ink">
+                      <span className="mr-2 font-mono text-xs text-navy">v{rev.version}</span>
+                      {rev.title}
+                    </div>
+                    <div className="font-mono text-xs text-muted">
+                      {rev.previousStatus} · {rev.editedByName} · {formatIndonesianDate(rev.createdAt)}
+                    </div>
+                  </div>
+                  {isLeader && (
+                    <Button
+                      variant="ghost"
+                      onClick={() => restoreMut.mutate(rev.id)}
+                      icon={<RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
+                    >
+                      Restore
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Panduan Menulis Side Drawer */}
+      {showGuide && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Panduan Menulis"
+          className="fixed inset-0 z-40 flex justify-end"
+        >
+          <div className="fixed inset-0 bg-hangar/35" onClick={() => setShowGuide(false)} aria-hidden="true" />
+          <aside className="shadow-popover relative z-10 flex w-full max-w-md flex-col border-l border-chart bg-surface p-6">
+            <div className="flex items-center justify-between border-b border-chart pb-3">
+              <h2 className="font-display text-lg font-semibold text-ink">Panduan Menulis</h2>
+              <button
+                type="button"
+                onClick={() => setShowGuide(false)}
+                aria-label="Tutup panduan"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-chart hover:bg-strip"
+              >
+                <X className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-4 overflow-y-auto text-sm leading-relaxed text-body">
+              <p>Ketik <code className="rounded bg-strip px-1.5 py-0.5 font-mono text-navy">/</code> di baris kosong untuk membuka menu blok (Heading, Daftar, Tabel, Kode, Checklist).</p>
+              <p>Tekan <code className="rounded bg-strip px-1.5 py-0.5 font-mono text-navy">Ctrl+V</code> untuk menempel screenshot diagram wiring atau grafik log langsung ke penyimpanan.</p>
+              <div className="border border-chart bg-paper p-4 text-sm">
+                <div className="font-sans text-xs font-semibold text-navy">Aturan Status Catatan</div>
+                <ul className="mt-2 list-disc space-y-1.5 pl-4">
+                  <li><strong>Draft:</strong> Langsung terlihat oleh seluruh anggota tim.</li>
+                  <li><strong>In Progress:</strong> Riset aktif yang disetujui Leader.</li>
+                  <li><strong>Verified:</strong> Acuan resmi tim.</li>
+                  <li><strong>Needs Review:</strong> Otomatis aktif jika Member mengedit catatan Verified (versi lama disimpan di Revisions).</li>
+                </ul>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* 409 Optimistic-Locking Conflict Modal */}
+      {conflictNote && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Konflik Versi Terdeteksi"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-hangar/40 p-4"
+        >
+          <div className="shadow-popover w-full max-w-2xl border border-chart bg-surface p-6">
+            <h2 className="font-display text-lg font-semibold text-ink">Konflik Versi Terdeteksi (409)</h2>
+            <p className="mt-1 text-sm text-body">
+              Catatan ini telah diperbarui oleh <strong>{conflictNote.lastEditorName}</strong> ke versi <strong>v{conflictNote.version}</strong>.
+            </p>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-[2px] border border-chart bg-paper p-3">
+                <div className="font-sans text-xs font-semibold text-muted">Perubahan Lokal Anda</div>
+                <div className="mt-1 text-sm font-semibold text-ink">{title}</div>
+              </div>
+              <div className="rounded-[2px] border border-navy/35 bg-paper p-3">
+                <div className="font-sans text-xs font-semibold text-navy">Versi Server (v{conflictNote.version})</div>
+                <div className="mt-1 text-sm font-semibold text-ink">{conflictNote.title}</div>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" onClick={() => { setConflictNote(null); noteQ.refetch(); }}>
+                Muat Versi Server
+              </Button>
+              <Button variant="primary" onClick={() => saveMut.mutate(conflictNote.version)}>
+                Timpa dengan Versi Lokal
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

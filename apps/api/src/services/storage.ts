@@ -1,0 +1,102 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join, normalize } from 'node:path';
+import {
+  CreateBucketCommand,
+  GetObjectCommand,
+  HeadBucketCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+
+export interface ObjectStorage {
+  putObject(key: string, data: Buffer, contentType: string): Promise<void>;
+  getObject(key: string): Promise<{ body: Buffer; contentType: string } | null>;
+}
+
+export function isSafeStorageKey(key: string): boolean {
+  if (!key || key.startsWith('/') || key.includes('\\') || key.includes('..')) return false;
+  return !normalize(key).startsWith('..');
+}
+
+export function createS3Storage(opts: {
+  endpoint: string;
+  region: string;
+  bucket: string;
+  accessKey: string;
+  secretKey: string;
+  forcePathStyle?: boolean;
+}): ObjectStorage {
+  const client = new S3Client({
+    endpoint: opts.endpoint,
+    region: opts.region,
+    forcePathStyle: opts.forcePathStyle ?? true,
+    credentials: {
+      accessKeyId: opts.accessKey,
+      secretAccessKey: opts.secretKey,
+    },
+  });
+  let bucketChecked = false;
+
+  async function ensureBucket() {
+    if (bucketChecked) return;
+    try {
+      await client.send(new HeadBucketCommand({ Bucket: opts.bucket }));
+    } catch {
+      await client.send(new CreateBucketCommand({ Bucket: opts.bucket }));
+    }
+    bucketChecked = true;
+  }
+
+  return {
+    async putObject(key, data, contentType) {
+      if (!isSafeStorageKey(key)) throw new Error('Invalid storage key.');
+      await ensureBucket();
+      await client.send(
+        new PutObjectCommand({
+          Bucket: opts.bucket,
+          Key: key,
+          Body: data,
+          ContentType: contentType,
+        }),
+      );
+    },
+    async getObject(key) {
+      if (!isSafeStorageKey(key)) return null;
+      try {
+        const res = await client.send(new GetObjectCommand({ Bucket: opts.bucket, Key: key }));
+        if (!res.Body) return null;
+        const bytes = await res.Body.transformToByteArray();
+        return {
+          body: Buffer.from(bytes),
+          contentType: res.ContentType ?? 'application/octet-stream',
+        };
+      } catch {
+        return null;
+      }
+    },
+  };
+}
+
+export function createLocalDiskStorage(baseDir: string): ObjectStorage {
+  return {
+    async putObject(key, data, contentType) {
+      if (!isSafeStorageKey(key)) throw new Error('Invalid storage key.');
+      const target = join(baseDir, key);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, data);
+      await writeFile(`${target}.meta.json`, JSON.stringify({ contentType }));
+    },
+    async getObject(key) {
+      if (!isSafeStorageKey(key)) return null;
+      try {
+        const target = join(baseDir, key);
+        const body = await readFile(target);
+        const metaRaw = await readFile(`${target}.meta.json`, 'utf-8').catch(() => '{}');
+        const meta = JSON.parse(metaRaw) as { contentType?: string };
+        return { body, contentType: meta.contentType ?? 'application/octet-stream' };
+      } catch {
+        return null;
+      }
+    },
+  };
+}

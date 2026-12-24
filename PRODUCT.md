@@ -1,0 +1,104 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Stack
+
+- **Monorepo:** `pnpm` workspaces (`packages/shared`, `apps/api`, `apps/web`, `services/log-parser`)
+- **Frontend:** React 19, TypeScript 5.7+, Vite, Tailwind CSS v4 (`@tailwindcss/vite`), TanStack Query v5, Dexie.js (IndexedDB), `vite-plugin-pwa` (Workbox `generateSW`), React Router v7, **BlockNote** (rich block editor), `lucide-react`, `qrcode.react`, `html5-qrcode`
+- **Backend API:** Hono on **Node.js 22 LTS** + Zod validation
+- **Database & Storage:** PostgreSQL 16 + Drizzle ORM; MinIO (S3-compatible via `@aws-sdk/client-s3`, drop-in swappable to Cloudflare R2 / Backblaze B2 via `.env`)
+- **Log Parser Worker:** Python 3 + `pymavlink`, invoked as an on-demand CLI subprocess (0 MB idle RAM, 60s timeout)
+- **Self-Hosted Deployment:** Docker Compose running **Nginx** (static Vite SPA + `/api` reverse proxy), API + Python worker container, PostgreSQL 16-alpine, MinIO, Cloudflare Tunnel Free Tier (`cloudflared`), and Tailscale mesh VPN for developer/admin access
+
+## Users
+
+ESPYRO Base serves the closed, active internal team of **ESPYRO — UAV Research Team, Politeknik Elektronika Negeri Surabaya (PENS)**, spanning the Fixed Wing and LELA (Long Endurance Low Altitude) divisions plus any divisions added later through the UI.
+
+Access follows a flat **2-role RBAC model** (no intermediate Division Lead role):
+
+- **Leader (1 active team leader):** Manages invite links, member accounts, annual Leader handover, modular master data (divisions, sub-teams, tags, airframes, motors, propellers, checklists, templates, references), soft deletes (`archived_at`), and research note validation/restoration.
+- **Member (all active team members):** Views all Research Notes (including `Draft`), References, Flight Logs, and Battery Logs; creates and edits Research Notes; submits Pre-Flight, Post-Flight, and Battery Charge/Health logs; tracks personal Reference read states; edits own profile.
+
+Users operate across two distinct scenes:
+- **Lab desktop workstation:** Writing and reviewing BlockNote R&D documentation, analyzing parsed flight logs, inspecting battery timelines, and maintaining modular catalogs.
+- **Outdoor airfield mobile device:** Completing pre-flight checklists, scanning battery QR labels, and recording post-flight or charge entries under direct sunlight with flaky or zero internet connectivity.
+
+## Product Purpose
+
+ESPYRO Base is a closed, authentication-gated internal engineering hub, knowledge base, and UAV flight/asset operations Progressive Web App (PWA). It acts as the team's single source of truth across academic cohorts to solve two recurring UAV team bottlenecks:
+
+1. **Knowledge loss during annual regeneration** when senior cohorts graduate.
+2. **Fragmented flight and battery telemetry logs** scattered across devices, chats, and unlinked files.
+
+## Positioning
+
+ESPYRO Base is the private operational counterpart to the public showcase site (`https://espyro.vercel.app/`). Unlike generic wiki or spreadsheet tools, it combines zero-hardcode database-driven UAV modularity, offline-first airfield PWA resilience, Cloudflare-safe chunked ArduPilot `.bin`/`.tlog` log parsing with full manual override, Scheme A anti-double-counting battery cycle tracking, and a 4-state peer-visible verified knowledge base tailored specifically to student UAV operations.
+
+## Operating Context
+
+- **Self-hosted infrastructure:** Runs on a recycled lab PC hardened with BIOS `Restore on AC Power Loss: Power On`, Docker `restart: unless-stopped`, and daily automated `pg_dump` + `rclone sync` backups to Google Drive or Cloudflare R2.
+- **Network constraints:** Exposed operationally via Cloudflare Tunnel Free Tier (100 MB per-request upload ceiling; all uploads >20 MB must use 10–20 MB chunked endpoints). Developer and admin access (SSH, Docker logs, PostgreSQL, MinIO Console) runs over Tailscale mesh VPN.
+- **Field conditions:** Flying fields frequently lack reliable cellular signal, and the lab PC may temporarily lose power. Pre-flight checks, flight logs, battery logs, and note drafts must work offline and sync idempotently on reconnection.
+- **Annual handover ritual:** Once per cycle, the outgoing Leader transfers the `LEADER` role cleanly to the incoming Leader and archives graduated accounts without deleting historical attribution.
+- **Bilingual UI convention:** Indonesian for guidance, placeholders, descriptions, and operational copy (e.g., `? Panduan Menulis`, `Sudah Dibaca`, `TEPAT`, `MELESET`, `Kelas`, `Angkatan`, `Kamis, 24 Des 2026`), paired with English for navigation labels, statuses, and aviation/engineering terminology.
+
+## Capabilities and Constraints
+
+- **Zero-Hardcode Modularity:** Divisions, sub-teams, season/topic tags, airframes (with default motor and propeller autofill), motors, propellers, division-specific pre-flight checklists, note templates, and curated references are all database-driven and editable via the Leader web UI with no source-code edits required.
+- **Invite-Only Auth & Offline Session Persistence:** Unauthenticated users can access only `/login` and `/register?token=<invite_token>`. Leader generates single-use or multi-use invite links with expiration and immediate revocation. Local authentication uses **`username` + `password`** (email is optional/nullable in DB and omitted from registration). Registration captures `Full Name`, unique `Username`, unique `NRP`, `Class` (`Kelas`), `Batch/Cohort` (`Angkatan`), dynamic `Division`, and `Password` (defaults to `MEMBER`). 30-day persistent sessions use `HttpOnly`, `SameSite=Lax` refresh cookies + short-lived JWT access tokens, with minimal user attribution (`id`, `username`, `fullName`, `role`, `division`) cached in IndexedDB for offline drafts.
+- **Dashboard (Operations Home):** Quiet sync state in the top navbar (top banner shown **only** when `OFFLINE`, `SYNCING`, or drafts are pending), `PageHeader` with `Start Pre-Flight` primary CTA and quiet `New Note` button, dark Hangar 4-channel telemetry strip (`CH 01` to `CH 04` with calibrated tick gauges), asymmetric `8/4` layout highlighting `Perlu Perhatian` (active flights and battery alerts) + `Recent Flight Logs` on the left, and Leader `Review Queue` (`Draft` and `Needs Review`) + `Recent Notes` on the right.
+- **Knowledge Base:**
+  - *Research Notes:* BlockNote JSON stored in PostgreSQL `JSONB`, `/` slash commands, clipboard image paste (`Ctrl+V`) auto-uploaded to MinIO, file attachments (PDF, wiring diagrams, CAD/STL, ArduPilot `.param`), persistent `? Panduan Menulis` side drawer, editable templates, metadata showing Original Author + creation date and Last Editor + updated timestamp. 4-state workflow: `Draft` (immediately visible to all members), `In Progress`, `Verified`, and `Needs Review`. Editing a `Verified` note as a `Member` automatically snapshots the prior JSON into `note_revisions` and transitions status to `NEEDS_REVIEW`. Offline sync uses optimistic locking (`version`) with a side-by-side manual conflict resolution modal.
+  - *Curated References:* UI-editable external playbook (heavily featuring official ArduPilot docs) organized by customizable categories with ESPYRO internal caveat notes and personal `"Sudah Dibaca"` toggles. **Explicit MVP constraint: no LMS quizzes.**
+- **2-Stage Modular Flight Log & `pymavlink` Parser:**
+  - *Pre-Flight (`IN_FLIGHT`):* Select airframe (auto-fills default motor/propeller, overridable), select battery (dropdown or QR scan), record pre-takeoff voltage, complete dynamic division checklist; marks battery `IN_FLIGHT`.
+  - *Post-Flight (`COMPLETED`):* Stores immutable component snapshots so future hardware swaps never alter historical logs. Supports chunked `.bin`/`.tlog` upload to permanent MinIO storage (`YYYY-MM-DD_<AIRFRAME>_FL-<ID>.bin`) parsed by `parse_log.py`, or manual-only submission. Every parsed metric remains manually editable—especially **Power Consumption (`mAh`)**—recording `AUTO_PARSED` vs. `MANUAL_OVERRIDE` and showing an RF packet-loss accuracy warning for `.tlog`.
+  - *Strictly manual field:* **`Dropping Accuracy`** (`NONE` displayed as `-`, `TEPAT`, `MELESET`) is never auto-parsed.
+- **Battery Log & Lifecycle Tracker (Scheme A — Anti-Double-Counting):**
+  - Registry for Li-Ion (e.g., custom 21700 6S4P) and Li-Po packs with printable QR codes linking to `/batteries/:id/quick-log`.
+  - Completing a Flight Log atomically increments `total_cycles += 1`, appends a linked `FLIGHT_USAGE` event, and sets `charge_state = 'NEEDS_CHARGE'`.
+  - Standard Charge/Storage/Inspection/IR logs record final voltage, cell voltages, and IR (mOhm) with `cycle_increment = 0`.
+  - Explicit `Bench Test / Manual Cycle (+1)` toggle is required to increment cycles outside a flight.
+  - Any pack in `CHARGED` state for `> 72 hours` triggers an amber storage-voltage alert.
+- **Offline-First Sync Engine:** App shell cached via `vite-plugin-pwa`; lightweight master catalogs synced to IndexedDB via `GET /sync/bootstrap`; append-only flight/battery mutations and note drafts queued in Dexie.js outbox with client-generated `UUIDv4` (`client_uuid`) enforced unique by the backend. Large `.bin`/`.tlog` uploads are decoupled and deferred until lab Wi-Fi is available.
+
+## Brand Commitments
+
+- **Product name:** ESPYRO Base (ESPYRO, UAV Research Team, PENS).
+- **Visual continuity:** Directly shares the **ESPYRO Ground Control Workspace** design language of `espyro-website-main` (`https://espyro.vercel.app/`): sharp aviation geometry (`0px`/`2px`/`3px`), `#eaf0f6` chart strips, `#c9d4e0` hairline borders, Hangar Deep (`#0a1e33`) contrast anchors (Login/Register hero and Dashboard 4-channel Telemetry Strip), and signature SVG motifs (`Star`, `Feathers`, `Corners`, `Contours`). Marketing-only overhead (`lenis` scroll-jacking, `three`/`Aircraft3D`, and slow `800ms` scroll reveals) is explicitly excluded in favor of snappy `150ms` to `260ms` operational transitions.
+- **Official brand assets:** All 8 original PNG files remain preserved in `apps/web/public/assets/brand/`, joined by pre-trimmed horizontal lockups and lightweight PENS mark synced from `espyro-website-main/public/brand/` (`nav-mark.png`, `nav-mark-white.png`, `nav-word-navy.png`, `nav-word-white.png`, `pens-compact.png`). Top Navbar uses `nav-mark.png` + `nav-word-navy.png`; Login/Register Hangar hero uses `nav-mark-white.png` + `nav-word-white.png` (`fetchPriority="high"`); printable QR labels use trimmed `espyro-logo-full-original-black.png`.
+- **Experience & feedback standards:** Balanced desktop density (`max-w-[1280px]` operational hub; `max-w-[880px]` Notion-style reading sheet), shape-matched shimmer skeletons, non-blocking clear feedback banners, `Reticle` hover/focus corner snaps, `PageBreadcrumb` (`Kembali` + breadcrumb) on every sub-page, and teaching empty states with a single actionable next step. All core `PRD.md` features (zero-hardcode modularity, username-only local auth, 2-role RBAC, offline-first Dexie outbox idempotency, chunked `.bin`/`.tlog` upload + manual `Dropping Accuracy`, Scheme A battery integrity, and BlockNote 4-status Knowledge Base with no MVP quizzes) remain completely intact.
+
+## Evidence on Hand
+
+- **Authoritative specification:** `PRD.md` at the repository root.
+- **Official brand PNG assets currently at `d:\ESPYRO-BASE\`:**
+  - `espyro-logo.png` (49 KB)
+  - `espyro-logo-black.png` (47 KB)
+  - `espyro-logo-white.png` (44 KB)
+  - `espyro-typograph.png` (130 KB)
+  - `espyro-typograph-black.png` (109 KB)
+  - `espyro-logo-full-original.png` (321 KB)
+  - `espyro-logo-full-original-black.png` (228 KB)
+  - `Logo-PENS_HD.png` (1.25 MB — requires explicit `width`/`height` attributes and `loading="lazy"` or an optimized web copy preserving aspect ratio)
+- **Known absences (do not fabricate):** No sample ArduPilot `.bin`/`.tlog` logs, real flight telemetry records, battery cycle histories, production member profiles, or testimonials exist in the repository yet. Development seeds must be clearly labeled synthetic/demo data; future work must never invent factual claims or operational records.
+
+## Product Principles
+
+1. **Zero-Hardcode Modularity:** Operational lists, airframes, hardware components, checklists, templates, and references live in PostgreSQL and are maintained through the UI.
+2. **Low Field Friction, High Technical Depth:** Fast, thumb-friendly outdoor entry on mobile paired with structured reading and technical analysis on desktop.
+3. **Offline-First Without Silent Data Corruption:** Idempotent `client_uuid` sync, immutable flight component snapshots, optimistic locking on notes, and Scheme A cycle integrity protect team records.
+4. **Visual Continuity Without Marketing Overhead:** Retain ESPYRO's Aviation Chart identity while keeping every operational surface fast, legible, and task-focused.
+
+## Accessibility & Inclusion
+
+- **Outdoor sunlight legibility:** Strictly light-mode surfaces with high foreground-to-background contrast across all operational screens.
+- **Gloved & outdoor touch targets:** Minimum `44px` (`min-h-11`) height on all interactive buttons, links, checkboxes, and form inputs.
+- **Keyboard & focus operability:** Full keyboard navigation with unmistakable `:focus-visible` outlines.
+- **Tabular telemetry scanning:** `tabular-nums` alignment for voltages, cycles, flight durations, distances, and table columns.
+- **Bilingual clarity:** Indonesian writing/field guidance paired consistently with standard English aviation and GCS terminology.

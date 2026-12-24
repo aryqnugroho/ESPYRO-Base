@@ -1,0 +1,59 @@
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { sign, verify } from 'hono/jwt';
+import type { UserRole } from '@espyro/shared';
+
+const SCRYPT_KEY_LEN = 64;
+
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString('hex');
+  const derived = scryptSync(password, salt, SCRYPT_KEY_LEN).toString('hex');
+  return `scrypt:${salt}:${derived}`;
+}
+
+export function verifyPassword(password: string, stored: string): boolean {
+  const parts = stored.split(':');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, salt, hexHash] = parts;
+  if (!salt || !hexHash) return false;
+  const expected = Buffer.from(hexHash, 'hex');
+  const actual = scryptSync(password, salt, expected.length);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+export function sha256Hex(value: string): string {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+export function randomToken(bytes = 32): string {
+  return randomBytes(bytes).toString('base64url');
+}
+
+export interface AccessTokenPayload {
+  sub: string;
+  role: UserRole;
+  exp: number;
+}
+
+export async function signAccessToken(userId: string, role: UserRole, secret: string, ttlSec = 900): Promise<string> {
+  return sign(
+    {
+      sub: userId,
+      role,
+      exp: Math.floor(Date.now() / 1000) + ttlSec,
+    },
+    secret,
+    'HS256',
+  );
+}
+
+export async function verifyAccessToken(token: string, secret: string): Promise<AccessTokenPayload | null> {
+  try {
+    const payload = await verify(token, secret, 'HS256');
+    if (typeof payload.sub !== 'string' || (payload.role !== 'LEADER' && payload.role !== 'MEMBER')) {
+      return null;
+    }
+    return payload as unknown as AccessTokenPayload;
+  } catch {
+    return null;
+  }
+}

@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+@theme {
+  /* Core Palette synced directly from espyro-website-main */
+  --color-navy: #16497b;
+  --color-hangar: #0a1e33;
+  --color-signal: #f2c900;
+  --color-signal-hover: #ffe254;
+  --color-paper: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-strip: #eaf0f6;
+  --color-chart: #c9d4e0;
+  --color-ink: #0e1621;
+  --color-body: #273e55;
+  --color-muted: #4a6684;
+  --color-ready: #2bb673;
+  --color-warn: #ff6b1a;
+  --color-danger: #c53030;
+
+  /* Typography */
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Sora", "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  a[href],
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="switch"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background-color: var(--color-signal);
+    color: var(--color-hangar);
+  }
+
+  input,
+  textarea,
+  select {
+    caret-color: var(--color-navy);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-chart) var(--color-paper);
+  }
+}
+
+/* Operational motion synced from espyro-website-main (snappy 220ms route enter + subtle shimmer) */
+@keyframes espyro-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-enter {
+  animation: espyro-page-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes espyro-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #eaf0f6 25%, #f5f7fa 50%, #eaf0f6 75%);
+  background-size: 200% 100%;
+  animation: espyro-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .page-enter {
+    animation: none;
+  }
+  .skeleton-shimmer {
+    animation: none;
+    background: #eaf0f6;
+  }
+}
+
+/* Elevation reserved strictly for floating overlays and framed auth sheet */
+.shadow-sheet {
+  box-shadow: 0 10px 32px rgba(10, 30, 51, 0.09);
+}
+
+.shadow-popover {
+  box-shadow: 0 10px 28px rgba(10, 30, 51, 0.14);
+}
+
+.tabular-telemetry {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-qr-label,
+  .print-qr-label * {
+    visibility: visible;
+  }
+  .print-qr-label {
+    position: fixed;
+    left: 16px;
+    top: 16px;
+    border: 1px solid #0e1621 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+}
+
+/* BlockNote unified Notion-style editorial sheet (zero inner border, overflow visible, 0px offset) */
+.espyro-blocknote .bn-container {
+  --bn-colors-editor-text: #273e55;
+  --bn-colors-editor-background: transparent;
+  --bn-colors-menu-background: #ffffff;
+  --bn-colors-border: #c9d4e0;
+  --bn-border-radius: 2px;
+  --bn-font-family: "Inter", system-ui, sans-serif;
+  border: none;
+  background: transparent;
+  overflow: visible;
+}
+.espyro-blocknote .bn-editor {
+  padding-inline: 54px;
+  padding-block: 12px 36px;
+  min-height: 420px;
+  background: transparent;
+}
+@media (max-width: 639px) {
+  .espyro-blocknote .bn-editor {
+    padding-inline: 28px;
+  }
+}
+.espyro-blocknote .bn-container [class*="mantine-"] {
+  box-shadow: none;
+}

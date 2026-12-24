@@ -1,0 +1,15 @@
+{
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-24T12:07:00.149Z",
+        "reason": "PRD.md Section 5.1 and DESIGN.md pin Inter as body font (inherited from espyro.vercel.app)"
+      }
+    ]
+  }
+}

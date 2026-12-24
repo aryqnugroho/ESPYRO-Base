@@ -1,0 +1,17 @@
+{
+  "name": "espyro-base",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "dev:api": "pnpm --filter @espyro/api dev",
+    "dev:api:local": "pnpm --filter @espyro/api dev:local",
+    "dev:web": "pnpm --filter @espyro/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:generate": "pnpm --filter @espyro/api db:generate",
+    "db:migrate": "pnpm --filter @espyro/api db:migrate",
+    "db:seed": "pnpm --filter @espyro/api db:seed"
+  }
+}

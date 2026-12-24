@@ -1,0 +1,195 @@
+---
+name: "ESPYRO Base"
+description: "ESPYRO Ground Control Workspace design system synced with espyro-website-main: sharp aviation geometry, Hangar contrast accents, light-mode operational precision, and Notion-style technical documentation."
+dial: "ENERGY 2 / RHYTHM 2 / MOTION 2"
+colors:
+  navy: "#16497b"
+  hangar: "#0a1e33"
+  signal: "#f2c900"
+  signal-hover: "#ffe254"
+  paper: "#f5f7fa"
+  surface: "#ffffff"
+  strip: "#eaf0f6"
+  chart: "#c9d4e0"
+  ink: "#0e1621"
+  body: "#273e55"
+  muted: "#4a6684"
+  ready: "#2bb673"
+  warn: "#ff6b1a"
+  danger: "#c53030"
+typography:
+  display:
+    fontFamily: "Sora, Inter, sans-serif"
+    fontSize: "1.75rem"
+    fontWeight: 600
+    lineHeight: 1.15
+    letterSpacing: "-0.03em"
+  headline:
+    fontFamily: "Sora, Inter, sans-serif"
+    fontSize: "1.375rem"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "-0.02em"
+  section:
+    fontFamily: "Sora, Inter, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: "-0.015em"
+  title:
+    fontFamily: "Inter, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 600
+    lineHeight: 1.35
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "Inter, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.6
+    letterSpacing: "0em"
+  label:
+    fontFamily: "IBM Plex Mono, monospace"
+    fontSize: "0.75rem"
+    fontWeight: 500
+    lineHeight: 1.3
+    letterSpacing: "0.1em"
+    fontFeature: '"tnum" 1'
+  telemetry:
+    fontFamily: "IBM Plex Mono, monospace"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "-0.01em"
+    fontFeature: '"tnum" 1'
+  telemetry-lg:
+    fontFamily: "IBM Plex Mono, monospace"
+    fontSize: "2.25rem"
+    fontWeight: 500
+    lineHeight: 1.0
+    letterSpacing: "-0.02em"
+    fontFeature: '"tnum" 1'
+rounded:
+  card: "0px"
+  button: "3px"
+  input: "2px"
+  tag: "2px"
+  pill: "9999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"
+  xl: "32px"
+  touch: "44px"
+components:
+  button-primary:
+    backgroundColor: "{colors.signal}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.button}"
+    padding: "0 16px"
+    height: "44px"
+  button-secondary:
+    backgroundColor: "{colors.navy}"
+    textColor: "{colors.surface}"
+    typography: "{typography.body}"
+    rounded: "{rounded.button}"
+    padding: "0 16px"
+    height: "44px"
+  status-tag:
+    rounded: "{rounded.tag}"
+    padding: "2px 8px"
+    typography: "{typography.label}"
+  input-field:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.input}"
+    padding: "0 12px"
+    height: "44px"
+  card-panel:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: "16px"
+---
+
+# Design System: ESPYRO Base
+
+## Overview
+
+**Creative North Star: "ESPYRO Ground Control Workspace"**
+
+**Dial:** `ENERGY 2 / RHYTHM 2 / MOTION 2`
+
+ESPYRO Base is the internal operational companion to `espyro-website-main` (`https://espyro.vercel.app/`). It inherits the exact visual DNA of the landing page: Aviation Navy (`#16497b`), Hangar Deep (`#0a1e33`), Signal Yellow (`#f2c900`), Chart Strip (`#eaf0f6`), sharp hairline borders (`#c9d4e0`), signature aviation motifs (`Star`, `Feathers`, `Corners`, `Contours`, 6-tick `Instrument` gauge), and snappy operational transitions (`150ms` to `260ms`).
+
+All working surfaces (tables, forms, registries, BlockNote document editor, and mobile drawer) stay **strictly Light Mode** for outdoor airfield legibility. Hangar Deep (`#0a1e33`) is applied deliberately as a high-contrast anchor on the Login/Register identity panel and the Dashboard 4-channel Telemetry Strip.
+
+## Color Tokens
+
+- **Primary:** Aviation Navy (`#16497b`), Hangar Deep (`#0a1e33`)
+- **Accent:** Signal Yellow (`#f2c900`), Signal Hover (`#ffe254`)
+- **Neutrals (Navy-tinted):** Chart Paper (`#f5f7fa`), Instrument White (`#ffffff`), Telemetry Strip (`#eaf0f6`), Chart Hairline (`#c9d4e0`), Cockpit Ink (`#0e1621`), Logbook Body (`#273e55`), Muted Slate (`#4a6684`)
+- **On-Hangar Text (WCAG AA verified):** `#ffffff` (`16.85:1`), `#f2c900` (`10.53:1`), `#d2deec` (`12.36:1`), `#b9cde0` (`10.33:1`), `#8fa7bf` (`6.78:1`)
+- **Semantic Status Tags (`rounded-[2px]`, AA verified):**
+  - `ready`: `#e6f6ee` fill / `#13653f` ink (`6.34:1`)
+  - `warn`: `#fef3e6` fill / `#9a3d0a` ink (`6.30:1`)
+  - `danger`: `#fdecec` fill / `#9b1c1c` ink (`7.14:1`)
+  - `navy`: `#e8f0f8` fill / `#16497b` ink (`8.03:1`)
+  - `neutral`: `#eaf0f6` fill / `#334155` ink (`8.6:1+`)
+- **Live Indicator Dots:** Rendered strictly for real live states (`In Flight`, `Online` / `Offline`).
+
+## Typography
+
+- **Display:** `Sora` (`600`/`700`, tight tracking `-0.02em` to `-0.03em`) for page titles and section headings.
+- **Body & UI Controls:** `Inter` (sentence-case) for navigation links, buttons, form labels, and BlockNote research prose (`65–75ch`).
+- **Telemetry & Module Codes:** `IBM Plex Mono` (`tabular-nums`) for strip headers (`ESPYRO / CREW ID`, `GCS / OPERATIONS HOME`), channel tags (`CH 01`), flight codes, voltages, cycles, durations, NRP, and `@username`. Always preserve `normal-case` for SI units (`mΩ`, `mAh`, `mm:ss`).
+
+## Geometry, Container & Elevation
+
+- **Container:** `max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8` (Note Editor sheet uses `max-w-[880px]` for optimal reading comfort).
+- **Sharp Aviation Radii:** Cards/tables/panels `0px`, buttons `3px` (`rounded-[3px]`), inputs/selects/status tags `2px` (`rounded-[2px]`).
+- **Flat-by-Default Elevation:** Resting panels use `1px solid #c9d4e0` borders and tonal contrast (`#f5f7fa` / `#ffffff` / `#eaf0f6` / `#0a1e33`), never blurred card shadows. Shadows (`shadow-sheet`, `shadow-popover`) appear strictly on floating overlays and the centered auth sheet.
+- **Glass Dose Cap (R-10):** `backdrop-blur-md` exclusively on the single sticky top navbar.
+
+## Signature Brand Assets & Motifs
+
+- **Brand Lockup (`espyro-website-main/public/brand/`):**
+  - Sticky Top Navbar (light): `nav-mark.png` (`h-8`) + `nav-word-navy.png` (`h-[22px]`)
+  - Login/Register Hangar Hero (dark): `nav-mark-white.png` + `nav-word-white.png` (`fetchPriority="high"`)
+  - Printable QR stickers: trimmed `espyro-logo-full-original-black.png`
+  - PENS attribution: lightweight `pens-compact.png` (`162×150` transparent PNG)
+- **Shared SVG Motifs (`AviationMotifs.tsx`):**
+  - `Star`: 4-point compass spark marking active navbar link (`#886d00`, `4.96:1` on white), strip headers, and list anchors.
+  - `Feathers`: `61×9` 3-slash wing bar accent below `PageHeader` titles and hero headers.
+  - `Corners` / `Reticle`: 4 L-shaped corner brackets snapping inward on hover/focus-within (`150ms`).
+  - `Contours`: Low-opacity (`0.06` to `0.12`) topographic contours on `PageHeader`, Login Hangar panel, and `EmptyState`.
+
+## Core Components
+
+- **Top Navbar (`AppShell`):** `64px` desktop / `56px` mobile sticky bar (`bg-white/95 backdrop-blur-md`), active link marked with bold navy + `<Star/>` underneath, live sync button, account popover (`EL` + `pensCompact`), and Light-Mode mobile drawer (`role="dialog"`, `aria-modal="true"`, `Escape`).
+- **`PageHeader`:** Compact `#eaf0f6` header band with subtle `Contours`, optional `PageBreadcrumb` (`Kembali` + breadcrumb), `<Star/>` + mono module code, `Sora` title + `<Feathers/>`, description, and actions slot.
+- **`Instrument` (4-Channel Telemetry):** Dark Hangar (`#0a1e33`) matrix cells (`gap-px bg-[#294666]`) displaying `CH 01` to `CH 04`, `tabular-nums` values (`24px` mobile / `36px` desktop), unit, label, and calibrated 6-tick gauge bar.
+- **`CrewCard`:** `Reticle` wrapper + `#eaf0f6` header strip (`ESPYRO / CREW ID` + `<Star/>`) + framed `56px` square monogram with `<Corners/>` + metadata grid.
+- **`Logbook` & `DataPlate`:** Sharp `0px` `#eaf0f6` header strip, clean hover rows, and automatic **Mobile Card List** reflow below `768px`.
+- **Notion-Style `NoteEditorPage`:** Unified `#ffffff` document sheet (`max-w-[880px]`, sharp `0px`) crowned by `#eaf0f6` strip header (`KNOWLEDGE / RESEARCH NOTE`), borderless title, inline properties, and `overflow: visible` BlockNote editor (`54px` gutter, `0px` offset).
+- **Modal / Drawer, Toast, Skeleton, EmptyState:** Sharp `border-chart` chrome, `Escape` support, `.skeleton-shimmer` (`#eaf0f6` / `#f5f7fa`), and `Reticle`-framed `EmptyState` with single actionable CTA.
+
+## Operational Motion Standards
+
+- **Route enter (`.page-enter`):** `opacity 0 -> 1`, `translateY(6px -> 0)`, `220ms cubic-bezier(.22, 1, .36, 1)`.
+- **Reticle hover/focus snap:** `Corners` inset & opacity transition `150ms`.
+- **Interactive feedback:** Buttons `active:scale-[0.985]` `150ms`; expandable chevron/plus `rotate-45` `180ms`; `Instrument` gauge bar fill `450ms ease-out`.
+- **Reduced motion:** All transitions and shimmers halt cleanly under `@media (prefers-reduced-motion: reduce)`.
+- **Excluded marketing overhead:** No `lenis` smooth-scroll hijacking, no `three.js` 3D canvases, and no slow `800ms` scroll reveals.
+
+## Do's and Don'ts
+
+- **Do** reuse `AviationMotifs` (`Star`, `Feathers`, `Corners`, `Contours`, `PageHeader`) so every operational page unmistakably belongs to ESPYRO.
+- **Do** reserve Hangar Deep (`#0a1e33`) for high-contrast anchor zones (Login hero & Dashboard Telemetry Strip) and keep working tables/forms/editors Light Mode.
+- **Do** keep UI copy free of em dashes (`—`), literal markdown backticks, and buzzwords; keep SI units (`mΩ`) `normal-case`.
+- **Do** maintain `min-h-11` (`44px`) touch targets, `cursor: pointer`, visible `:focus-visible`, and zero horizontal scroll at `390px`.
+- **Don't** fall back to generic rounded-xl SaaS cards, blanket drop shadows, glass soup, or unstyled empty states.
+- **Don't** add endless pulsing loops or decorative dots on static labels.

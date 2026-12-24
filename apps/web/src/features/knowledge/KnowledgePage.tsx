@@ -1,0 +1,372 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatIndonesianDate } from '@espyro/shared';
+import { Check, ExternalLink, FilePlus2, Plus } from 'lucide-react';
+import { PageHeader, Star } from '../../components/ui/AviationMotifs';
+import { Button } from '../../components/ui/Button';
+import { Input, Select } from '../../components/ui/Input';
+import { Logbook } from '../../components/ui/Logbook';
+import { StatusChip, type ChipTone } from '../../components/ui/StatusChip';
+import { ApiError, apiRequest } from '../../lib/api';
+import { useBootstrap } from '../../offline/useBootstrap';
+import { useAuth } from '../auth/AuthContext';
+
+interface NoteListItem {
+  id: string;
+  title: string;
+  status: 'DRAFT' | 'IN_PROGRESS' | 'VERIFIED' | 'NEEDS_REVIEW';
+  version: number;
+  divisionName: string;
+  subteamName: string | null;
+  authorName: string;
+  lastEditorName: string;
+  tags: { id: string; name: string }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface RefItem {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  divisionName: string | null;
+  title: string;
+  externalUrl: string;
+  sourceName: string;
+  internalNotes: string;
+  isRead: boolean;
+}
+
+const STATUS_TONE: Record<NoteListItem['status'], ChipTone> = {
+  DRAFT: 'neutral',
+  IN_PROGRESS: 'navy',
+  VERIFIED: 'ready',
+  NEEDS_REVIEW: 'warn',
+};
+
+export function KnowledgePage() {
+  const { user } = useAuth();
+  const isLeader = user?.role === 'LEADER';
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+
+  const [tab, setTab] = useState<'notes' | 'references'>('notes');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [divisionFilter, setDivisionFilter] = useState('');
+  const [showTemplates, setShowTemplates] = useState(false);
+
+  const [showAddRef, setShowAddRef] = useState(false);
+  const [refTitle, setRefTitle] = useState('');
+  const [refUrl, setRefUrl] = useState('');
+  const [refSource, setRefSource] = useState('ArduPilot Docs');
+  const [refCatId, setRefCatId] = useState('');
+  const [refNotes, setRefNotes] = useState('');
+  const [refErr, setRefErr] = useState<string | null>(null);
+
+  const bootQ = useBootstrap();
+
+  const qs = new URLSearchParams();
+  if (search) qs.set('search', search);
+  if (statusFilter) qs.set('status', statusFilter);
+  if (divisionFilter) qs.set('divisionId', divisionFilter);
+
+  const notesQ = useQuery({
+    queryKey: ['notes', search, statusFilter, divisionFilter],
+    queryFn: () => apiRequest<{ items: NoteListItem[] }>(`/notes${qs.toString() ? `?${qs}` : ''}`),
+  });
+
+  const refsQ = useQuery({
+    queryKey: ['references'],
+    queryFn: () => apiRequest<{ items: RefItem[] }>('/references'),
+  });
+
+  const toggleRead = useMutation({
+    mutationFn: (id: string) => apiRequest<{ isRead: boolean }>(`/references/${id}/toggle-read`, { method: 'POST' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['references'] }),
+  });
+
+  const createRef = useMutation({
+    mutationFn: () =>
+      apiRequest('/references', {
+        method: 'POST',
+        body: JSON.stringify({
+          categoryId: refCatId || bootQ.data?.referenceCategories[0]?.id,
+          title: refTitle,
+          externalUrl: refUrl,
+          sourceName: refSource,
+          internalNotes: refNotes,
+        }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['references'] });
+      setRefTitle('');
+      setRefUrl('');
+      setRefNotes('');
+      setShowAddRef(false);
+      setRefErr(null);
+    },
+    onError: (err) => setRefErr(err instanceof ApiError ? err.message : 'Gagal menambah referensi.'),
+  });
+
+  const refs = refsQ.data?.items ?? [];
+  const categories = bootQ.data?.referenceCategories ?? [];
+
+  function submitRef(e: FormEvent) {
+    e.preventDefault();
+    setRefErr(null);
+    createRef.mutate();
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        code="06 / KNOWLEDGE BASE"
+        title="Knowledge Base"
+        description="Dokumentasi riset internal (BlockNote) dengan alur verifikasi 4 status serta direktori referensi eksternal terkurasi."
+        actions={
+          tab === 'notes' ? (
+            <Button
+              variant="primary"
+              onClick={() => setShowTemplates((v) => !v)}
+              icon={<FilePlus2 className="h-4 w-4 shrink-0" strokeWidth={1.5} />}
+            >
+              New Research Note
+            </Button>
+          ) : (
+            isLeader && (
+              <Button
+                variant="primary"
+                onClick={() => setShowAddRef((v) => !v)}
+                icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}
+              >
+                Add Reference
+              </Button>
+            )
+          )
+        }
+      />
+
+      <div role="tablist" className="flex overflow-x-auto border-b border-chart">
+        {(['notes', 'references'] as const).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            type="button"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-5 font-sans text-sm whitespace-nowrap transition-colors duration-150 ${
+              tab === t
+                ? 'border-navy bg-strip font-semibold text-navy'
+                : 'border-transparent font-medium text-muted hover:bg-surface hover:text-ink'
+            }`}
+          >
+            {tab === t && <Star size={8} className="text-[#886d00]" />}
+            <span>{t === 'notes' ? 'Research Notes' : 'Curated References'}</span>
+          </button>
+        ))}
+      </div>
+
+      {tab === 'notes' && (
+        <div className="space-y-5">
+          {showTemplates && (
+            <section className="border border-navy/40 bg-surface">
+              <div className="flex items-center gap-2 border-b border-chart bg-strip px-5 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-navy uppercase">
+                <Star size={9} />
+                <span>Pilih Template Catatan Baru</span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4">
+                <button
+                  type="button"
+                  onClick={() => navigate('/knowledge/notes/new')}
+                  className="flex min-h-20 flex-col items-start justify-between border border-chart bg-paper p-3.5 text-left transition-colors duration-150 hover:border-navy/50 hover:bg-strip"
+                >
+                  <span className="text-sm font-semibold text-ink">Mulai Kosong</span>
+                  <span className="text-xs text-muted">Kanvas BlockNote kosong</span>
+                </button>
+                {(bootQ.data?.noteTemplates ?? [])
+                  .filter((t) => t.isActive)
+                  .map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => navigate(`/knowledge/notes/new?templateId=${tpl.id}`)}
+                      className="flex min-h-20 flex-col items-start justify-between border border-chart bg-surface p-3.5 text-left transition-colors duration-150 hover:border-navy/50 hover:bg-strip"
+                    >
+                      <span className="text-sm font-semibold text-ink">{tpl.name}</span>
+                      <span className="text-xs text-muted">{tpl.description}</span>
+                    </button>
+                  ))}
+              </div>
+            </section>
+          )}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Input
+              id="kb-search"
+              label="Cari Catatan"
+              placeholder="Ketik judul catatan..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <Select id="kb-status" label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="">Semua Status</option>
+              <option value="DRAFT">DRAFT</option>
+              <option value="IN_PROGRESS">IN PROGRESS</option>
+              <option value="VERIFIED">VERIFIED</option>
+              <option value="NEEDS_REVIEW">NEEDS REVIEW</option>
+            </Select>
+            <Select id="kb-div" label="Divisi" value={divisionFilter} onChange={(e) => setDivisionFilter(e.target.value)}>
+              <option value="">Semua Divisi</option>
+              {(bootQ.data?.divisions ?? []).map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <Logbook
+            loading={notesQ.isLoading}
+            columns={[
+              { key: 'title', header: 'Title' },
+              { key: 'status', header: 'Status' },
+              { key: 'scope', header: 'Division' },
+              { key: 'author', header: 'Author / Created' },
+              { key: 'editor', header: 'Last Updated' },
+            ]}
+            empty={{
+              title: 'Belum ada catatan riset',
+              description: 'Klik "New Research Note" untuk membuat dokumentasi eksperimen atau tuning baru.',
+            }}
+            rows={(notesQ.data?.items ?? []).map((n) => ({
+              id: n.id,
+              cells: [
+                <div key="t" className="min-w-0">
+                  <Link to={`/knowledge/notes/${n.id}`} className="font-semibold text-navy hover:underline">
+                    {n.title}
+                  </Link>
+                  <span className="ml-2 font-mono text-xs text-muted">v{n.version}</span>
+                </div>,
+                <StatusChip key="s" tone={STATUS_TONE[n.status]}>{n.status.replace('_', ' ')}</StatusChip>,
+                <span key="d" className="text-sm text-body">
+                  {n.divisionName}
+                  {n.subteamName ? ` · ${n.subteamName}` : ''}
+                </span>,
+                <div key="a" className="text-xs">
+                  <div className="font-medium text-ink">{n.authorName}</div>
+                  <div className="font-mono text-muted tabular-nums">{formatIndonesianDate(n.createdAt)}</div>
+                </div>,
+                <div key="e" className="text-xs">
+                  <div className="text-body">{n.lastEditorName}</div>
+                  <div className="font-mono text-muted tabular-nums">{formatIndonesianDate(n.updatedAt)}</div>
+                </div>,
+              ],
+              mobileCard: (
+                <Link to={`/knowledge/notes/${n.id}`} className="block space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-base font-semibold text-navy">{n.title}</span>
+                    <StatusChip tone={STATUS_TONE[n.status]}>{n.status.replace('_', ' ')}</StatusChip>
+                  </div>
+                  <div className="text-xs text-body">
+                    {n.divisionName}
+                    {n.subteamName ? ` · ${n.subteamName}` : ''} · <span className="font-mono">v{n.version}</span>
+                  </div>
+                  <div className="border-t border-chart pt-2 font-mono text-xs text-muted tabular-nums">
+                    {n.lastEditorName} · {formatIndonesianDate(n.updatedAt)}
+                  </div>
+                </Link>
+              ),
+            }))}
+          />
+        </div>
+      )}
+
+      {tab === 'references' && (
+        <div className="space-y-6">
+          {showAddRef && isLeader && (
+            <form onSubmit={submitRef} className="grid grid-cols-1 gap-4 border border-chart bg-surface p-5 sm:grid-cols-2">
+              {refErr && (
+                <div role="alert" className="rounded-[2px] border border-[#f5c2c2] bg-[#fdecec] px-3.5 py-2 text-sm text-[#9b1c1c] sm:col-span-2">
+                  {refErr}
+                </div>
+              )}
+              <Input id="ref-title" label="Judul Referensi" required value={refTitle} onChange={(e) => setRefTitle(e.target.value)} />
+              <Select id="ref-cat" label="Kategori" value={refCatId || categories[0]?.id || ''} onChange={(e) => setRefCatId(e.target.value)}>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+              <Input id="ref-url" label="URL Eksternal" type="url" required placeholder="https://ardupilot.org/..." value={refUrl} onChange={(e) => setRefUrl(e.target.value)} />
+              <Input id="ref-src" label="Sumber" value={refSource} onChange={(e) => setRefSource(e.target.value)} />
+              <div className="sm:col-span-2">
+                <Input id="ref-note" label="ESPYRO Internal Note" placeholder="Catatan kalibrasi atau batasan khusus airframe tim" value={refNotes} onChange={(e) => setRefNotes(e.target.value)} />
+              </div>
+              <div className="sm:col-span-2">
+                <Button type="submit" variant="primary" loading={createRef.isPending}>
+                  Simpan Referensi
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {categories.map((cat) => {
+            const catRefs = refs.filter((r) => r.categoryId === cat.id);
+            if (catRefs.length === 0) return null;
+            return (
+              <section key={cat.id} className="border border-chart bg-surface">
+                <div className="border-b border-chart bg-strip px-4 py-2.5">
+                  <h2 className="flex items-center gap-2 font-display text-base font-semibold text-hangar">
+                    <Star size={9} className="text-navy" />
+                    <span>{cat.name}</span>
+                  </h2>
+                  {cat.description && <p className="mt-0.5 text-xs text-[#29496b]">{cat.description}</p>}
+                </div>
+                <div className="divide-y divide-chart">
+                  {catRefs.map((ref) => (
+                    <div key={ref.id} className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-start">
+                      <div className="max-w-[70ch] space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a
+                            href={ref.externalUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 font-display text-base font-semibold text-navy hover:underline"
+                          >
+                            <span>{ref.title}</span>
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
+                          </a>
+                          {ref.sourceName && <StatusChip tone="neutral">{ref.sourceName}</StatusChip>}
+                        </div>
+                        {ref.internalNotes && (
+                          <p className="border-l-2 border-navy bg-paper px-3 py-2 text-sm leading-relaxed text-body">
+                            {ref.internalNotes}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleRead.mutate(ref.id)}
+                        className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[3px] border px-4 font-sans text-sm font-medium whitespace-nowrap transition-colors duration-150 ${
+                          ref.isRead
+                            ? 'border-[#9ad8b8] bg-[#e6f6ee] text-[#13653f]'
+                            : 'border-chart bg-surface text-body hover:border-navy/40 hover:bg-strip'
+                        }`}
+                      >
+                        <Check className={`h-4 w-4 shrink-0 ${ref.isRead ? 'text-[#13653f]' : 'text-muted'}`} strokeWidth={1.6} />
+                        <span>Sudah Dibaca</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
