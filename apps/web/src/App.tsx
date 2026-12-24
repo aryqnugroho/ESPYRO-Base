@@ -68,6 +68,9 @@ function PublicOnlyRoute({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+// AppRoutes restores scroll itself; the browser would move the old screen before it is captured
+window.history.scrollRestoration = 'manual';
+
 /**
  * Holds the old screen until the browser has captured it, then swaps, so every navigation crossfades.
  * React Router only does this for data routers. Browsers without view transitions swap at once.
@@ -88,8 +91,10 @@ function AppRoutes() {
     }
     scrollPositions.current.set(shown.key, window.scrollY);
     const swap = () => {
+      // Top first: a page such as Quick Log may scroll itself while it mounts
+      if (navigationType !== 'POP') window.scrollTo(0, 0);
       flushSync(() => setShown(location));
-      window.scrollTo(0, navigationType === 'POP' ? (scrollPositions.current.get(location.key) ?? 0) : 0);
+      if (navigationType === 'POP') window.scrollTo(0, scrollPositions.current.get(location.key) ?? 0);
     };
     if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       // flushSync is not allowed inside an effect

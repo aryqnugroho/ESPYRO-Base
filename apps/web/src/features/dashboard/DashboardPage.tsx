@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -78,6 +78,7 @@ export function DashboardPage() {
 
   const dashQ = useQuery({
     queryKey: ['dashboard', divisionId],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       apiRequest<DashboardResponse>(`/dashboard${divisionId ? `?divisionId=${encodeURIComponent(divisionId)}` : ''}`),
   });

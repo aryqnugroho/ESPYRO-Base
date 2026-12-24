@@ -2,7 +2,7 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { Selector } from '@astryxdesign/core/Selector';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
 import { PlaneTakeoff } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
@@ -63,6 +63,7 @@ export function FlightsPage() {
 
   const flightsQ = useQuery({
     queryKey: ['flights', statusFilter, divisionFilter],
+    placeholderData: keepPreviousData,
     queryFn: () => apiRequest<{ items: FlightRecord[] }>(`/flights${qs.toString() ? `?${qs}` : ''}`),
   });
 

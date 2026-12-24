@@ -3,7 +3,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { enumLabel, formatIndonesianDate, NOTE_STATUSES } from '@espyro/shared';
 import { Check, ExternalLink, FilePlus2, Plus } from 'lucide-react';
 import { PageHeader, Star } from '../../components/ui/AviationMotifs';
@@ -85,6 +85,7 @@ export function KnowledgePage() {
 
   const notesQ = useQuery({
     queryKey: ['notes', search, statusFilter, divisionFilter, subteamFilter],
+    placeholderData: keepPreviousData,
     queryFn: () => apiRequest<{ items: NoteListItem[] }>(`/notes${qs.toString() ? `?${qs}` : ''}`),
   });
 
