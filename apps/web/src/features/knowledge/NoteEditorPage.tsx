@@ -613,7 +613,7 @@ export function NoteEditorPage() {
       )}
 
       {/* Mobile toolbar, sits right above the bottom navigation */}
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-20 grid grid-cols-2 gap-2 border-t border-chart bg-surface px-4 py-2 md:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-20 mb-0 grid grid-cols-2 gap-2 border-t border-chart bg-surface px-4 py-2 md:hidden">
         <Button
           variant="ghost"
           // Keeps focus, and with it the cursor position, inside the editor
