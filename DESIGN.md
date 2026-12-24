@@ -174,7 +174,7 @@ All working surfaces (tables, forms, registries, BlockNote document editor, and 
 
 - **One raised surface:** use the `.panel` class for every block on the paper canvas. A box inside a panel stays flat, with a hairline or `bg-paper`. Never stack a panel in a panel.
 - **No glass:** nothing uses `backdrop-filter`. A translucent navbar smeared the content scrolling under it on phones, so the navbar is solid and dialog backdrops only dim.
-- **Page ground (`.chart-ground`):** a tileable contour map (`src/styles/chart-ground.svg`, navy at 12 to 18%, plus sparse survey crosses) over a `strip` to `paper` gradient. It stays still while content scrolls. Every full-screen wrapper (`AppShell`, Login, Register, the reload skeleton) carries this class and no `bg-paper`, which would hide it. Text straight on the ground uses `ink`, `hangar` or `body`; reserve `muted` for short captions.
+- **Page ground (`.chart-ground`):** two fixed, tileable layers over a `strip` to `paper` gradient: contour lines (`chart-ground.svg`, navy at 12 to 18%) and survey marks (`chart-marks.svg`). A few ESPYRO stars sit exactly on contour lines and mark axes, at most seven per `960px` tile and only one of them yellow. While the page scrolls, the lines drift at 12% and the marks at 30% of the scroll speed (CSS scroll timeline, no JavaScript). Browsers without scroll timelines and reduced motion get the same ground, still. Every full-screen wrapper (`AppShell`, Login, Register, the reload skeleton) carries this class and no `bg-paper`, which would hide it. Text straight on the ground uses `ink`, `hangar` or `body`; reserve `muted` for short captions.
 
 ## Signature Brand Assets & Motifs
 

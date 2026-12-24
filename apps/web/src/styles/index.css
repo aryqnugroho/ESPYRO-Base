@@ -103,24 +103,46 @@
 }
 
 @layer components {
-  /* Page ground: a tileable contour map over a chart tint, still while content scrolls.
-     A fixed pseudo-element, because iOS ignores background-attachment: fixed. */
+  /* Page ground: a tileable contour map with a few stars, and survey marks above it. Both are fixed
+     pseudo-elements that drift up at their own speed while the page scrolls, which gives the depth. */
   .chart-ground {
+    --tile: 720px;
     isolation: isolate;
+    background: linear-gradient(180deg, var(--color-strip), var(--color-paper)) top / 100% 100vh no-repeat var(--color-paper);
   }
-  .chart-ground::before {
+  .chart-ground::before,
+  .chart-ground::after {
     content: "";
     position: fixed;
-    inset: 0;
+    inset: 0 0 calc(-1 * var(--tile));
     z-index: -1;
     pointer-events: none;
-    background:
-      url("./chart-ground.svg") center top / 720px,
-      linear-gradient(180deg, var(--color-strip), var(--color-paper) 75%);
+    background: url("./chart-ground.svg") center top / var(--tile);
+  }
+  .chart-ground::after {
+    background-image: url("./chart-marks.svg");
   }
   @media (min-width: 768px) {
-    .chart-ground::before {
-      background-size: 960px, auto;
+    .chart-ground {
+      --tile: 960px;
+    }
+  }
+  /* One tile per iteration, so the loop has no seam. Tile / speed = scroll distance per iteration.
+     shortcut: the drift stops after about 30,000px of scroll on phones; raise the counts if a page gets longer. */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .chart-ground::before,
+      .chart-ground::after {
+        --speed: 0.12;
+        animation: chart-drift linear 5 both;
+        animation-timeline: scroll(root);
+        animation-range: 0px calc(5 * var(--tile) / var(--speed));
+      }
+      .chart-ground::after {
+        --speed: 0.3;
+        animation-iteration-count: 12;
+        animation-range: 0px calc(12 * var(--tile) / var(--speed));
+      }
     }
   }
 
@@ -205,6 +227,12 @@
     .select-chevron {
       appearance: auto;
     }
+  }
+}
+
+@keyframes chart-drift {
+  to {
+    transform: translateY(calc(-1 * var(--tile)));
   }
 }
 
