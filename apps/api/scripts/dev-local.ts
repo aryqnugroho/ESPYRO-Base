@@ -22,7 +22,7 @@ try {
 }
 
 const dataDir = resolve(process.env.PGLITE_DATA_DIR ?? './tmp/pglite');
-const storageDir = resolve('./tmp/local-storage');
+const storageDir = resolve(process.env.LOCAL_STORAGE_DIR ?? './tmp/local-storage');
 const tempUploadDir = resolve('./tmp/uploads');
 const port = Number(process.env.PORT ?? 3001);
 const leaderUsername = process.env.SEED_LEADER_USERNAME ?? 'leader';
@@ -59,17 +59,13 @@ async function applyMigrations(client: PGlite) {
 
 async function seedDemoRecordsIfEmpty(db: AppDatabase, leaderId: string) {
   const existingFlights = await db.select({ id: schema.flightLogs.id }).from(schema.flightLogs).limit(1);
-  const existingNotes = await db.select({ id: schema.researchNotes.id }).from(schema.researchNotes).limit(1);
-  if (existingFlights.length > 0 || existingNotes.length > 0) return;
+  if (existingFlights.length > 0) return;
 
   const divs = await db.select().from(schema.divisions);
-  const subs = await db.select().from(schema.subteams);
   const afs = await db.select().from(schema.airframes);
   const bats = await db.select().from(schema.batteries);
   const lela = divs.find((d) => d.code === 'LELA') ?? divs[0]!;
   const fw = divs.find((d) => d.code === 'FW') ?? divs[0]!;
-  const elec = subs.find((s) => s.name === 'Electrical') ?? subs[0]!;
-  const tele = subs.find((s) => s.name === 'Telemetry') ?? subs[0]!;
   const afLela = afs.find((a) => a.regCode === 'ESP-LL-26') ?? afs[0]!;
   const afFw = afs.find((a) => a.regCode === 'ESP-FW-26') ?? afs[0]!;
   const batLela = bats.find((b) => b.packCode === 'LIION-LELA-01') ?? bats[0]!;
@@ -196,52 +192,6 @@ async function seedDemoRecordsIfEmpty(db: AppDatabase, leaderId: string) {
     flightNotes: 'Sesi demo aktif siap diselesaikan.',
   });
 
-  await db.insert(schema.researchNotes).values([
-    {
-      title: 'ArduPlane Auto-Tune & Airspeed Calibration (Demo)',
-      slug: 'arduplane-auto-tune-demo',
-      contentJson: [
-        { type: 'heading', content: 'Ringkasan' },
-        { type: 'paragraph', content: 'Catatan demo terverifikasi untuk prosedur kalibrasi pitot tube dan tuning PID ESP-LL-26.' },
-      ],
-      divisionId: lela.id,
-      subteamId: tele.id,
-      status: 'VERIFIED',
-      version: 2,
-      authorId: leaderId,
-      lastEditedBy: leaderId,
-      reviewedBy: leaderId,
-      reviewedAt: new Date(),
-    },
-    {
-      title: 'Wiring Power Distribution 6S4P Li-Ion (Demo)',
-      slug: 'wiring-pdb-6s4p-demo',
-      contentJson: [
-        { type: 'heading', content: 'Konfigurasi Konektor' },
-        { type: 'paragraph', content: 'Gunakan XT90 anti-spark untuk jalur utama dan balansir JST-XH 7-pin.' },
-      ],
-      divisionId: lela.id,
-      subteamId: elec.id,
-      status: 'NEEDS_REVIEW',
-      version: 2,
-      authorId: leaderId,
-      lastEditedBy: leaderId,
-      leaderReviewNote: 'Lampirkan foto crimping konektor & nilai sekring utama.',
-    },
-    {
-      title: 'Hipotesis Drag Pod Payload Fixed Wing (Demo)',
-      slug: 'hipotesis-drag-pod-demo',
-      contentJson: [
-        { type: 'paragraph', content: 'Draft awal perbandingan konsumsi mAh sebelum dan sesudah fairing payload.' },
-      ],
-      divisionId: fw.id,
-      subteamId: elec.id,
-      status: 'DRAFT',
-      version: 1,
-      authorId: leaderId,
-      lastEditedBy: leaderId,
-    },
-  ]);
   console.log('[dev:local] Seeded demo operational records (delete apps/api/tmp/pglite to reset).');
 }
 
@@ -254,7 +204,8 @@ async function main() {
   await applyMigrations(client);
 
   const db = drizzle(client, { schema }) as unknown as AppDatabase;
-  const { leaderId, leaderUsername: activeUsername } = await seedDatabase(db, { leaderUsername, leaderPassword });
+  const storage = createLocalDiskStorage(storageDir);
+  const { leaderId, leaderUsername: activeUsername } = await seedDatabase(db, storage, { leaderUsername, leaderPassword });
   await seedDemoRecordsIfEmpty(db, leaderId);
 
   const app = createApp({
@@ -262,7 +213,7 @@ async function main() {
     jwtAccessSecret: process.env.JWT_ACCESS_SECRET ?? 'local-preview-access-secret-32-chars',
     cookieSecure: false,
     corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
-    storage: createLocalDiskStorage(storageDir),
+    storage,
     tempUploadDir,
     logParser: createSubprocessLogParser({
       pythonBin: process.env.PYTHON_BIN ?? 'python',

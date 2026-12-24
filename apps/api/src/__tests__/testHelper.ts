@@ -28,9 +28,10 @@ export async function createTestApp(opts: { logParser?: LogParserRunner } = {}) 
     }
   }
   const db = drizzle(client, { schema }) as unknown as AppDatabase;
-  await seedDatabase(db, { leaderUsername: 'leader', leaderPassword: 'Password123!' });
-
   const workDir = mkdtempSync(join(tmpdir(), 'espyro-test-'));
+  const storage = createLocalDiskStorage(join(workDir, 'storage'));
+  await seedDatabase(db, storage, { leaderUsername: 'leader', leaderPassword: 'Password123!' });
+
   const defaultParser: LogParserRunner =
     opts.logParser ??
     (async (_filePath, fileName) => ({
@@ -59,11 +60,11 @@ export async function createTestApp(opts: { logParser?: LogParserRunner } = {}) 
     jwtAccessSecret: 'test-access-secret-key-32-chars-min',
     cookieSecure: false,
     corsOrigin: 'http://localhost:5173',
-    storage: createLocalDiskStorage(join(workDir, 'storage')),
+    storage,
     tempUploadDir: join(workDir, 'uploads'),
     logParser: defaultParser,
   });
-  return { app, db, client };
+  return { app, db, client, storage };
 }
 
 export function extractCookie(res: Response): string {

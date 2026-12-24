@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { hashPassword } from '../lib/crypto.js';
+import { createStorageFromEnv, type ObjectStorage } from '../services/storage.js';
 import { createDb, type AppDatabase } from './client.js';
 import {
   airframes,
@@ -15,6 +16,7 @@ import {
   tags,
   users,
 } from './schema.js';
+import { seedKnowledgeNotes } from './seedNotes.js';
 
 export interface SeedOptions {
   leaderUsername?: string;
@@ -22,7 +24,7 @@ export interface SeedOptions {
   leaderPassword?: string;
 }
 
-export async function seedDatabase(db: AppDatabase, opts: SeedOptions = {}) {
+export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts: SeedOptions = {}) {
   const leaderUsername = (opts.leaderUsername ?? process.env.SEED_LEADER_USERNAME ?? 'leader').toLowerCase();
   const leaderEmail = opts.leaderEmail ?? process.env.SEED_LEADER_EMAIL ?? null;
   const leaderPassword = opts.leaderPassword ?? process.env.SEED_LEADER_PASSWORD ?? 'EspyroLeader2026!';
@@ -246,6 +248,8 @@ export async function seedDatabase(db: AppDatabase, opts: SeedOptions = {}) {
     }
   }
 
+  await seedKnowledgeNotes(db, storage, leader.id);
+
   return { leaderUsername, leaderEmail, leaderId: leader.id };
 }
 
@@ -263,7 +267,7 @@ if (isMain) {
     process.exit(1);
   }
   const { db, pool } = createDb(url);
-  seedDatabase(db)
+  seedDatabase(db, createStorageFromEnv())
     .then((res) => {
       console.log(`Seed complete. Leader account: ${res.leaderUsername}`);
       return pool.end();

@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, normalize } from 'node:path';
+import { dirname, join, normalize, resolve } from 'node:path';
 import {
   CreateBucketCommand,
   GetObjectCommand,
@@ -99,4 +99,18 @@ export function createLocalDiskStorage(baseDir: string): ObjectStorage {
       }
     },
   };
+}
+
+/** MinIO/S3 when S3_ENDPOINT is set, local disk otherwise. Shared by the API server and the seed CLI. */
+export function createStorageFromEnv(): ObjectStorage {
+  return process.env.S3_ENDPOINT
+    ? createS3Storage({
+        endpoint: process.env.S3_ENDPOINT,
+        region: process.env.S3_REGION ?? 'us-east-1',
+        bucket: process.env.S3_BUCKET ?? 'espyro-base',
+        accessKey: process.env.S3_ACCESS_KEY ?? 'minioadmin',
+        secretKey: process.env.S3_SECRET_KEY ?? 'minioadmin123',
+        forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
+      })
+    : createLocalDiskStorage(resolve('./tmp/storage'));
 }

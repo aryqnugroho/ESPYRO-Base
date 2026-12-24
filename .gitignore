@@ -24,3 +24,6 @@ __pycache__/
 
 # Graphify generated cache/output
 graphify-out/
+
+# Source proposals and reports: they hold ID card scans, student numbers and phone numbers
+docs/sumber-internal/
