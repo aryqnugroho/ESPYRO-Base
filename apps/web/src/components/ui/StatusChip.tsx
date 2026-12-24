@@ -3,12 +3,13 @@ import { enumLabel } from '@espyro/shared';
 
 export type ChipTone = 'ready' | 'warn' | 'danger' | 'navy' | 'neutral';
 
-const TONE_TEXT: Record<ChipTone, string> = {
-  ready: 'text-[#13653f]',
-  warn: 'text-[#9a3d0a]',
-  danger: 'text-[#9b1c1c]',
-  navy: 'text-navy',
-  neutral: 'text-muted',
+// Soft fill with darker ink of the same hue. The border keeps a pill visible on strip-colored headers.
+const TONE_CLASSES: Record<ChipTone, string> = {
+  ready: 'border-[#b7e3cc] bg-[#e6f6ee] text-[#13653f]',
+  warn: 'border-[#f4cfa0] bg-[#fef3e6] text-[#9a3d0a]',
+  danger: 'border-[#f5c2c2] bg-[#fdecec] text-[#9b1c1c]',
+  navy: 'border-[#bcd3ea] bg-[#e8f0f8] text-navy',
+  neutral: 'border-chart bg-strip text-[#334155]',
 };
 
 // Each tone has its own silhouette, so status stays readable in glare and without color vision.
@@ -48,7 +49,7 @@ export function StatusChip({
 }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 font-sans text-[13px] leading-5 font-semibold whitespace-nowrap tabular-nums ${TONE_TEXT[tone]} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-sans text-xs leading-5 font-semibold tracking-normal whitespace-nowrap normal-case tabular-nums ${TONE_CLASSES[tone]} ${className}`}
     >
       {mark && (
         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" className="shrink-0">
