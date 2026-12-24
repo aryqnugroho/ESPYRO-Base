@@ -35,7 +35,8 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    /* clip, not hidden: hidden turns body into a scroll container and breaks the sticky navbar */
+    overflow-x: clip;
   }
 
   a[href],
@@ -93,7 +94,7 @@
 }
 
 .page-enter {
-  animation: espyro-page-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: espyro-page-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes espyro-shimmer {

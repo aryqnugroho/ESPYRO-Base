@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import {
   BatteryCharging,
@@ -108,13 +108,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           : 'Online';
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink">
-      {/* Hidden when online & synced; appears only on offline, syncing, or pending drafts */}
-      <StatusStrip state={syncState} pendingCount={pendingCount} onSync={syncNow} />
-
-      {/* Sticky Top Navbar synced from espyro-website-main (sole backdrop-blur surface per R-10) */}
-      <header className="sticky top-0 z-30 h-14 border-b border-chart bg-white/95 backdrop-blur-md md:h-16">
-        <div className="mx-auto flex h-full w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+    <div
+      className="flex min-h-screen flex-col bg-paper text-ink"
+      // Height of the visible StatusStrip (min-h-9), read by page toolbars that stick below the navbar.
+      style={{ '--strip-h': syncState === 'online' && pendingCount === 0 ? '0rem' : '2.25rem' } as CSSProperties}
+    >
+      {/* One sticky block, so the offline strip pushes the navbar down instead of covering it */}
+      <header className="sticky top-0 z-30 border-b border-chart bg-white/95 backdrop-blur-md">
+        <StatusStrip state={syncState} pendingCount={pendingCount} onSync={syncNow} />
+        <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 md:h-16 lg:px-8">
           {/* Left: Pre-trimmed horizontal Brand() lockup from espyro-website-main */}
           <Link
             to="/"

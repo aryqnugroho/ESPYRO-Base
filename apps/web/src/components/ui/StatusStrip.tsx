@@ -26,7 +26,7 @@ export function StatusStrip({ state, pendingCount = 0, onSync }: StatusStripProp
     <div
       role="status"
       aria-live="polite"
-      className={`sticky top-0 z-40 flex min-h-9 w-full items-center justify-between gap-2 border-b px-4 py-1 font-mono text-xs font-medium tracking-[0.08em] uppercase tabular-nums ${toneClass}`}
+      className={`flex min-h-9 w-full items-center justify-between gap-2 border-b px-4 py-1 font-mono text-xs font-medium tracking-[0.08em] uppercase tabular-nums ${toneClass}`}
     >
       <div className="flex min-w-0 items-center gap-2">
         <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />

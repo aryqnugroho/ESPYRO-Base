@@ -227,7 +227,7 @@ export function PreFlightPage() {
         </section>
 
         {/* Right: Sticky Dynamic Pre-Flight Checklist */}
-        <aside className="self-start border border-chart bg-surface lg:sticky lg:top-20 lg:col-span-5">
+        <aside className="self-start border border-chart bg-surface lg:sticky lg:top-[calc(5rem+var(--strip-h,0rem))] lg:col-span-5">
           <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-5 py-3">
             <h2 className="flex items-center gap-1.5 font-mono text-xs font-medium tracking-[0.1em] text-navy uppercase">
               <Star size={10} />
