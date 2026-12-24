@@ -59,7 +59,7 @@ export function LoginPage() {
             <div>
               <div className="flex items-center gap-2 font-mono text-xs font-medium tracking-[0.1em] text-signal uppercase">
                 <Star size={11} />
-                <span>GCS / INTERNAL BASE</span>
+                <span>INTERNAL BASE</span>
               </div>
               <h1 className="mt-2 font-display text-2xl leading-tight font-semibold tracking-[-0.03em] text-white sm:text-[28px]">
                 ESPYRO Base

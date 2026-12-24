@@ -12,5 +12,5 @@ export const BRAND_ASSETS = {
   navMarkWhite: '/assets/brand/nav-mark-white.png',
   navWordNavy: '/assets/brand/nav-word-navy.png',
   navWordWhite: '/assets/brand/nav-word-white.png',
-  pensCompact: '/assets/brand/pens-compact.png',
+  pensCompact: '/assets/brand/pens-logo.png',
 } as const;
