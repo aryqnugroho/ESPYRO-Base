@@ -14,6 +14,9 @@ export const espyroTheme = defineTheme({
     '--color-background-card': '#ffffff',
     '--color-background-popover': '#ffffff',
     '--color-background-muted': '#eaf0f6',
+    // SegmentedControl track and other neutral fills
+    '--color-neutral': '#eaf0f6',
+    '--color-track': '#eaf0f6',
     '--color-text-primary': '#0e1621',
     '--color-text-secondary': '#4a6684',
     '--color-icon-primary': '#0a1e33',

@@ -61,10 +61,11 @@ export function Button({
       type={type}
       label={rest['aria-label'] ?? textOf(children)}
       variant={mapped.variant}
-      isDisabled={disabled}
+      // Natively disabled while loading too, so Enter or a second click cannot submit twice
+      isDisabled={disabled || loading}
       isLoading={loading}
       icon={icon}
-      className={`${mapped.className ?? ''} ${className}`}
+      className={`${mapped.className ?? ''} disabled:opacity-50 ${className}`}
     >
       {children}
     </AstryxButton>

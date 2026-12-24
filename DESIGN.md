@@ -207,6 +207,7 @@ All working surfaces (tables, forms, registries, BlockNote document editor, and 
 
 ## Do's and Don'ts
 
+- **Do** title panels and page sections with a sentence-case `Sora` heading. The mono uppercase strip header is reserved for the Crew ID cards and the note sheet.
 - **Do** reuse `AviationMotifs` (`Star`, `Feathers`, `Corners`, `Contours`, `PageHeader`) so every operational page unmistakably belongs to ESPYRO.
 - **Do** reserve Hangar Deep (`#0a1e33`) for high-contrast anchor zones (Login hero & Dashboard scorecard) and keep working tables/forms/editors Light Mode.
 - **Do** keep UI copy free of em dashes (`—`), literal markdown backticks, and buzzwords; keep SI units (`mΩ`) `normal-case`.

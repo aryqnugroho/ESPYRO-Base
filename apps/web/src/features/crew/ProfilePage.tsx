@@ -138,10 +138,7 @@ export function ProfilePage() {
 
         {/* Right Edit Form */}
         <form onSubmit={handleSubmit} className="border border-chart bg-surface lg:col-span-8">
-          <div className="flex items-center gap-2 border-b border-chart bg-strip px-5 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-navy uppercase">
-            <Star size={9} />
-            <span>Account Settings</span>
-          </div>
+          <h2 className="border-b border-chart px-5 py-3 font-display text-base font-semibold text-hangar">Akun</h2>
           <div className="space-y-5 p-5 sm:p-6">
             {message && (
               <div

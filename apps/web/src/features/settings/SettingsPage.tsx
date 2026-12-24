@@ -1,8 +1,9 @@
+import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { enumLabel } from '@espyro/shared';
 import { Plus, Trash2 } from 'lucide-react';
-import { PageHeader, Star } from '../../components/ui/AviationMotifs';
+import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
 import { Input, Select } from '../../components/ui/Input';
 import { Logbook } from '../../components/ui/Logbook';
@@ -160,7 +161,7 @@ export function SettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Modular Settings"
-        description="Kelola divisi, sub-tim, tag, katalog airframe/propulsi, pre-flight checklist, dan template langsung dari UI tanpa ubah kode."
+        description="Atur daftar divisi, komponen wahana, checklist, dan template tim."
       />
 
       {banner && (
@@ -177,25 +178,11 @@ export function SettingsPage() {
         </div>
       )}
 
-      <div role="tablist" className="flex overflow-x-auto border-b border-chart">
+      <TabList value={tab} onChange={(v) => setTab(v as typeof tab)} hasDivider>
         {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            type="button"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-4 font-sans text-sm whitespace-nowrap transition-colors duration-150 ${
-              tab === t.id
-                ? 'border-navy bg-strip font-semibold text-navy'
-                : 'border-transparent font-medium text-muted hover:bg-surface hover:text-ink'
-            }`}
-          >
-            {tab === t.id && <Star size={8} className="text-[#886d00]" />}
-            <span>{t.label}</span>
-          </button>
+          <Tab key={t.id} value={t.id} label={t.label} />
         ))}
-      </div>
+      </TabList>
 
       {tab === 'taxonomy' && (
         <div className="space-y-8">
@@ -204,7 +191,7 @@ export function SettingsPage() {
             <form onSubmit={submitDiv} className="grid grid-cols-1 items-end gap-3 border border-chart bg-surface p-4 sm:grid-cols-4">
               <div className="sm:col-span-2"><Input id="div-name" label="Nama Divisi" required placeholder="cth. VTOL" value={divName} onChange={(e) => setDivName(e.target.value)} /></div>
               <Input id="div-code" label="Kode" required placeholder="VTOL" value={divCode} onChange={(e) => setDivCode(e.target.value)} className="font-mono uppercase" />
-              <Button type="submit" variant="primary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Division</Button>
+              <Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Division</Button>
             </form>
             <Logbook
               loading={divisionsQ.isLoading}
@@ -292,7 +279,7 @@ export function SettingsPage() {
                 <option value="">Tanpa default</option>
                 {props.filter((p) => p.isActive).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </Select>
-              <Button type="submit" variant="primary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Airframe</Button>
+              <Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Airframe</Button>
             </form>
             <Logbook
               loading={airframesQ.isLoading}
@@ -397,7 +384,7 @@ export function SettingsPage() {
               {activeDivs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </Select>
             <Input id="chk-order" label="Urutan" type="number" min={0} value={chkOrder} onChange={(e) => setChkOrder(e.target.value)} className="font-mono" />
-            <div className="sm:col-span-4"><Button type="submit" variant="primary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Checklist Item</Button></div>
+            <div className="sm:col-span-4"><Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Checklist Item</Button></div>
           </form>
           <Logbook
             loading={checksQ.isLoading}
@@ -428,7 +415,7 @@ export function SettingsPage() {
               <Input id="tpl-name" label="Nama Template" required placeholder="cth. Post-Crash Root Cause" value={tplName} onChange={(e) => setTplName(e.target.value)} />
               <Input id="tpl-desc" label="Deskripsi" placeholder="Ringkasan kapan template ini dipakai" value={tplDesc} onChange={(e) => setTplDesc(e.target.value)} />
               <div className="sm:col-span-2"><Input id="tpl-sec" label="Judul Bagian (pisah koma)" value={tplSections} onChange={(e) => setTplSections(e.target.value)} /></div>
-              <div className="sm:col-span-2"><Button type="submit" variant="primary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Note Template</Button></div>
+              <div className="sm:col-span-2"><Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Note Template</Button></div>
             </form>
             <Logbook
               loading={templatesQ.isLoading}

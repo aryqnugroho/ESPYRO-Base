@@ -72,7 +72,7 @@ export function FlightsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Flight Logs"
-        description="Alur 2-tahap Pre-Flight ke Post-Flight dengan chunked upload .bin/.tlog, override manual, dan sinkronisasi siklus baterai atomik."
+        description="Catatan penerbangan tim, dari persiapan sampai hasil setelah mendarat."
         actions={
           <Link
             to="/flights/preflight"
@@ -86,10 +86,7 @@ export function FlightsPage() {
 
       {activeFlights.length > 0 && (
         <section className="space-y-2.5">
-          <h2 className="flex items-center gap-2 font-mono text-xs font-medium tracking-[0.1em] text-navy uppercase">
-            <Star size={10} />
-            <span>Active Sessions (In Flight)</span>
-          </h2>
+          <h2 className="font-display text-lg font-semibold text-ink">Sedang Terbang</h2>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {activeFlights.map((f) => (
               <div
@@ -179,7 +176,7 @@ export function FlightsPage() {
           return {
             id: f.id,
             cells: [
-              <Link key="c" to={`/flights/${f.id}`} className="font-mono text-sm font-semibold whitespace-nowrap text-navy hover:underline">
+              <Link key="c" to={`/flights/${f.id}`} className="inline-flex min-h-11 items-center font-mono text-sm font-semibold whitespace-nowrap text-navy hover:underline">
                 {f.flightCode}
               </Link>,
               <div key="m" className="min-w-0">

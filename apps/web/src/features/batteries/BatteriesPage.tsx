@@ -118,7 +118,7 @@ export function BatteriesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Battery Registry"
-        description="Pelacakan siklus baterai Skema A (anti hitung ganda), status tegangan simpan, IR sel, dan QR code."
+        description="Siklus, kondisi, dan status pengisian setiap pack baterai."
         actions={
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <Button
@@ -206,7 +206,7 @@ export function BatteriesPage() {
         rows={filtered.map((b) => ({
           id: b.id,
           cells: [
-            <Link key="c" to={`/batteries/${b.id}`} className="font-mono text-sm font-semibold whitespace-nowrap text-navy hover:underline">
+            <Link key="c" to={`/batteries/${b.id}`} className="inline-flex min-h-11 items-center font-mono text-sm font-semibold whitespace-nowrap text-navy hover:underline">
               {b.packCode}
             </Link>,
             <span key="sp" className="font-mono text-xs text-body whitespace-nowrap tabular-nums">
@@ -224,7 +224,7 @@ export function BatteriesPage() {
             <div key="a" className="flex justify-end">
               <Link
                 to={`/batteries/${b.id}/quick-log`}
-                className="inline-flex min-h-10 items-center rounded-[2px] border border-chart bg-surface px-3 font-sans text-xs font-semibold whitespace-nowrap text-navy hover:border-navy/40 hover:bg-strip"
+                className="inline-flex min-h-11 items-center rounded-[2px] border border-chart bg-surface px-3 font-sans text-xs font-semibold whitespace-nowrap text-navy hover:border-navy/40 hover:bg-strip"
               >
                 Quick Log
               </Link>
@@ -233,7 +233,7 @@ export function BatteriesPage() {
           mobileCard: (
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
-                <Link to={`/batteries/${b.id}`} className="font-mono text-base font-semibold text-navy hover:underline">
+                <Link to={`/batteries/${b.id}`} className="inline-flex min-h-11 items-center font-mono text-base font-semibold text-navy hover:underline">
                   {b.packCode}
                 </Link>
                 <div className="flex flex-wrap justify-end gap-1.5">

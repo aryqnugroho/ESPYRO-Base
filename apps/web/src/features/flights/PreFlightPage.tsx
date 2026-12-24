@@ -119,7 +119,7 @@ export function PreFlightPage() {
     <div className="space-y-6">
       <PageHeader
         title="Pre-Flight Session"
-        description="Membuat sesi In Flight, mengunci snapshot komponen historis, dan menandai baterai sedang terbang."
+        description="Isi misi dan komponen, lalu centang checklist sebelum terbang."
         breadcrumb={
           <PageBreadcrumb
             fallbackTo="/flights"
@@ -227,11 +227,8 @@ export function PreFlightPage() {
 
         {/* Right: Sticky Dynamic Pre-Flight Checklist */}
         <aside className="self-start border border-chart bg-surface lg:sticky lg:top-[calc(5rem+var(--strip-h,0rem))] lg:col-span-5">
-          <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-5 py-3">
-            <h2 className="flex items-center gap-1.5 font-mono text-xs font-medium tracking-[0.1em] text-navy uppercase">
-              <Star size={10} />
-              <span>Pre-Flight Checklist</span>
-            </h2>
+          <div className="flex items-center justify-between gap-2 border-b border-chart px-5 py-3">
+            <h2 className="font-display text-base font-semibold text-hangar">Pre-Flight Checklist</h2>
             <StatusChip tone={checkedCount === checklistItems.length && checklistItems.length > 0 ? 'ready' : 'neutral'}>
               {checkedCount} / {checklistItems.length} selesai
             </StatusChip>
