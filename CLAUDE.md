@@ -10,7 +10,7 @@ The line above imports `AGENTS.md`, the binding contract for every agent. This f
 2. Uncommitted changes are someone's unfinished work. Read them before editing and do not discard them.
 3. The project owner writes in Indonesian. Reply in Indonesian.
 
-## Project state (2026-12-24)
+## Project state (2026-12-25)
 
 - The application is built, not a docs-only scaffold: `apps/web`, `apps/api`, `packages/shared`, `services/log-parser`, each with its own tests. `README.md` (Indonesian) describes the features and how to run them.
 - Read on demand: `PRD.md` (domain), `PRODUCT.md` (users and context), `DESIGN.md` (visual).
@@ -50,7 +50,7 @@ graphify update .   # re-extract code after larger changes, no API key needed
 ```powershell
 pnpm install
 pnpm --filter @espyro/shared build   # needed before dev or typecheck on a fresh clone
-pnpm dev:api:local                   # API on PGlite with demo data
+pnpm dev:api:local                   # API on PGlite, migrates and seeds itself
 pnpm dev:web                         # http://localhost:5173
 pnpm typecheck
 pnpm test

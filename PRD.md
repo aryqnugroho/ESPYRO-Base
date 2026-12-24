@@ -28,27 +28,31 @@
 
 ## 2. User Roles, Permissions & Authentication
 
-### 2.1 Role-Based Access Control (2-Role Model)
+### 2.1 Role-Based Access Control (3-Role Model)
 
-The system implements a flat, low-friction 2-role model without intermediate Division Lead roles.
+One team Leader, at most one Division Leader per division, and Members. Members belong to no division because they work across divisions. A Division Leader has review and archive rights in their own division only, marked "Own division" below.
 
-| Capability | **Leader** (1 Active Team Leader) | **Member** (All Active Team Members) |
-| :--- | :---: | :---: |
-| View all Research Notes (including `Draft`), References, Flight Logs, Battery Logs | Yes | Yes |
-| Create & Edit Research Notes | Yes | Yes |
-| Delete / Archive Research Notes, Flight Logs, or Assets | Yes (Soft Delete) | **No** |
-| Change Research Note Status (`Draft`, `In Progress`, `Verified`, `Needs Review`) | Yes | **No** *(auto-transitions `Verified` -> `Needs Review` on edit)* |
-| Leave Leader Review Comments & Restore Note Revisions | Yes | No |
-| Submit Pre-Flight, Flight Logs, and Battery Charge/Health Logs | Yes | Yes |
-| Generate / Revoke Invite Links & Manage Member Accounts / Leader Handover | Yes | No |
-| Manage Modular Master Data (Divisions, Sub-teams, Airframes, Components, Checklists, Templates, References) | Yes | No |
-| Edit Own Profile (`Class`, `Division`, `Password`, etc.) | Yes | Yes |
+| Capability | **Leader** (1 Active Team Leader) | **Division Leader** (Max. 1 per Division) | **Member** (All Active Team Members) |
+| :--- | :---: | :---: | :---: |
+| View all Research Notes (including `Draft`), References, Flight Logs, Battery Logs | Yes | Yes | Yes |
+| Create & Edit Research Notes | Yes | Yes | Yes |
+| Archive Research Notes and completed Flight Logs (Soft Delete) | Yes | Own division | **No** |
+| Archive Assets (Airframes, Batteries, Components) | Yes | **No** | **No** |
+| Change Research Note Status (`Draft`, `In Progress`, `Verified`, `Needs Review`) | Yes | Own division | **No** *(auto-transitions `Verified` -> `Needs Review` on edit)* |
+| Leave Review Comments & Restore Note Revisions | Yes | Own division | No |
+| Submit Pre-Flight, Flight Logs, and Battery Charge/Health Logs | Yes | Yes | Yes |
+| Generate / Revoke Invite Links & Manage Accounts / Leader Handover | Yes | No | No |
+| Create Division Leader Accounts, Appoint or Dismiss Division Leaders | Yes | No | No |
+| Manage Modular Master Data (Divisions, Sub-teams, Airframes, Components, Checklists, Templates, References) | Yes | No | No |
+| Edit Own Profile (`Prodi`, `Angkatan`, `Password`, etc.; never role or division) | Yes | Yes | Yes |
+
+Editing a `Verified` note triggers the downgrade for everyone without review rights in its division, including a Division Leader of another division. Appointing a Division Leader returns the previous one of that division to Member. The Leader can only step down through a handover.
 
 ### 2.2 Invite-Link Onboarding & Offline Session Persistence
 
 * **Closed Portal:** Unauthenticated users can only access `/login` and `/register?token=<invite_token>`.
 * **Invite Token Management:** Leader generates single-use or multi-use invite links with configurable expiration (e.g., 24h, 7d, 30d) and immediate revocation.
-* **Registration Form Fields:** `Full Name`, `Username` (unique, used for local login), `NRP` (Student ID, unique), `Class` (`Kelas`), `Batch/Cohort` (`Angkatan`), `Division` (selected dynamically from DB), and `Password` (`Email` is optional/nullable for local deployment). Newly registered users default to `Member`.
+* **Registration Form Fields:** `Full Name`, `Username` (unique, used for local login), `NRP` (Student ID, unique), `Study Program` (`Prodi`, dropdown of the 22 PENS programs in `STUDY_PROGRAMS`), `Batch/Cohort` (`Angkatan`), and `Password` (`Email` is optional/nullable for local deployment). No division is asked. An invite always creates a `Member`; a Division Leader account is created by the Leader in Crew.
 * **Session Strategy:** 30-day persistent session using `HttpOnly`, `SameSite=Lax` refresh cookies paired with short-lived JWT access tokens. Minimal user profile metadata (`id`, `name`, `role`, `division`) is cached in IndexedDB upon login so offline drafts accurately stamp author/reporter attribution.
 
 ---
@@ -63,7 +67,7 @@ The landing screen after login displays real-time operational awareness:
 * **Quick Actions:** Three prominent action buttons: `Start Pre-Flight`, `New Research Note`, and `Log Battery Charge`.
 * **Season Telemetry KPI Strip (`Instrument` Tiles):** 4-column metric bar showing Total Flights, Cumulative Time on Air, Max Range Record, and Total `Verified` Notes (filterable by season/division).
 * **Battery Alerts Panel:** Automatically highlights packs in `Needs Charge`, packs sitting in `Charged` (full voltage) for **> 3 days** (storage voltage reminder), and packs flagged `Needs Check`.
-* **Recent Activity & Leader Review Queue:** Latest 5 Flight Logs, recently updated Research Notes, and—visible exclusively to **Leader**—a dedicated **Review Queue** listing `Draft` and `Needs Review` notes awaiting validation.
+* **Recent Activity & Leader Review Queue:** Latest 5 Flight Logs, recently updated Research Notes, and—visible to the **Leader** (all divisions) and each **Division Leader** (own division)—a dedicated **Review Queue** listing `Draft` and `Needs Review` notes awaiting validation.
 
 ### 3.2 Knowledge Base (`Research Notes` & `References`)
 
@@ -78,10 +82,10 @@ The landing screen after login displays real-time operational awareness:
 * **Initial Content:** `db:seed` creates the 19 KRTI 2026 notes with their figures and STL files. It inserts a note only when its `client_uuid` is absent, so team edits survive a re-seed.
 * **4-State Status Workflow:**
   1. `Draft` — Default state when created by a Member; captures raw ideas/hypotheses. **Immediately saved and visible to all team members.**
-  2. `In Progress` — Approved by Leader as an active research track.
-  3. `Verified` — Validated by Leader as an official team reference.
-  4. `Needs Review` — Flagged for revision by Leader (with a mandatory review note) **OR triggered automatically by the system** whenever a Member edits a `Verified` note.
-* **Automatic Version Snapshots:** Whenever a `Verified` note is edited by a Member, the backend MUST first copy the prior `Verified` JSON content into `note_revisions`, update the note, and set `status = 'NEEDS_REVIEW'`. Leader can view revision diffs/history and restore prior versions.
+  2. `In Progress` — Approved by a reviewer (Leader, or Division Leader in their division) as an active research track.
+  3. `Verified` — Validated by a reviewer as an official team reference.
+  4. `Needs Review` — Flagged for revision by a reviewer (with a mandatory review note) **OR triggered automatically by the system** whenever someone without review rights in that division edits a `Verified` note.
+* **Automatic Version Snapshots:** Whenever a `Verified` note is edited by someone without review rights in its division, the backend MUST first copy the prior `Verified` JSON content into `note_revisions`, update the note, and set `status = 'NEEDS_REVIEW'`. Reviewers can view revision history and restore prior versions.
 
 #### B. References (Curated External Playbook — No Quizzes in MVP)
 
@@ -143,7 +147,7 @@ Dedicated `/settings` workspace ensuring zero code edits for ongoing operations:
 * **Hangar & Component Catalog:** CRUD for Airframes (including default Motor & Propeller selection for pre-flight autofill), Motors, and Propellers.
 * **Pre-Flight Checklist Builder:** Create, reorder, toggle active status, and assign checklist items per Division.
 * **Note Template & Reference Manager:** Manage reusable Block Editor JSON templates and Reference categories.
-* **Crew & Invite Manager:** View `CrewCard` directory, generate/revoke Invite Links, deactivate/archive graduated members, and transfer the `Leader` role cleanly during annual handover.
+* **Crew & Invite Manager:** View `CrewCard` directory, generate/revoke Invite Links, deactivate/archive graduated members, create or appoint Division Leaders, and transfer the `Leader` role cleanly during annual handover.
 
 ---
 
@@ -175,14 +179,14 @@ ESPYRO Base is **strictly Light Mode** to guarantee readability under direct out
   --color-paper: #f5f7fa;      /* Page canvas background */
   --color-chart: #c9d4e0;      /* 1px structural borders & hairline grid dividers */
   --color-ink: #0e1621;        /* Primary body & heading text */
-  --color-ready: #2bb673;      /* Online status, Verified badge, Healthy battery */
+  --color-ready: #1c7a50;      /* Online status, Verified, Healthy battery */
 
   /* Extended Operational & Semantic Tokens */
   --color-strip: #eaf0f6;      /* Table headers, PageIntro, StatusStrip surface */
   --color-muted: #4a6684;      /* Secondary labels, timestamps, dt keys */
   --color-body: #273e55;       /* Reading prose in Knowledge Base */
-  --color-warn: #ff6b1a;       /* Needs Review, Needs Charge, Storage >3d warning */
-  --color-danger: #c53030;     /* Retired battery, Failed sync, Destructive actions */
+  --color-warn: #c2510c;       /* Needs Review, Needs Charge, Storage >3d warning */
+  --color-danger: #b42318;     /* Retired battery, Failed sync, Destructive actions */
 
   /* Typography */
   --font-sans: 'Inter', sans-serif;
@@ -193,7 +197,7 @@ ESPYRO Base is **strictly Light Mode** to guarantee readability under direct out
 
 ### 5.2 Geometry, Motifs & Component Language
 
-* **Sharp Aviation Geometry:** `0px` border radius on cards, tables, panels, and frames; `rounded-[2px]` on inputs; `rounded-[3px]` on buttons; crisp `1px solid var(--color-chart)` borders and `gap-px bg-chart` tight grids; avoid blurred drop shadows.
+* **Sharp Aviation Geometry:** `3px` corners on every surface, crisp `1px solid var(--color-chart)` borders, and layered navy shadows by elevation level. `DESIGN.md` holds the levels and wins on visual detail.
 * **Touch & Typography Standards:** Minimum `min-h-11` (44px) height on all interactive buttons, links, and form inputs; enforce `font-mono tabular-nums text-[12px] tracking-[.12em]` for section codes (`01 / FLIGHT LOG`), telemetry metrics, voltages, cycles, and table headers.
 * **Brand Motifs & Icons:** Use `lucide-react` (`strokeWidth={1.5}`) paired with three lightweight inline SVG motifs from the landing page: **`Star`** (4-point star), **`Feathers`** (3 angled bars), and **`Corners`** (reticle corner brackets on hover).
 * **Adapted Component Patterns:**
@@ -281,11 +285,11 @@ ESPYRO-BASE/
 
 ## 7. Database Schema Specification (PostgreSQL + Drizzle ORM)
 
-All primary keys use `UUID` (`gen_random_uuid()`). Operational tables include `client_uuid` (nullable unique) for offline idempotency and `archived_at` for Leader soft-deletes.
+All primary keys use `UUID` (`gen_random_uuid()`). Operational tables include `client_uuid` (nullable unique) for offline idempotency and `archived_at` for soft-deletes.
 
 ### 7.1 Identity & Taxonomy
 
-* **`users`**: `id`, `email` (unique), `password_hash`, `full_name`, `nrp` (unique), `class_name`, `batch_year`, `division_id` (FK), `role` (`LEADER` | `MEMBER`), `is_active`, `created_at`, `updated_at`.
+* **`users`**: `id`, `email` (unique), `password_hash`, `full_name`, `nrp` (unique), `study_program`, `batch_year`, `division_id` (FK, nullable; set only for a Division Leader, enforced by a check), `role` (`LEADER` | `DIVISION_LEADER` | `MEMBER`; a partial unique index allows one Division Leader per division), `is_active`, `created_at`, `updated_at`.
 * **`invite_links`**: `id`, `token` (unique), `created_by` (FK -> `users`), `expires_at`, `max_uses` (nullable), `used_count`, `revoked_at`, `created_at`.
 * **`divisions`**: `id`, `name` (seeded: `Fixed Wing`, `LELA`), `code`, `is_active`, `sort_order`.
 * **`subteams`**: `id`, `name` (seeded: `Mechanical`, `Electrical`, `Programming` for GCS, telemetry and computer vision, `Official` for reports, branding and sponsorship), `is_active`, `sort_order`.
@@ -321,11 +325,11 @@ All primary keys use `UUID` (`gen_random_uuid()`). Operational tables include `c
 * **Auth & Crew:**
   * `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`
   * `POST /invites` *(Leader)*, `DELETE /invites/:id` *(Leader)*, `GET /invites/:token/validate`, `POST /auth/register`
-  * `GET /users`, `PATCH /users/me`, `PATCH /users/:id/role` *(Leader handover)*
+  * `GET /users`, `POST /users` *(Leader; creates a Division Leader account)*, `PATCH /users/me`, `PATCH /users/:id/role` *(Leader: handover, appoint or dismiss a Division Leader)*
 * **Knowledge Base:**
-  * `GET /notes` *(filters: division, subteam, status, tag, search)*, `POST /notes`, `GET /notes/:id`, `PATCH /notes/:id` *(enforces `version` optimistic lock + auto-snapshot/downgrade on `VERIFIED` edit by Member)*
-  * `PATCH /notes/:id/status` *(Leader only — updates status & `leader_review_note`)*
-  * `GET /notes/:id/revisions`, `POST /notes/:id/revisions/:revId/restore` *(Leader)*
+  * `GET /notes` *(filters: division, subteam, status, tag, search)*, `POST /notes`, `GET /notes/:id`, `PATCH /notes/:id` *(enforces `version` optimistic lock + auto-snapshot/downgrade on `VERIFIED` edit without review rights)*
+  * `PATCH /notes/:id/status` *(Leader, or Division Leader of the division; updates status & `leader_review_note`)*
+  * `GET /notes/:id/revisions`, `POST /notes/:id/revisions/:revId/restore` *(Leader, or Division Leader of the division)*
   * `GET /references`, `POST /references` *(Leader)*, `PATCH /references/:id` *(Leader)*, `POST /references/:id/toggle-read`
 * **Flight Logs & Chunked Log Parsing:**
   * `POST /flights/preflight` *(creates `IN_FLIGHT` session + sets battery `IN_FLIGHT`)*
@@ -392,7 +396,7 @@ Execute milestones sequentially, verifying TypeScript compilation (`pnpm typeche
 
 | Milestone | Scope & Acceptance Criteria |
 | :--- | :--- |
-| **M1: Monorepo, Asset Migration, Design System & Auth** | Initialize `pnpm` monorepo; **move the 8 existing brand PNG files from the project root into `apps/web/public/assets/brand/` per Section 5.3** and configure `brandAssets.ts` + favicon; set up Docker Compose (`postgres`, `minio`), Drizzle schema + seed script (1 default Leader, sample divisions/sub-teams/airframes/batteries), Tailwind v4 `@theme` design tokens + base UI components (`StatusStrip`, `DataPlate`, `Instrument`, `Reticle`, `CrewCard`), Login, Invite Link generation, and Member Registration. |
+| **M1: Monorepo, Asset Migration, Design System & Auth** | Initialize `pnpm` monorepo; **move the 8 existing brand PNG files from the project root into `apps/web/public/assets/brand/` per Section 5.3** and configure `brandAssets.ts` + favicon; set up Docker Compose (`postgres`, `minio`), Drizzle schema + seed script (the real team Leader, divisions, sub-teams, tags, checklists, templates; no sample airframes or batteries), Tailwind v4 `@theme` design tokens + base UI components (`StatusStrip`, `DataPlate`, `Instrument`, `Reticle`, `CrewCard`), Login, Invite Link generation, and Member Registration. |
 | **M2: Modular Settings & Asset Catalog** | Build Leader Settings UI for Divisions, Sub-teams, Tags, Airframes (with default Motor/Prop), Motors, Propellers, Pre-Flight Checklists, and Note Templates. Verify zero hardcoded dropdown lists across the frontend. |
 | **M3: Battery Log & QR Workflow** | Build Battery Registry, `DataPlate` detail view, QR code generation + mobile camera scanner, Charge/IR logging (Scheme A rules), unified timeline, and >3-day full-charge alerts. |
 | **M4: Modular Flight Log & `pymavlink` Parser** | Build Pre-Flight Session -> Post-Flight workflow, chunked upload endpoints (<100 MB Cloudflare-safe) to MinIO, `parse_log.py` CLI worker integration, editable form fields with `AUTO_PARSED` / `MANUAL_OVERRIDE` indicators, manual Dropping selector, and atomic Battery Cycle `+1` transaction. |

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T22:02:00+07:00",
+  "generatedAt": "2026-12-25T03:30:00+07:00",
   "title": "Design System: ESPYRO Base",
   "extensions": {
-    "dial": "ENERGY 2 / RHYTHM 2 / MOTION 2",
+    "dial": "ENERGY 2 / RHYTHM 2 / MOTION 3",
     "reference": "espyro-website-main",
     "colorMeta": {
       "navy": { "role": "primary", "displayName": "Aviation Navy", "canonical": "#16497b", "tonalRamp": ["oklch(20% 0.05 248)","oklch(28% 0.075 248)","oklch(38% 0.105 248)","oklch(48% 0.115 248)","oklch(60% 0.095 248)","oklch(72% 0.068 248)","oklch(85% 0.036 248)","oklch(94% 0.015 248)"] },
@@ -17,9 +17,9 @@
       "ink": { "role": "neutral", "displayName": "Cockpit Ink", "canonical": "#0e1621", "tonalRamp": ["oklch(18% 0.025 250)","oklch(26% 0.026 250)","oklch(38% 0.025 250)","oklch(50% 0.022 250)","oklch(64% 0.018 250)","oklch(76% 0.014 250)","oklch(87% 0.009 250)","oklch(95% 0.005 250)"] },
       "body": { "role": "neutral", "displayName": "Logbook Body", "canonical": "#273e55", "tonalRamp": ["oklch(18% 0.04 246)","oklch(28% 0.05 246)","oklch(35% 0.055 246)","oklch(48% 0.052 246)","oklch(62% 0.042 246)","oklch(74% 0.03 246)","oklch(86% 0.018 246)","oklch(95% 0.008 246)"] },
       "muted": { "role": "neutral", "displayName": "Muted Slate", "canonical": "#4a6684", "tonalRamp": ["oklch(20% 0.04 245)","oklch(32% 0.05 245)","oklch(44% 0.058 245)","oklch(50% 0.06 245)","oklch(64% 0.048 245)","oklch(76% 0.034 245)","oklch(87% 0.02 245)","oklch(95% 0.01 245)"] },
-      "ready": { "role": "tertiary", "displayName": "Flight Ready", "canonical": "#2bb673", "tonalRamp": ["oklch(22% 0.06 156)","oklch(34% 0.09 156)","oklch(46% 0.115 156)","oklch(58% 0.135 156)","oklch(68% 0.14 156)","oklch(78% 0.105 156)","oklch(88% 0.06 156)","oklch(95% 0.025 156)"] },
-      "warn": { "role": "tertiary", "displayName": "Caution Amber", "canonical": "#ff6b1a", "tonalRamp": ["oklch(24% 0.075 42)","oklch(36% 0.11 42)","oklch(48% 0.145 42)","oklch(60% 0.175 42)","oklch(70% 0.19 42)","oklch(80% 0.135 42)","oklch(89% 0.075 42)","oklch(95% 0.03 42)"] },
-      "danger": { "role": "tertiary", "displayName": "Abort Red", "canonical": "#c53030", "tonalRamp": ["oklch(20% 0.08 25)","oklch(30% 0.12 25)","oklch(42% 0.155 25)","oklch(52% 0.17 25)","oklch(62% 0.155 25)","oklch(74% 0.115 25)","oklch(86% 0.06 25)","oklch(95% 0.025 25)"] }
+      "ready": { "role": "tertiary", "displayName": "Flight Ready", "canonical": "#1c7a50", "tonalRamp": ["oklch(22% 0.06 156)","oklch(34% 0.09 156)","oklch(46% 0.115 156)","oklch(58% 0.135 156)","oklch(68% 0.14 156)","oklch(78% 0.105 156)","oklch(88% 0.06 156)","oklch(95% 0.025 156)"] },
+      "warn": { "role": "tertiary", "displayName": "Caution Orange", "canonical": "#c2510c", "tonalRamp": ["oklch(24% 0.075 42)","oklch(36% 0.11 42)","oklch(48% 0.145 42)","oklch(60% 0.175 42)","oklch(70% 0.19 42)","oklch(80% 0.135 42)","oklch(89% 0.075 42)","oklch(95% 0.03 42)"] },
+      "danger": { "role": "tertiary", "displayName": "Abort Red", "canonical": "#b42318", "tonalRamp": ["oklch(20% 0.08 25)","oklch(30% 0.12 25)","oklch(42% 0.155 25)","oklch(52% 0.17 25)","oklch(62% 0.155 25)","oklch(74% 0.115 25)","oklch(86% 0.06 25)","oklch(95% 0.025 25)"] }
     },
     "typographyMeta": {
       "display": { "displayName": "Display", "purpose": "Sora page titles and section headings." },
@@ -32,12 +32,17 @@
       "telemetry-lg": { "displayName": "Telemetry Large", "purpose": "Dashboard scorecard numerals (32px)." }
     },
     "shadows": [
-      { "name": "sheet", "value": "0 10px 32px rgba(10, 30, 51, 0.09)", "purpose": "Centered Login/Register framed sheet only." },
-      { "name": "popover", "value": "0 10px 28px rgba(10, 30, 51, 0.14)", "purpose": "Account popover, mobile drawer, and 409 modal." }
+      { "name": "key", "value": "0 1px 0 rgb(10 30 51 / 0.1), 0 1px 3px rgb(10 30 51 / 0.12)", "purpose": "Buttons and other pressable keys." },
+      { "name": "rest", "value": "0 1px 2px rgb(10 30 51 / 0.07), 0 3px 8px -2px rgb(10 30 51 / 0.09)", "purpose": "Panels, cards, navbar and standalone banners." },
+      { "name": "raised", "value": "0 2px 4px rgb(10 30 51 / 0.08), 0 10px 20px -6px rgb(10 30 51 / 0.2)", "purpose": "Hovered clickable cards and the Hangar scorecard." },
+      { "name": "overlay", "value": "0 4px 10px rgb(10 30 51 / 0.1), 0 20px 44px -10px rgb(10 30 51 / 0.32)", "purpose": "Menus, drawer, dialogs and the auth sheet." }
     ],
     "motion": [
-      { "name": "page-enter", "value": "220ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Crisp opacity + 6px lift on route navigation." },
-      { "name": "reticle-snap", "value": "150ms", "purpose": "Corner targeting brackets snap in on hover/focus-within." },
+      { "name": "page-enter", "value": "220ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Opacity and 6px lift on route change, opened forms and banners." },
+      { "name": "sliding-mark", "value": "260ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Tab indicator and navbar star travel between items." },
+      { "name": "lift", "value": "200ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Clickable card rises 3px and its corners lock in." },
+      { "name": "press", "value": "120ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Keys go down 1px." },
+      { "name": "dialog", "value": "220ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Dialog and drawer, open and close." },
       { "name": "reduced-motion", "value": "0.01ms", "purpose": "Respects prefers-reduced-motion: reduce." }
     ],
     "breakpoints": [
@@ -54,41 +59,42 @@
       "refersTo": "button-primary",
       "description": "Sharp 3px Signal Yellow CTA matching espyro-website-main.",
       "html": "<button class=\"ds-btn-primary\" type=\"button\">Start Pre-Flight</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; white-space: nowrap; background: #f2c900; color: #0e1621; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; border: 1px solid #d4b000; border-radius: 3px; cursor: pointer; }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; white-space: nowrap; background: #f2c900; color: #0e1621; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; border: 1px solid #d4b000; border-radius: 3px; box-shadow: 0 1px 0 rgb(10 30 51 / 0.1), 0 1px 3px rgb(10 30 51 / 0.12); cursor: pointer; }"
     },
     {
       "name": "Status Tag",
       "kind": "chip",
       "refersTo": "status-tag",
-      "description": "Tonal pill with a tone-specific SVG mark, used for status and category labels.",
-      "html": "<span class=\"ds-tag\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"6\" fill=\"currentColor\"/><path d=\"m3.4 6.2 1.8 1.8 3.4-3.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.5\"/></svg>Verified</span>",
-      "css": ".ds-tag { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-family: 'Inter', sans-serif; font-size: 12px; line-height: 20px; font-weight: 600; color: #13653f; background: #e6f6ee; border: 1px solid #b7e3cc; border-radius: 9999px; padding: 2px 10px; }"
+      "description": "Instrument tag: white, 3px corners, solid icon block with a tone-specific mark, ink text. For changing state only.",
+      "html": "<span class=\"ds-tag\"><span class=\"ds-tag-mark\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 12 12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"m2 6.3 2.7 2.7L10 3.2\"/></svg></span><span class=\"ds-tag-text\">Verified</span></span>",
+      "css": ".ds-tag { display: inline-flex; align-items: stretch; overflow: hidden; white-space: nowrap; font-family: 'Inter', sans-serif; font-size: 12px; line-height: 20px; font-weight: 600; color: #0e1621; background: #ffffff; border: 1px solid #c9d4e0; border-radius: 3px; } .ds-tag-mark { display: grid; place-items: center; width: 20px; color: #ffffff; background: #1c7a50; } .ds-tag-text { padding: 1px 8px; }"
     }
   ],
   "narrative": {
     "northStar": "ESPYRO Ground Control Workspace",
-    "overview": "Synced directly with espyro-website-main: sharp aviation geometry (0px cards, 3px buttons, 2px inputs), #eaf0f6 chart strips, Hangar #0a1e33 contrast anchors (Login hero & Dashboard scorecard Strip), Star/Feathers/Corners/Contours motifs, and snappy 150-260ms operational motion.",
+    "overview": "Synced directly with espyro-website-main: sharp aviation geometry (3px corners everywhere), layered navy shadows, #eaf0f6 chart strips, Hangar #0a1e33 contrast anchors (Login hero & Dashboard scorecard Strip), Star/Feathers/Corners/Contours motifs, and snappy 120-260ms operational motion.",
     "keyCharacteristics": [
-      "Dial ENERGY 2 / RHYTHM 2 / MOTION 2.",
+      "Dial ENERGY 2 / RHYTHM 2 / MOTION 3.",
       "Top navbar stays visible while scrolling, with nav-mark.png + nav-word-navy.png and the active Star marker underneath.",
-      "Status is a tonal pill with a shape per tone, never color alone.",
+      "Status is an instrument tag: white, solid icon block, a mark per tone, never color alone.",
       "Dashboard features a dark Hangar scorecard row without gauges, then a main column and a side rail.",
       "PageHeader is unboxed: Sora title, Feathers accent, description, actions, hairline underneath.",
       "Notion-style Note Editor sheet remains unified and overflow-visible with #eaf0f6 document strip."
     ],
     "rules": [
       { "name": "Hangar Contrast Discipline", "body": "Reserve #0a1e33 for Login/Register identity panel and Dashboard scorecard. Keep all working tables, forms, editors, and mobile drawers Light Mode.", "section": "colors" },
-      { "name": "Sharp Aviation Geometry", "body": "Cards/panels 0px, buttons 3px, inputs 2px, hairline #c9d4e0 borders. Only status and category chips are pills.", "section": "geometry" },
+      { "name": "Sharp Aviation Geometry", "body": "3px corners and hairline #c9d4e0 borders on every surface. Nothing is a pill.", "section": "geometry" },
+      { "name": "One Raised Surface", "body": "Every block on the canvas is a .panel with shadow-rest. Boxes inside a panel stay flat. Shadows are navy and always mean height.", "section": "elevation" },
       { "name": "Signature Motifs", "body": "Use Star, Feathers, Corners/Reticle, and subtle Contours from AviationMotifs.tsx so every page shares ESPYRO identity.", "section": "motifs" }
     ],
     "dos": [
       "Build lists, cards, filters and buttons with Astryx components themed in espyroTheme.ts.",
-      "Use Reticle corners snap on interactive CrewCard and Logbook mobile cards.",
+      "Use Reticle corners and lift only on cards that are links.",
       "Respect prefers-reduced-motion and WCAG AA contrast on every Hangar and Strip surface."
     ],
     "donts": [
       "Don't add lenis scroll-jacking, three.js canvases, or slow 800ms reveals.",
-      "Don't revert to generic rounded-xl SaaS cards or blanket blurred shadows.",
+      "Don't revert to rounded-xl SaaS cards, pills, tinted status backgrounds or black shadows.",
       "Don't put em dashes or decorative pulsing dots in UI copy."
     ]
   }
