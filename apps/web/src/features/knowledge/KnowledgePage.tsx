@@ -290,9 +290,11 @@ export function KnowledgePage() {
                             </h3>
                             <span className="mt-auto block border-t border-chart pt-3 text-xs leading-5 text-muted">
                               <span className="block tabular-nums">
-                                Diperbarui {formatIndonesianDate(n.updatedAt)} · v{n.version}
+                                Dibuat {formatIndonesianDate(n.createdAt)} · {n.authorName}
                               </span>
-                              <span className="block truncate">{n.lastEditorName}</span>
+                              <span className="block tabular-nums">
+                                Diperbarui {formatIndonesianDate(n.updatedAt)} · {n.lastEditorName} · v{n.version}
+                              </span>
                             </span>
                           </Link>
                         </Reticle>
