@@ -129,7 +129,14 @@ export function BatteriesPage() {
 
       {(overdueCount > 0 || needsChargeCount > 0 || needsCheckCount > 0) && (
         <Banner tone="warn" className="font-medium tabular-nums shadow-rest">
-          {overdueCount} Charged &gt;72 jam · {needsChargeCount} Needs Charge · {needsCheckCount} Needs Check
+          {[
+            [overdueCount, 'Charged >72 jam'],
+            [needsChargeCount, 'Needs Charge'],
+            [needsCheckCount, 'Needs Check'],
+          ]
+            .filter(([count]) => count)
+            .map(([count, label]) => `${count} ${label}`)
+            .join(' · ')}
         </Banner>
       )}
 
