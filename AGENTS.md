@@ -8,7 +8,7 @@ Read these documents before making architectural, functional, or visual decision
 
 1. **`PRD.md`** — Functional requirements, database schema, REST API contracts, `pymavlink` JSON contract, and M1–M6 milestone plan. **Wins on domain, data, and feature scope.**
 2. **`PRODUCT.md`** — Durable product truth (`impeccable` product schema v1), users, operating context, and absences.
-3. **`DESIGN.md` + `.impeccable/design.json`** — Normative visual design system (**"The Daylight Flight Chart"**) and component rules. **Wins on visual, layout, typography, and color decisions.**
+3. **`DESIGN.md` + `.impeccable/design.json`** — Normative visual design system (**"ESPYRO Ground Control Workspace"**) and component rules. **Wins on visual, layout, typography, and color decisions.**
 4. **`AGENTS.md`** (this file) — Mandatory skills (`impeccable`, `ponytail`, `graphify`, `antislop`), CLI token optimization (`RTK`), and non-negotiable engineering workflow.
 
 **Skill paths per agent:** the `C:\Users\aryqn\.gemini\...` paths below are for Gemini / Antigravity. Claude Code uses its own installs, listed in `CLAUDE.md`. Whichever agent you are, read the change history first (Section 10).
@@ -32,13 +32,13 @@ Do not swap or re-open these locked decisions without explicit user approval:
 
 Every agent designing, creating, styling, auditing, polishing, or modifying any frontend screen, component, form, layout, or UX copy **MUST** use the installed `impeccable` skill (`C:\Users\aryqn\.gemini\config\skills\impeccable\SKILL.md`).
 
-- **Session Boot:** Run once per session from `d:\ESPYRO-BASE`:
+- **Session Boot:** Run once per session from `d:\ESPYRO-BASE\apps\web` (from the repo root the launcher stops with `TARGET_SELECTION_REQUIRED`):
   - Windows PowerShell: `& "C:\Users\aryqn\.gemini\config\skills\impeccable\scripts\impeccable.cmd" context`
   - POSIX shell: `impeccable context`
   - If the launcher fails or is unavailable, do not retry; state once that context loading did not run and read `PRODUCT.md` and `DESIGN.md` directly.
 - **Pre-Edit Gate:** Immediately before ANY UI edit (even small refinements), read `C:\Users\aryqn\.gemini\config\skills\impeccable\reference\craft-floor.md` and apply `reference/operate.md` (Operate/Read mode).
-- **Standards Enforced:** Strict Light Mode, exact `DESIGN.md` tokens & sharp aviation geometry (`0px`/`2px`/`3px`), zero blurred shadows, `min-h-11` (`44px`) interactive targets, `IBM Plex Mono` `tabular-nums` for telemetry, full component states (`default`, `hover`, `focus-visible`, `active`, `disabled`, `loading` skeletons, `error`), and teaching empty states.
-- **Post-M1 Sync:** After Milestone M1 tokens and base UI components land in code, run `/impeccable document` so `DESIGN.md` and `.impeccable/design.json` stay synchronized with the actual implementation.
+- **Standards Enforced:** Strict Light Mode, exact `DESIGN.md` tokens & sharp aviation geometry (`0px`/`2px`/`3px`), no blurred shadows on panels or cards (only floating overlays and the auth sheet may use `shadow-popover` / `shadow-sheet`), `min-h-11` (`44px`) interactive targets, `IBM Plex Mono` `tabular-nums` for telemetry, full component states (`default`, `hover`, `focus-visible`, `active`, `disabled`, `loading` skeletons, `error`), and teaching empty states.
+- **Design Sync:** After changing design tokens or base UI components, run `/impeccable document` so `DESIGN.md` and `.impeccable/design.json` match the implementation.
 
 ## 4. Mandatory Skill #2 — `ponytail` (Level: `full` — Always Active)
 
@@ -69,7 +69,7 @@ Agents **MUST** use the installed `graphify` skill (`C:\Users\aryqn\.gemini\conf
   - `graphify path "<NodeA>" "<NodeB>"`
   - `graphify explain "<Node>"`
   - Or read `graphify-out/GRAPH_REPORT.md`
-- **Build & Update Cadence:** Do NOT build a graph during docs-only stages or for a single local symbol lookup when no graph exists yet. Build the initial graph (`/graphify .`) once monorepo source code is scaffolded (after M1/M2), and run incremental updates (`/graphify . --update`) after major milestone merges so cross-package links (`packages/shared`, `apps/api`, `apps/web`, `services/log-parser`) stay current.
+- **Update Cadence:** The graph lives in `graphify-out/`, which is not committed. After larger changes, run `graphify update .` so cross-package links (`packages/shared`, `apps/api`, `apps/web`, `services/log-parser`) stay current. On a fresh clone, build it with `/graphify .`; a single local symbol lookup does not justify that.
 - **No API-Key Blocking:** Code AST extraction in `graphify` runs locally for free and requires no LLM API key—never stop or prompt for `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`.
 
 ## 6. Mandatory Skill #4 — `antislop` (UI, Copy & Code-Comment Filter)
@@ -106,7 +106,7 @@ To minimize context token consumption, agents **MUST** route CLI/command-prompt 
 ## 8. Non-Negotiable Domain & Engineering Invariants
 
 1. **Zero-Hardcode Modularity:** Never hardcode divisions, sub-teams, season tags, airframes, motors, propellers, pre-flight checklists, note templates, or curated references in frontend components or route constants. Always load from PostgreSQL / IndexedDB cache (`/sync/bootstrap`).
-2. **M1 Brand Asset Migration:** During Milestone M1 scaffolding, **move (never delete)** all 8 root PNG files into `apps/web/public/assets/brand/`, rename `Logo-PENS_HD.png` -> `pens-logo.png`, and reference them exclusively via `apps/web/src/config/brandAssets.ts`. Render `pens-logo.png` (~1.25 MB) with explicit `width`/`height` attributes and `loading="lazy"` where off-fold.
+2. **Brand Assets:** All brand images live in `apps/web/public/assets/brand/`: the owner's 8 original PNGs (**never delete**) plus 5 trimmed nav/PENS files. Reference them only through `apps/web/src/config/brandAssets.ts`. For the PENS mark in the UI use `pensCompact`; if the original `pens-logo.png` (~1.25 MB) is ever rendered, give it explicit `width`/`height` and `loading="lazy"` where off-fold.
 3. **2-Role RBAC & Research Note Safety:** Only `LEADER` and `MEMBER` roles exist. Use soft deletes (`archived_at`) for operational records. Enforce optimistic locking (`version`) on `research_notes`. When a `MEMBER` edits a `VERIFIED` note, atomically copy the prior state to `note_revisions` and set `status = 'NEEDS_REVIEW'`. Curated References have **no quizzes in MVP**.
 4. **Scheme A Battery Cycle Integrity:** Flight completion atomically increments `total_cycles += 1`, logs `FLIGHT_USAGE`, and sets `charge_state = 'NEEDS_CHARGE'`. Charge/Storage/Inspection/IR logs increment `0` unless the user explicitly checks `Bench Test / Manual Cycle (+1)`. Flag packs with `charge_state = 'CHARGED'` for `> 72 hours`.
 5. **Cloudflare-Safe Chunked Uploads & Flight Log Rules:** All uploads >20 MB MUST use the 10–20 MB chunked upload endpoints (`/uploads/init`, `/chunk/:index`, `/complete`) to stay under Cloudflare Tunnel Free Tier's 100 MB request cap. Invoke `services/log-parser/parse_log.py` strictly as an on-demand CLI subprocess (0 MB idle RAM, 60s timeout) returning strict JSON (with `null` for missing metrics and RF packet-loss warnings for `.tlog`). Preserve immutable component snapshots on flight logs, keep every parsed metric editable with `AUTO_PARSED`/`MANUAL_OVERRIDE` tracking, and keep **`Dropping Accuracy` (`NONE`, `TEPAT`, `MELESET`) strictly manual**.
@@ -116,8 +116,8 @@ To minimize context token consumption, agents **MUST** route CLI/command-prompt 
 
 ## 9. Milestone Verification Gate & Git Hygiene
 
-- Execute `PRD.md` Section 10 milestones sequentially (**M1 -> M6**).
-- After each milestone, run and verify: `rtk pnpm typecheck`, pending Drizzle database migrations, and focused tests for new non-trivial logic (plus UI verification via `impeccable` and `antislop` Delivery Gate for frontend milestones).
+- `PRD.md` Section 10 milestones (**M1 -> M6**) already have code and automated tests. Treat new work as changes to an existing application.
+- After each change, run and verify: `rtk pnpm typecheck`, `rtk pnpm test`, pending Drizzle database migrations, and focused tests for new non-trivial logic (plus UI verification via `impeccable` and `antislop` Delivery Gate for frontend work).
 - **Commit these governance & design files to Git:** `AGENTS.md`, `CLAUDE.md`, `PRD.md`, `PRODUCT.md`, `DESIGN.md`, `.impeccable/config.json`, `.impeccable/design.json`, `.impeccable/surfaces/`, `.impeccable/live/config.json`, and `.impeccable/critique/ignore.md`. **Never** add a blanket `.impeccable/` entry to `.gitignore`.
 - **Ignore runtime/generated scratch files:** `.impeccable/config.local.json`, `.impeccable/hook.cache.json`, `.impeccable/questions/`, `.impeccable/mocks/`, `.impeccable/review/`, and `graphify-out/.graphify_*` (ignore `graphify-out/` unless the team explicitly opts in to committing `graph.json` and `GRAPH_REPORT.md`).
 
