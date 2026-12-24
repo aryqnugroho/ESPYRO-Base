@@ -16,8 +16,8 @@ Companion public showcase: `https://espyro.vercel.app/`
 
 ### Prinsip Desain & Teknologi Utama
 
-- **Zero-Hardcode Modularity:** Divisi, sub-tim, tag musim, airframe, motor, propeller, pre-flight checklist, template catatan, dan referensi eksternal seluruhnya tersimpan di PostgreSQL dan dapat dikelola langsung melalui UI tanpa mengubah kode.
-- **Sistem Desain "ESPYRO Ground Control Workspace" (`ENERGY 2 / RHYTHM 2 / MOTION 2`):** Satu keluarga visual dengan landing page referensi `espyro-website-main` dengan fungsi *internal hub* utuh — *strictly Light Mode* pada kanvas kerja (`#f5f7fa` / `#ffffff` / `#eaf0f6`) dengan **aksen kontras Hangar (`#0a1e33`)** terukur pada panel identitas Login/Register dan Telemetry Strip 4-kanal Dashboard (`CH 01`–`CH 04`). Menggunakan **geometri aviasi tajam** (`0px` panel/kartu/tabel/`CrewCard`/`Logbook`, `3px` tombol, `2px` input/select/tag status), hairline `1px solid #c9d4e0`, motif bersama `AviationMotifs.tsx` (`Star`, `Feathers`, `Corners`, `Contours`, `PageHeader`), **compact sticky top navbar** (`h-14 md:h-16`, `max-w-[1280px]`, satu-satunya permukaan `backdrop-blur-md`), navigasi **Smart Back + Breadcrumb** (`PageBreadcrumb`), transisi operasional halus `150ms–260ms` (menghormati `prefers-reduced-motion`), tipografi `Sora` + `Inter`, serta `IBM Plex Mono` (`tabular-nums`) untuk telemetri dan kode.
+- **Zero-Hardcode Modularity:** Divisi, sub-tim, tag musim, airframe, motor, propeller, pre-flight checklist, template catatan, dan referensi eksternal seluruhnya tersimpan di PostgreSQL dan dapat dikelola langsung melalui UI tanpa mengubah kode. Seed awal berisi divisi Fixed Wing dan LELA, serta sub-tim Mechanical, Electrical, Programming, dan Official.
+- **Sistem Desain "ESPYRO Ground Control Workspace" (`ENERGY 2 / RHYTHM 2 / MOTION 2`):** Satu keluarga visual dengan landing page referensi `espyro-website-main` dengan fungsi *internal hub* utuh — *strictly Light Mode* pada kanvas kerja (`#f5f7fa` / `#ffffff` / `#eaf0f6`) dengan **aksen kontras Hangar (`#0a1e33`)** terukur pada panel identitas Login/Register dan Telemetry Strip 4-kanal Dashboard (`CH 01`–`CH 04`). Menggunakan **geometri aviasi tajam** (`0px` panel/kartu/tabel/`CrewCard`/`Logbook`, `3px` tombol, `2px` input/select), hairline `1px solid #c9d4e0`, motif bersama `AviationMotifs.tsx` (`Star`, `Feathers`, `Corners`, `Contours`, `PageHeader`), **compact sticky top navbar** (`h-14 md:h-16`, `max-w-[1280px]`, satu-satunya permukaan `backdrop-blur-md`), navigasi **Smart Back + Breadcrumb** (`PageBreadcrumb`), transisi operasional halus `150ms–260ms` (menghormati `prefers-reduced-motion`), tipografi `Sora` + `Inter`, serta `IBM Plex Mono` (`tabular-nums`) untuk telemetri dan kode.
 - **Penempatan Logo Presisi (Trimmed Brand Assets):** Top Navbar memakai pasangan asset hasil trim **`nav-mark.png`** + **`nav-word-navy.png`** (disinkronkan dari `espyro-website-main/public/brand/`) dengan indikator bintang `<Star/>` di bawah tautan aktif dan avatar `EL` kotak tajam (`bg-hangar text-signal`). Panel Hangar Login & Register memakai **`nav-mark-white.png`** + **`nav-word-white.png`** (`fetchPriority="high"`) serta **`pens-compact.png`** (`57 KB` transparan). Seluruh 8 file PNG original di `apps/web/public/assets/brand/` tetap dipertahankan utuh (termasuk **`espyro-logo-full-original-black.png`** untuk stiker QR baterai).
 - **Username-Based Local Auth:** Login dan pendaftaran via link undangan cukup memakai **`username` + `password`** (tanpa wajib email). Kolom `email` bersifat opsional/nullable pada database.
 - **Offline-First PWA & Calm Sync UX:** Banner sinkronisasi atas (`StatusStrip`) **tersembunyi saat online & tersinkron** dan hanya muncul ketika offline, sedang sync, atau terdapat draf pending. Status `Online`/tombol sync tenang tersedia di kanan top navbar (desktop) dan menu sheet (mobile). Formulir lapangan masuk antrean outbox idempoten (`client_uuid`).
@@ -26,6 +26,7 @@ Companion public showcase: `https://espyro.vercel.app/`
 - **Skema A Siklus Baterai (Anti-Hitung Ganda):** Penyelesaian Flight Log secara atomik menambah `total_cycles += 1`, mencatat event `FLIGHT_USAGE`, dan mengubah status baterai menjadi `NEEDS_CHARGE`. Log charge/storage/IR normal menambah `0` cycle kecuali pengguna secara eksplisit mencentang **Bench Test / Manual Cycle (+1)**. Pack `CHARGED > 72 jam` otomatis diberi peringatan amber.
 - **Chunked Upload Aman Cloudflare & `pymavlink` On-Demand:** Upload file `>20 MB` dipecah per `15 MB` agar aman di bawah batas `100 MB` Cloudflare Tunnel Free Tier. File `.bin`/`.tlog` diparsing oleh subprocess CLI Python (`services/log-parser/parse_log.py`) tanpa memakan RAM idle. Seluruh metrik hasil parsing tetap dapat diedit manual (`AUTO` / `OVERRIDE`), dan **Dropping Accuracy** (`NONE` / `TEPAT` / `MELESET`) murni manual.
 - **Knowledge Base 4-Status:** Editor **BlockNote** menyimpan struktur JSON ke PostgreSQL `JSONB`, mendukung slash menu `/`, tempel gambar clipboard (`Ctrl+V`), dan lampiran file. Jika seorang `MEMBER` mengedit catatan berstatus `VERIFIED`, sistem otomatis menyalin versi lama ke `note_revisions` dan menurunkan status menjadi `NEEDS_REVIEW`. Bagian *Curated References* berfokus pada dokumentasi eksternal (ArduPilot Docs, dll.) dengan toggle personal `"Sudah Dibaca"` (tanpa kuis di MVP).
+- **Isi Awal Knowledge:** Seed membuat 19 catatan KRTI 2026 (8 LELA dan 11 Fixed Wing) lengkap dengan 34 gambar dan 2 model STL dari `apps/api/seed-assets/`. Catatan dengan data yang berbeda antar dokumen berstatus `Needs Review`. Menjalankan seed ulang tidak menimpa catatan yang sudah disunting atau diarsipkan tim. Dokumen proposal asli memuat data pribadi, jadi simpan di `docs/sumber-internal/` yang tidak masuk Git.
 
 ---
 
@@ -77,7 +78,7 @@ Sticky top navbar (`nav-mark.png` + `nav-word-navy.png`, indikator aktif `<Star/
 ![Dashboard Operations Home](docs/screenshots/03-dashboard.png)
 
 ### 4. Flight Logs (`/flights`)
-Daftar log penerbangan tajam `0px` dengan `PageHeader` (`04 / FLIGHT LOGS`), header tabel `#eaf0f6`, sorotan sesi aktif `In Flight`, filter status/divisi, snapshot komponen historis, durasi terbang (`mm:ss`), jangkauan maksimum, konsumsi `mAh`, dan chip sumber data berborder AA.
+Daftar log penerbangan tajam `0px` dengan `PageHeader` (`04 / FLIGHT LOGS`), header tabel `#eaf0f6`, sorotan sesi aktif `In Flight`, filter status/divisi, snapshot komponen historis, durasi terbang (`mm:ss`), jangkauan maksimum, konsumsi `mAh`, dan label sumber data.
 
 ![Halaman Flight Logs](docs/screenshots/04-flights.png)
 
@@ -107,7 +108,7 @@ Registri pack Li-Ion & Li-Po dengan `PageHeader` (`05 / BATTERY REGISTRY`), ring
 ![Halaman Knowledge Base](docs/screenshots/09-knowledge.png)
 
 ### 10. Note Editor — BlockNote (`/knowledge/notes/:id`)
-Editor blok **BlockNote** bertema Light Mode tajam `0px` dengan strip header `#eaf0f6` (`Knowledge / Research Note`), offset judul ke blok `0 px`, `/` slash command, `Ctrl+V` tempel gambar, modal `Panduan Menulis` (`Escape`), kontrol review Leader, serta riwayat revisi.
+Editor blok **BlockNote** bertema Light Mode tajam `0px` dengan strip header `#eaf0f6` (`Knowledge / Research Note`), judul panjang yang membungkus, tombol `Tambah Blok` dan Save tetap di mobile, `/` slash command, `Ctrl+V` tempel gambar, modal `Panduan Menulis` (`Escape`), kontrol review Leader, serta riwayat revisi.
 
 ![Halaman Editor Catatan BlockNote](docs/screenshots/10-note-editor.png)
 
@@ -186,6 +187,7 @@ Seluruh layar mobile bebas horizontal scroll (`scrollWidth = 390 <= 390`), mengg
    docker compose exec api pnpm --filter @espyro/api db:migrate
    docker compose exec api pnpm --filter @espyro/api db:seed
    ```
+   Seed juga mengunggah gambar dan model catatan Knowledge ke MinIO, jadi layanan `minio` harus sudah berjalan. Saat memperbarui server lama, jalankan `db:migrate` sebelum `db:seed`.
 
 5. **Buka aplikasi:**
    - **Web App:** `http://localhost:8080`
@@ -288,7 +290,7 @@ pnpm build
 
 ## Ringkasan Hasil Verifikasi & Visual QA (ESPYRO Ground Control Workspace Sync)
 
-- **Automated Verification:** `unittest` `4/4` OK · `typecheck` `3/3` OK · `Vitest` `15/15` OK (`shared` 4, `web` 2, `api` 9) · `build` + PWA (`dist/sw.js`, `manifest.webmanifest`, 161 precache entries) OK.
+- **Automated Verification:** `unittest` `4/4` OK · `typecheck` `3/3` OK · `Vitest` `20/20` OK (`shared` 5, `web` 2, `api` 13) · `build` + PWA (`dist/sw.js`, `manifest.webmanifest`, 161 precache entries) OK.
 - **Impeccable & Antislop Static Audit:** `impeccable detect --json apps/web/src` → `[]` (**0 temuan**); **0** kelas `rounded-xl`/`2xl`/`lg`/`md`/`sm`, **0** `shadow-card`/`sm`/`md`/`lg`/`xl`/`2xl`, **0** em dash (`—`), **`1`** permukaan `backdrop-blur-md` (sticky navbar saja), `cursor: pointer` + `prefers-reduced-motion` aktif di base CSS.
 - **R-35 Live Click-Through QA (Desktop `1440×900`, `1280×800`, `1024×768` & Mobile `390×844`):**
   - Top Navbar lolos pada `1024px`, `1280px`, `1440px` tanpa wrap/overlap (`nav-mark.png` + `nav-word-navy.png` + `<Star/>` aktif, avatar `EL` `0px` Hangar/Signal).

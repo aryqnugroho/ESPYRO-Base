@@ -55,6 +55,12 @@ typography:
     lineHeight: 1.3
     letterSpacing: "0.1em"
     fontFeature: '"tnum" 1'
+  status:
+    fontFamily: "Inter, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 600
+    lineHeight: 1.55
+    letterSpacing: "0em"
   telemetry:
     fontFamily: "IBM Plex Mono, monospace"
     fontSize: "1.5rem"
@@ -98,9 +104,8 @@ components:
     padding: "0 16px"
     height: "44px"
   status-tag:
-    rounded: "{rounded.tag}"
-    padding: "2px 8px"
-    typography: "{typography.label}"
+    padding: "0"
+    typography: "{typography.status}"
   input-field:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -133,24 +138,26 @@ All working surfaces (tables, forms, registries, BlockNote document editor, and 
 - **Accent:** Signal Yellow (`#f2c900`), Signal Hover (`#ffe254`)
 - **Neutrals (Navy-tinted):** Chart Paper (`#f5f7fa`), Instrument White (`#ffffff`), Telemetry Strip (`#eaf0f6`), Chart Hairline (`#c9d4e0`), Cockpit Ink (`#0e1621`), Logbook Body (`#273e55`), Muted Slate (`#4a6684`)
 - **On-Hangar Text (WCAG AA verified):** `#ffffff` (`16.85:1`), `#f2c900` (`10.53:1`), `#d2deec` (`12.36:1`), `#b9cde0` (`10.33:1`), `#8fa7bf` (`6.78:1`)
-- **Semantic Status Tags (`rounded-[2px]`, AA verified):**
+- **Semantic tones (AA verified):** the ink colors status text and marks. The fills are for feedback banners and alert panels, never for a status box.
   - `ready`: `#e6f6ee` fill / `#13653f` ink (`6.34:1`)
   - `warn`: `#fef3e6` fill / `#9a3d0a` ink (`6.30:1`)
   - `danger`: `#fdecec` fill / `#9b1c1c` ink (`7.14:1`)
   - `navy`: `#e8f0f8` fill / `#16497b` ink (`8.03:1`)
   - `neutral`: `#eaf0f6` fill / `#334155` ink (`8.6:1+`)
-- **Live Indicator Dots:** Rendered strictly for real live states (`In Flight`, `Online` / `Offline`).
+- **Live Indicator Dots:** Rendered strictly for the live connection state (`Online` / `Offline`).
 
 ## Typography
 
 - **Display:** `Sora` (`600`/`700`, tight tracking `-0.02em` to `-0.03em`) for page titles and section headings.
 - **Body & UI Controls:** `Inter` (sentence-case) for navigation links, buttons, form labels, and BlockNote research prose (`65–75ch`).
+- **Status text:** `Inter` `13px` `600`, Title Case (`Needs Review`), through `enumLabel` in `packages/shared`. Never show a raw enum or uppercase mono.
+- **Note body headings:** `Sora` at `24px`, `20px` and `17px` for levels 1 to 3, below the `28px` note title.
 - **Telemetry & Module Codes:** `IBM Plex Mono` (`tabular-nums`) for strip headers (`ESPYRO / CREW ID`, `GCS / OPERATIONS HOME`), channel tags (`CH 01`), flight codes, voltages, cycles, durations, NRP, and `@username`. Always preserve `normal-case` for SI units (`mΩ`, `mAh`, `mm:ss`).
 
 ## Geometry, Container & Elevation
 
 - **Container:** `max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8` (Note Editor sheet uses `max-w-[880px]` for optimal reading comfort).
-- **Sharp Aviation Radii:** Cards/tables/panels `0px`, buttons `3px` (`rounded-[3px]`), inputs/selects/status tags `2px` (`rounded-[2px]`).
+- **Sharp Aviation Radii:** Cards/tables/panels `0px`, buttons `3px` (`rounded-[3px]`), inputs/selects `2px` (`rounded-[2px]`).
 - **Flat-by-Default Elevation:** Resting panels use `1px solid #c9d4e0` borders and tonal contrast (`#f5f7fa` / `#ffffff` / `#eaf0f6` / `#0a1e33`), never blurred card shadows. Shadows (`shadow-sheet`, `shadow-popover`) appear strictly on floating overlays and the centered auth sheet.
 - **Glass Dose Cap (R-10):** `backdrop-blur-md` exclusively on the single sticky top navbar.
 
@@ -169,12 +176,16 @@ All working surfaces (tables, forms, registries, BlockNote document editor, and 
 
 ## Core Components
 
-- **Top Navbar (`AppShell`):** `64px` desktop / `56px` mobile sticky bar (`bg-white/95 backdrop-blur-md`), active link marked with bold navy + `<Star/>` underneath, live sync button, account popover (`EL` + `pensCompact`), and Light-Mode mobile drawer (`role="dialog"`, `aria-modal="true"`, `Escape`).
+- **Top Navbar (`AppShell`):** `64px` desktop / `56px` mobile bar (`bg-white/95 backdrop-blur-md`) that stays visible on every page while scrolling. The sync `StatusStrip` lives inside the same sticky header, above the bar, so it never covers the navigation. `--strip-h` holds its height (`0rem` or `2.25rem`); any other sticky element adds it to its own `top`. Keep `overflow-x: clip` on `html` and `body`: `hidden` creates a scroll container and breaks sticky. Also: active link marked with bold navy + `<Star/>` underneath, live sync button, account popover (`EL` + `pensCompact`), and Light-Mode mobile drawer (`role="dialog"`, `aria-modal="true"`, `Escape`).
 - **`PageHeader`:** Compact `#eaf0f6` header band with subtle `Contours`, optional `PageBreadcrumb` (`Kembali` + breadcrumb), `<Star/>` + mono module code, `Sora` title + `<Feathers/>`, description, and actions slot.
 - **`Instrument` (4-Channel Telemetry):** Dark Hangar (`#0a1e33`) matrix cells (`gap-px bg-[#294666]`) displaying `CH 01` to `CH 04`, `tabular-nums` values (`24px` mobile / `36px` desktop), unit, label, and calibrated 6-tick gauge bar.
+- **`StatusChip` / `NoteStatusChip`:** Text plus a `12px` SVG mark, with no box, border or fill. Each tone has its own shape, so status never depends on color alone: filled check circle (`ready`), triangle (`warn`), cross (`danger`), half-filled circle (`navy`), dashed circle (`neutral`). Note statuses map to `Draft` neutral, `In Progress` navy, `Verified` ready, `Needs Review` warn. Plain labels such as `Li-Ion` or `Leader` carry no mark.
 - **`CrewCard`:** `Reticle` wrapper + `#eaf0f6` header strip (`ESPYRO / CREW ID` + `<Star/>`) + framed `56px` square monogram with `<Corners/>` + metadata grid.
 - **`Logbook` & `DataPlate`:** Sharp `0px` `#eaf0f6` header strip, clean hover rows, and automatic **Mobile Card List** reflow below `768px`.
-- **Notion-Style `NoteEditorPage`:** Unified `#ffffff` document sheet (`max-w-[880px]`, sharp `0px`) crowned by `#eaf0f6` strip header (`KNOWLEDGE / RESEARCH NOTE`), borderless title, inline properties, and `overflow: visible` BlockNote editor (`54px` gutter, `0px` offset).
+- **Notion-Style `NoteEditorPage`:** Unified `#ffffff` document sheet (`max-w-[880px]`, sharp `0px`) crowned by `#eaf0f6` strip header (`KNOWLEDGE / RESEARCH NOTE`), borderless title that wraps and grows, aligned label/value properties, a `Perlu ditinjau` banner with the review note, and `overflow: visible` BlockNote editor.
+  - *Desktop:* `72px` gutter with the add/drag side menu centered on the first line of a block. The breadcrumb and Save row sticks below the navbar.
+  - *Mobile:* `16px` gutter, no side menu. A fixed bar above the bottom navigation holds `Tambah Blok` and Save (`44px` each). Tables use `14px` text and scroll sideways inside their own wrapper when they have four or more columns.
+  - *Files:* images and attachments need a Bearer token. Load them through `resolveFileUrl` and `downloadFile` in `lib/api.ts`, never with a direct `/api` link.
 - **Modal / Drawer, Toast, Skeleton, EmptyState:** Sharp `border-chart` chrome, `Escape` support, `.skeleton-shimmer` (`#eaf0f6` / `#f5f7fa`), and `Reticle`-framed `EmptyState` with single actionable CTA.
 
 ## Operational Motion Standards
@@ -192,4 +203,5 @@ All working surfaces (tables, forms, registries, BlockNote document editor, and 
 - **Do** keep UI copy free of em dashes (`—`), literal markdown backticks, and buzzwords; keep SI units (`mΩ`) `normal-case`.
 - **Do** maintain `min-h-11` (`44px`) touch targets, `cursor: pointer`, visible `:focus-visible`, and zero horizontal scroll at `390px`.
 - **Don't** fall back to generic rounded-xl SaaS cards, blanket drop shadows, glass soup, or unstyled empty states.
+- **Don't** put status in a tinted box, pill or uppercase mono tag.
 - **Don't** add endless pulsing loops or decorative dots on static labels.

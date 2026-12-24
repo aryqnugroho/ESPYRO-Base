@@ -74,7 +74,8 @@ The landing screen after login displays real-time operational awareness:
   * Empty-state placeholder hint in Indonesian explaining `/` commands.
   * Persistent **`? Panduan Menulis`** side drawer documenting formatting shortcuts and ESPYRO note conventions.
   * **"New Note" Template Picker:** Start blank or pick from UI-editable templates (e.g., *Experiment Log*, *Hardware Wiring & Spec*, *ArduPilot Tuning Note*).
-* **Metadata & Taxonomy:** Every note displays **Original Author** + **Day & Date Created** (e.g., *Kamis, 24 Des 2026*), **Last Editor** + **Last Updated Timestamp**, Division, Sub-team (Mechanical, Electrical, GCS, Telemetry, Computer Vision, etc.), and Season/Project tags.
+* **Metadata & Taxonomy:** Every note displays **Original Author** + **Day & Date Created** (e.g., *Kamis, 24 Des 2026*), **Last Editor** + **Last Updated Timestamp**, Division, Sub-team (Mechanical, Electrical, Programming, Official), and Season/Project tags.
+* **Initial Content:** `db:seed` creates the 19 KRTI 2026 notes with their figures and STL files. It inserts a note only when its `client_uuid` is absent, so team edits survive a re-seed.
 * **4-State Status Workflow:**
   1. `Draft` — Default state when created by a Member; captures raw ideas/hypotheses. **Immediately saved and visible to all team members.**
   2. `In Progress` — Approved by Leader as an active research track.
@@ -286,8 +287,8 @@ All primary keys use `UUID` (`gen_random_uuid()`). Operational tables include `c
 
 * **`users`**: `id`, `email` (unique), `password_hash`, `full_name`, `nrp` (unique), `class_name`, `batch_year`, `division_id` (FK), `role` (`LEADER` | `MEMBER`), `is_active`, `created_at`, `updated_at`.
 * **`invite_links`**: `id`, `token` (unique), `created_by` (FK -> `users`), `expires_at`, `max_uses` (nullable), `used_count`, `revoked_at`, `created_at`.
-* **`divisions`**: `id`, `name` (e.g., `Fixed Wing`, `LELA`, `General`), `code`, `is_active`, `sort_order`.
-* **`subteams`**: `id`, `name` (e.g., `Mechanical`, `Electrical`, `GCS`, `Telemetry`, `Computer Vision`), `is_active`, `sort_order`.
+* **`divisions`**: `id`, `name` (seeded: `Fixed Wing`, `LELA`), `code`, `is_active`, `sort_order`.
+* **`subteams`**: `id`, `name` (seeded: `Mechanical`, `Electrical`, `Programming` for GCS, telemetry and computer vision, `Official` for reports, branding and sponsorship), `is_active`, `sort_order`.
 * **`tags`**: `id`, `name` (e.g., `KRTI 2026`, `Tuning`, `Autopilot`), `category` (`SEASON` | `TOPIC`).
 
 ### 7.2 Knowledge Base

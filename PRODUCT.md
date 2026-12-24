@@ -17,12 +17,19 @@ web
 
 ## Users
 
-ESPYRO Base serves the closed, active internal team of **ESPYRO — UAV Research Team, Politeknik Elektronika Negeri Surabaya (PENS)**, spanning the Fixed Wing and LELA (Long Endurance Low Altitude) divisions plus any divisions added later through the UI.
+ESPYRO Base serves the closed, active internal team of **ESPYRO — UAV Research Team, Politeknik Elektronika Negeri Surabaya (PENS)**, spanning two divisions, Fixed Wing and LELA (Long Endurance Low Altitude), plus any divisions added later through the UI. There is no General division: every member reads the research notes of all divisions.
+
+Each division works in four sub-teams:
+
+- **Mechanical:** airframe, aerodynamics, manufacturing, launcher.
+- **Electrical:** power, wiring, propulsion, flight controller hardware.
+- **Programming:** autopilot, ground control station, telemetry, computer vision.
+- **Official:** non-technical work such as team reports, branding and sponsorship.
 
 Access follows a flat **2-role RBAC model** (no intermediate Division Lead role):
 
 - **Leader (1 active team leader):** Manages invite links, member accounts, annual Leader handover, modular master data (divisions, sub-teams, tags, airframes, motors, propellers, checklists, templates, references), soft deletes (`archived_at`), and research note validation/restoration.
-- **Member (all active team members):** Views all Research Notes (including `Draft`), References, Flight Logs, and Battery Logs; creates and edits Research Notes; submits Pre-Flight, Post-Flight, and Battery Charge/Health logs; tracks personal Reference read states; edits own profile.
+- **Member (all active team members):** Views all Research Notes of every division (including `Draft`), References, Flight Logs, and Battery Logs; creates and edits Research Notes; submits Pre-Flight, Post-Flight, and Battery Charge/Health logs; tracks personal Reference read states; edits own profile.
 
 Users operate across two distinct scenes:
 - **Lab desktop workstation:** Writing and reviewing BlockNote R&D documentation, analyzing parsed flight logs, inspecting battery timelines, and maintaining modular catalogs.
@@ -53,7 +60,8 @@ ESPYRO Base is the private operational counterpart to the public showcase site (
 - **Invite-Only Auth & Offline Session Persistence:** Unauthenticated users can access only `/login` and `/register?token=<invite_token>`. Leader generates single-use or multi-use invite links with expiration and immediate revocation. Local authentication uses **`username` + `password`** (email is optional/nullable in DB and omitted from registration). Registration captures `Full Name`, unique `Username`, unique `NRP`, `Class` (`Kelas`), `Batch/Cohort` (`Angkatan`), dynamic `Division`, and `Password` (defaults to `MEMBER`). 30-day persistent sessions use `HttpOnly`, `SameSite=Lax` refresh cookies + short-lived JWT access tokens, with minimal user attribution (`id`, `username`, `fullName`, `role`, `division`) cached in IndexedDB for offline drafts.
 - **Dashboard (Operations Home):** Quiet sync state in the top navbar (top banner shown **only** when `OFFLINE`, `SYNCING`, or drafts are pending), `PageHeader` with `Start Pre-Flight` primary CTA and quiet `New Note` button, dark Hangar 4-channel telemetry strip (`CH 01` to `CH 04` with calibrated tick gauges), asymmetric `8/4` layout highlighting `Perlu Perhatian` (active flights and battery alerts) + `Recent Flight Logs` on the left, and Leader `Review Queue` (`Draft` and `Needs Review`) + `Recent Notes` on the right.
 - **Knowledge Base:**
-  - *Research Notes:* BlockNote JSON stored in PostgreSQL `JSONB`, `/` slash commands, clipboard image paste (`Ctrl+V`) auto-uploaded to MinIO, file attachments (PDF, wiring diagrams, CAD/STL, ArduPilot `.param`), persistent `? Panduan Menulis` side drawer, editable templates, metadata showing Original Author + creation date and Last Editor + updated timestamp. 4-state workflow: `Draft` (immediately visible to all members), `In Progress`, `Verified`, and `Needs Review`. Editing a `Verified` note as a `Member` automatically snapshots the prior JSON into `note_revisions` and transitions status to `NEEDS_REVIEW`. Offline sync uses optimistic locking (`version`) with a side-by-side manual conflict resolution modal.
+  - *Research Notes:* BlockNote JSON stored in PostgreSQL `JSONB`, `/` slash commands, clipboard image paste (`Ctrl+V`) auto-uploaded to MinIO, file attachments (PDF, wiring diagrams, CAD/STL, ArduPilot `.param`), persistent `? Panduan Menulis` side drawer, editable templates, filters by division, sub-team and status, metadata showing Original Author + creation date and Last Editor + updated timestamp. 4-state workflow: `Draft` (immediately visible to all members), `In Progress`, `Verified`, and `Needs Review`. Editing a `Verified` note as a `Member` automatically snapshots the prior JSON into `note_revisions` and transitions status to `NEEDS_REVIEW`. Offline sync uses optimistic locking (`version`) with a side-by-side manual conflict resolution modal.
+  - *Initial content:* the seed ships 19 notes (8 LELA, 11 Fixed Wing) written from the KRTI 2026 progress report and proposals, with 34 figures and 2 STL models. They live in `apps/api/src/db/seedNotesContent.ts` and `apps/api/seed-assets/`, so a new server gets them from `db:seed`. Re-seeding never overwrites a note the team edited or archived. Notes whose sources disagree start as `Needs Review` with the reason.
   - *Curated References:* UI-editable external playbook (heavily featuring official ArduPilot docs) organized by customizable categories with ESPYRO internal caveat notes and personal `"Sudah Dibaca"` toggles. **Explicit MVP constraint: no LMS quizzes.**
 - **2-Stage Modular Flight Log & `pymavlink` Parser:**
   - *Pre-Flight (`IN_FLIGHT`):* Select airframe (auto-fills default motor/propeller, overridable), select battery (dropdown or QR scan), record pre-takeoff voltage, complete dynamic division checklist; marks battery `IN_FLIGHT`.
@@ -86,7 +94,7 @@ ESPYRO Base is the private operational counterpart to the public showcase site (
   - `espyro-logo-full-original.png` (321 KB)
   - `espyro-logo-full-original-black.png` (228 KB)
   - `Logo-PENS_HD.png` (1.25 MB — requires explicit `width`/`height` attributes and `loading="lazy"` or an optimized web copy preserving aspect ratio)
-- **Known absences (do not fabricate):** No sample ArduPilot `.bin`/`.tlog` logs, real flight telemetry records, battery cycle histories, production member profiles, or testimonials exist in the repository yet. Development seeds must be clearly labeled synthetic/demo data; future work must never invent factual claims or operational records.
+- **Known absences (do not fabricate):** No sample ArduPilot `.bin`/`.tlog` logs, real flight telemetry records, battery cycle histories, production member profiles, or testimonials exist in the repository yet. The seeded Knowledge notes hold design figures and calculator results from the team's own documents, not flight-test data. The original proposals stay out of Git (`docs/sumber-internal/`, git-ignored) because they contain ID card scans and contact details. All other development seeds must be clearly labeled synthetic/demo data; future work must never invent factual claims or operational records.
 
 ## Product Principles
 

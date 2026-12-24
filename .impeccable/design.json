@@ -60,9 +60,9 @@
       "name": "Status Tag",
       "kind": "chip",
       "refersTo": "status-tag",
-      "description": "Sharp 2px semantic status tag with AA contrast.",
-      "html": "<span class=\"ds-tag\">Verified</span>",
-      "css": ".ds-tag { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 2px 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; border-radius: 2px; color: #13653f; background: #e6f6ee; }"
+      "description": "Status text with a tone-specific SVG mark. No box, border or fill.",
+      "html": "<span class=\"ds-tag\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"6\" fill=\"currentColor\"/><path d=\"m3.4 6.2 1.8 1.8 3.4-3.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.5\"/></svg>Verified</span>",
+      "css": ".ds-tag { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-family: 'Inter', sans-serif; font-size: 13px; line-height: 20px; font-weight: 600; color: #13653f; }"
     }
   ],
   "narrative": {
@@ -70,14 +70,15 @@
     "overview": "Synced directly with espyro-website-main: sharp aviation geometry (0px cards, 3px buttons, 2px inputs), #eaf0f6 chart strips, Hangar #0a1e33 contrast anchors (Login hero & Dashboard 4-channel Telemetry Strip), Star/Feathers/Corners/Contours motifs, and snappy 150-260ms operational motion.",
     "keyCharacteristics": [
       "Dial ENERGY 2 / RHYTHM 2 / MOTION 2.",
-      "Top navbar renders nav-mark.png + nav-word-navy.png with active Star marker underneath.",
+      "Top navbar stays visible while scrolling, with nav-mark.png + nav-word-navy.png and the active Star marker underneath.",
+      "Status is text plus a shape per tone, never a tinted box.",
       "Dashboard features dark Hangar 4-channel Instrument strip with 6-tick calibrated gauges.",
       "PageHeader bands pair subtle Contours, Star module code, Sora title, and Feathers underline.",
       "Notion-style Note Editor sheet remains unified and overflow-visible with #eaf0f6 document strip."
     ],
     "rules": [
       { "name": "Hangar Contrast Discipline", "body": "Reserve #0a1e33 for Login/Register identity panel and Dashboard Telemetry Strip. Keep all working tables, forms, editors, and mobile drawers Light Mode.", "section": "colors" },
-      { "name": "Sharp Aviation Geometry", "body": "Cards/panels 0px, buttons 3px, inputs/tags 2px, hairline #c9d4e0 borders.", "section": "geometry" },
+      { "name": "Sharp Aviation Geometry", "body": "Cards/panels 0px, buttons 3px, inputs 2px, hairline #c9d4e0 borders.", "section": "geometry" },
       { "name": "Signature Motifs", "body": "Use Star, Feathers, Corners/Reticle, and subtle Contours from AviationMotifs.tsx so every page shares ESPYRO identity.", "section": "motifs" }
     ],
     "dos": [
