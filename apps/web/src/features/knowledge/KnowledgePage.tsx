@@ -5,9 +5,10 @@ import { enumLabel, formatIndonesianDate, NOTE_STATUSES } from '@espyro/shared';
 import { Check, ExternalLink, FilePlus2, Plus } from 'lucide-react';
 import { PageHeader, Star } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
+import { EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { Input, Select } from '../../components/ui/Input';
-import { Logbook } from '../../components/ui/Logbook';
-import { NoteStatusChip } from '../../components/ui/StatusChip';
+import { Reticle } from '../../components/ui/Reticle';
+import { NoteStatusChip, StatusChip } from '../../components/ui/StatusChip';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useBootstrap } from '../../offline/useBootstrap';
 import { useAuth } from '../auth/AuthContext';
@@ -25,6 +26,8 @@ interface NoteListItem {
   createdAt: string;
   updatedAt: string;
 }
+
+const NOTE_GRID = 'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3';
 
 interface RefItem {
   id: string;
@@ -105,6 +108,11 @@ export function KnowledgePage() {
     onError: (err) => setRefErr(err instanceof ApiError ? err.message : 'Gagal menambah referensi.'),
   });
 
+  const notes = notesQ.data?.items ?? [];
+  // Grouped by division, in the order the API first returns each one
+  const noteGroups = new Map<string, NoteListItem[]>();
+  for (const n of notes) noteGroups.set(n.divisionName, [...(noteGroups.get(n.divisionName) ?? []), n]);
+
   const refs = refsQ.data?.items ?? [];
   const categories = bootQ.data?.referenceCategories ?? [];
 
@@ -119,7 +127,7 @@ export function KnowledgePage() {
       <PageHeader
         code="06 / KNOWLEDGE BASE"
         title="Knowledge Base"
-        description="Dokumentasi riset internal (BlockNote) dengan alur verifikasi 4 status serta direktori referensi eksternal terkurasi."
+        description="Catatan riset tim dan referensi pilihan."
         actions={
           tab === 'notes' ? (
             <Button
@@ -236,59 +244,65 @@ export function KnowledgePage() {
             </div>
           </div>
 
-          <Logbook
-            loading={notesQ.isLoading}
-            columns={[
-              { key: 'title', header: 'Title' },
-              { key: 'status', header: 'Status' },
-              { key: 'scope', header: 'Division' },
-              { key: 'author', header: 'Author / Created' },
-              { key: 'editor', header: 'Last Updated' },
-            ]}
-            empty={{
-              title: 'Belum ada catatan riset',
-              description: 'Klik "New Research Note" untuk membuat dokumentasi eksperimen atau tuning baru.',
-            }}
-            rows={(notesQ.data?.items ?? []).map((n) => ({
-              id: n.id,
-              cells: [
-                <div key="t" className="min-w-0">
-                  <Link to={`/knowledge/notes/${n.id}`} className="font-semibold text-navy hover:underline">
-                    {n.title}
-                  </Link>
-                  <span className="ml-2 font-mono text-xs text-muted">v{n.version}</span>
-                </div>,
-                <NoteStatusChip key="s" status={n.status} />,
-                <span key="d" className="text-sm text-body">
-                  {n.divisionName}
-                  {n.subteamName ? ` · ${n.subteamName}` : ''}
-                </span>,
-                <div key="a" className="text-xs">
-                  <div className="font-medium text-ink">{n.authorName}</div>
-                  <div className="font-mono whitespace-nowrap text-muted tabular-nums">{formatIndonesianDate(n.createdAt)}</div>
-                </div>,
-                <div key="e" className="text-xs">
-                  <div className="text-body">{n.lastEditorName}</div>
-                  <div className="font-mono whitespace-nowrap text-muted tabular-nums">{formatIndonesianDate(n.updatedAt)}</div>
-                </div>,
-              ],
-              mobileCard: (
-                <Link to={`/knowledge/notes/${n.id}`} className="block space-y-2">
-                  <span className="block text-base leading-snug font-semibold text-balance text-navy">{n.title}</span>
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-body">
-                    <span>
-                      {n.divisionName}
-                      {n.subteamName ? ` · ${n.subteamName}` : ''}
-                    </span>
-                    <NoteStatusChip status={n.status} />
+          {notesQ.isLoading ? (
+            <div className={NOTE_GRID}>
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <Skeleton key={i} className="h-44 border border-chart" />
+              ))}
+            </div>
+          ) : notesQ.isError ? (
+            <EmptyState
+              title="Catatan gagal dimuat"
+              description="Periksa koneksi ke server, lalu coba lagi."
+              action={
+                <Button variant="ghost" onClick={() => void notesQ.refetch()}>
+                  Coba Lagi
+                </Button>
+              }
+            />
+          ) : notes.length === 0 ? (
+            <EmptyState
+              title="Belum ada catatan riset"
+              description='Klik "New Research Note" untuk membuat dokumentasi eksperimen atau tuning baru.'
+            />
+          ) : (
+            <div className="space-y-8">
+              {[...noteGroups].map(([division, items]) => (
+                <section key={division} className="space-y-4">
+                  <div className="flex items-baseline justify-between gap-3 border-b border-chart pb-2">
+                    <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-hangar">
+                      <Star size={10} className="text-navy" />
+                      <span>{division}</span>
+                    </h2>
+                    <span className="text-xs text-muted tabular-nums">{items.length} catatan</span>
                   </div>
-                  <div className="text-xs text-muted tabular-nums">
-                    {n.lastEditorName}, {formatIndonesianDate(n.updatedAt)} · v{n.version}
-                  </div>
-                </Link>
-              ),
-            }))}
-          />
+                  <ul className={NOTE_GRID}>
+                    {items.map((n) => (
+                      <li key={n.id} className="transition-transform duration-200 ease-out hover:-translate-y-0.5">
+                        <Reticle className="h-full">
+                          <Link to={`/knowledge/notes/${n.id}`} className="flex h-full flex-col gap-4 p-5">
+                            <span className="flex flex-wrap items-center justify-between gap-2">
+                              <StatusChip>{n.subteamName ?? 'Tanpa sub-tim'}</StatusChip>
+                              <NoteStatusChip status={n.status} />
+                            </span>
+                            <h3 className="font-display text-base leading-snug font-semibold text-balance text-hangar group-hover:text-navy">
+                              {n.title}
+                            </h3>
+                            <span className="mt-auto block border-t border-chart pt-3 text-xs leading-5 text-muted">
+                              <span className="block tabular-nums">
+                                Diperbarui {formatIndonesianDate(n.updatedAt)} · v{n.version}
+                              </span>
+                              <span className="block truncate">{n.lastEditorName}</span>
+                            </span>
+                          </Link>
+                        </Reticle>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -348,7 +362,7 @@ export function KnowledgePage() {
                             <span>{ref.title}</span>
                             <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
                           </a>
-                          {ref.sourceName && <span className="text-[13px] text-muted">{ref.sourceName}</span>}
+                          {ref.sourceName && <span className="text-xs text-muted">{ref.sourceName}</span>}
                         </div>
                         {ref.internalNotes && (
                           <p className="border-l-2 border-navy bg-paper px-3 py-2 text-sm leading-relaxed text-body">
