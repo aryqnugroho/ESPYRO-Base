@@ -38,7 +38,9 @@
       { "name": "overlay", "value": "0 4px 10px rgb(10 30 51 / 0.1), 0 20px 44px -10px rgb(10 30 51 / 0.32)", "purpose": "Menus, drawer, dialogs and the auth sheet." }
     ],
     "motion": [
-      { "name": "page-enter", "value": "220ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Opacity and 6px lift on route change, opened forms and banners." },
+      { "name": "page-enter", "value": "360ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Opacity and 12px lift on route change, opened forms and banners." },
+      { "name": "route-crossfade", "value": "220ms ease", "purpose": "View transition between the old and new screen." },
+      { "name": "content-enter", "value": "280ms ease-out", "purpose": "Opacity only, when data replaces its skeleton." },
       { "name": "sliding-mark", "value": "260ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Tab indicator and navbar star travel between items." },
       { "name": "lift", "value": "200ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Clickable card rises 3px and its corners lock in." },
       { "name": "press", "value": "120ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Keys go down 1px." },
@@ -65,18 +67,18 @@
       "name": "Status Tag",
       "kind": "chip",
       "refersTo": "status-tag",
-      "description": "Instrument tag: white, 3px corners, solid icon block with a tone-specific mark, ink text. For changing state only.",
+      "description": "Strip label: Inter 600 on strip, hairline frame, 3px corners, one colored tone-specific mark. For changing state only.",
       "html": "<span class=\"ds-tag\"><span class=\"ds-tag-mark\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 12 12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"m2 6.3 2.7 2.7L10 3.2\"/></svg></span><span class=\"ds-tag-text\">Verified</span></span>",
       "css": ".ds-tag { display: inline-flex; align-items: stretch; overflow: hidden; white-space: nowrap; font-family: 'Inter', sans-serif; font-size: 12px; line-height: 20px; font-weight: 600; color: #0e1621; background: #ffffff; border: 1px solid #c9d4e0; border-radius: 3px; } .ds-tag-mark { display: grid; place-items: center; width: 20px; color: #ffffff; background: #1c7a50; } .ds-tag-text { padding: 1px 8px; }"
     }
   ],
   "narrative": {
     "northStar": "ESPYRO Ground Control Workspace",
-    "overview": "Synced directly with espyro-website-main: sharp aviation geometry (3px corners everywhere), layered navy shadows, #eaf0f6 chart strips, Hangar #0a1e33 contrast anchors (Login hero & Dashboard scorecard Strip), Star/Feathers/Corners/Contours motifs, and snappy 120-260ms operational motion.",
+    "overview": "Synced directly with espyro-website-main: sharp aviation geometry (3px corners everywhere), layered navy shadows, #eaf0f6 chart strips, Hangar #0a1e33 contrast anchors (Login hero & Dashboard scorecard Strip), Star/Feathers/Corners/Contours motifs, and short 120-360ms operational motion, over a still contour-map page ground.",
     "keyCharacteristics": [
       "Dial ENERGY 2 / RHYTHM 2 / MOTION 3.",
       "Top navbar stays visible while scrolling, with nav-mark.png + nav-word-navy.png and the active Star marker underneath.",
-      "Status is an instrument tag: white, solid icon block, a mark per tone, never color alone.",
+      "Status is a strip label: Inter 600, hairline frame, a colored mark per tone, never color alone.",
       "Dashboard features a dark Hangar scorecard row without gauges, then a main column and a side rail.",
       "PageHeader is unboxed: Sora title, Feathers accent, description, actions, hairline underneath.",
       "Notion-style Note Editor sheet remains unified and overflow-visible with #eaf0f6 document strip."

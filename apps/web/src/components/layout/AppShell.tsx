@@ -108,12 +108,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="flex min-h-screen flex-col bg-paper text-ink"
+      className="chart-ground flex min-h-screen flex-col text-ink"
       // Height of the visible StatusStrip (min-h-9), read by page toolbars that stick below the navbar.
       style={{ '--strip-h': syncState === 'online' && pendingCount === 0 ? '0rem' : '2.25rem' } as CSSProperties}
     >
-      {/* One sticky block, so the offline strip pushes the navbar down instead of covering it */}
-      <header className="sticky top-0 z-30 border-b border-chart bg-white/95 shadow-rest backdrop-blur-md">
+      {/* Solid on purpose: a translucent, blurred bar smears whatever scrolls under it. One sticky block, so the offline strip pushes the navbar down instead of covering it */}
+      <header className="sticky top-0 z-30 border-b border-chart bg-surface shadow-rest">
         <StatusStrip state={syncState} pendingCount={pendingCount} onSync={syncNow} />
         <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 md:h-16 lg:px-8">
           {/* Left: Pre-trimmed horizontal Brand() lockup from espyro-website-main */}
@@ -296,14 +296,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      {/* Main Content Canvas with snappy 220ms route enter transition */}
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-12 lg:px-8">
-        <div key={location.pathname} className="page-enter">
-          {children}
-        </div>
+        {children}
       </main>
 
-      {/* Mobile Bottom Quick Nav (solid surface, no second blur) */}
+      {/* Mobile Bottom Quick Nav */}
       <nav
         aria-label="Mobile Quick Navigation"
         className="fixed right-0 bottom-0 left-0 z-20 grid grid-cols-4 border-t border-chart bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"

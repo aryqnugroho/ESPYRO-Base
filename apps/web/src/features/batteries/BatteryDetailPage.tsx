@@ -8,7 +8,8 @@ import { BRAND_ASSETS } from '../../config/brandAssets';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
 import { DataPlate } from '../../components/ui/DataPlate';
-import { Banner, Skeleton } from '../../components/ui/Feedback';
+import { Banner } from '../../components/ui/Feedback';
+import { DetailSkeleton } from '../../components/ui/Skeletons';
 import { Input, Select } from '../../components/ui/Input';
 import { Logbook } from '../../components/ui/Logbook';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
@@ -140,14 +141,7 @@ export function BatteryDetailPage() {
     },
   });
 
-  if (detailQ.isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    );
-  }
+  if (detailQ.isLoading) return <DetailSkeleton />;
 
   const battery = detailQ.data?.battery;
   if (!battery) {
@@ -165,7 +159,7 @@ export function BatteryDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="content-enter space-y-6">
       <PageHeader
         title={battery.packCode}
         breadcrumb={

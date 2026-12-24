@@ -3,39 +3,38 @@ import { enumLabel } from '@espyro/shared';
 
 export type ChipTone = 'ready' | 'warn' | 'danger' | 'navy' | 'neutral';
 
-export const TONE_FILL: Record<ChipTone, string> = {
-  ready: 'bg-ready',
-  warn: 'bg-warn',
-  danger: 'bg-danger',
-  navy: 'bg-navy',
-  neutral: 'bg-muted',
+const TONE_COLOR: Record<ChipTone, string> = {
+  ready: 'text-ready',
+  warn: 'text-warn',
+  danger: 'text-danger',
+  navy: 'text-navy',
+  neutral: 'text-muted',
 };
 
 // Each tone has its own silhouette, so status stays readable in glare and without color vision.
 const TONE_MARK: Record<ChipTone, ReactNode> = {
-  ready: <path d="m2 6.3 2.7 2.7L10 3.2" />,
-  warn: <path d="M6 1.5v5.4M6 9v1.8" />,
-  danger: <path d="m2.5 2.5 7 7m0-7-7 7" />,
-  navy: <path d="M3.5 1.8 10 6l-6.5 4.2Z" fill="currentColor" stroke="none" />,
-  neutral: <path d="M2 6h8" />,
+  ready: <><circle cx="6" cy="6" r="6" fill="currentColor" /><path d="m3.2 6.2 2 2 3.6-4" /></>,
+  warn: <><path d="M6 0 12 11.5H0Z" fill="currentColor" /><path d="M6 4v3.6M6 8.8v1.4" /></>,
+  danger: <><path d="M0 0h12v12H0Z" fill="currentColor" /><path d="m3.4 3.4 5.2 5.2m0-5.2L3.4 8.6" /></>,
+  navy: <path d="M2 0 12 6 2 12Z" fill="currentColor" stroke="none" />,
+  neutral: <circle cx="6" cy="6" r="4.75" className="stroke-current" />,
 };
 
 export function ToneMark({ tone, size = 11 }: { tone: ChipTone; size?: number }) {
   return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 12 12" fill="none" strokeWidth="1.5" className={`shrink-0 stroke-surface ${TONE_COLOR[tone]}`}>
       {TONE_MARK[tone]}
     </svg>
   );
 }
 
-// Instrument tag: solid icon block, dark text on white. Only for state that can change; categories are plain text.
+// Strip label: the app's own type on the strip tint, in a hairline frame. Only the mark carries color.
+// Only for state that can change; categories are plain text.
 export function StatusChip({ tone = 'neutral', children }: { tone?: ChipTone; children: ReactNode }) {
   return (
-    <span className="inline-flex shrink-0 items-stretch overflow-hidden rounded-[3px] border border-chart bg-surface font-sans text-xs leading-5 font-semibold tracking-normal whitespace-nowrap text-ink normal-case tabular-nums">
-      <span className={`grid w-5 place-items-center text-surface transition-colors duration-200 ${TONE_FILL[tone]}`}>
-        <ToneMark tone={tone} />
-      </span>
-      <span className="px-2 py-px">{children}</span>
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border border-chart bg-strip px-2 py-0.5 font-sans text-xs leading-5 font-semibold tracking-normal whitespace-nowrap text-hangar normal-case tabular-nums">
+      <ToneMark tone={tone} />
+      {children}
     </span>
   );
 }

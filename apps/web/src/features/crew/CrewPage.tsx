@@ -5,7 +5,8 @@ import { Copy, Link2, Trash2, UserPlus } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
 import { CrewCard } from '../../components/ui/CrewCard';
-import { Banner, Skeleton } from '../../components/ui/Feedback';
+import { Banner } from '../../components/ui/Feedback';
+import { CardSkeletons } from '../../components/ui/Skeletons';
 import { Input, Select } from '../../components/ui/Input';
 import { Logbook } from '../../components/ui/Logbook';
 import { StatusChip } from '../../components/ui/StatusChip';
@@ -181,17 +182,13 @@ export function CrewPage() {
 
       <section className="space-y-4">
         <h2 className="font-display text-lg font-semibold text-ink">
-          Crew Roster <span className="font-mono text-sm font-medium text-muted tabular-nums">({members.length})</span>
+          Crew Roster {!usersQuery.isLoading && <span className="font-mono text-sm font-medium text-muted tabular-nums">({members.length})</span>}
         </h2>
 
         {usersQuery.isLoading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-48 w-full" />
-            ))}
-          </div>
+          <CardSkeletons count={3} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="content-enter grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {members.map((m) => (
               <CrewCard
                 key={m.id}

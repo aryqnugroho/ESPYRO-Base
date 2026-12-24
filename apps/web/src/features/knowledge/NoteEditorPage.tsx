@@ -10,6 +10,7 @@ import { Archive, ChevronDown, Download, HelpCircle, History, Paperclip, Plus, R
 import { Star } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { Banner, EmptyState, Skeleton } from '../../components/ui/Feedback';
+import { Loading } from '../../components/ui/Skeletons';
 import { Input } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
 import { EnumChip } from '../../components/ui/StatusChip';
@@ -330,10 +331,22 @@ export function NoteEditorPage() {
 
   if (!isNew && noteQ.isLoading) {
     return (
-      <div className="mx-auto max-w-[880px] space-y-4">
+      <Loading className="mx-auto max-w-[880px] space-y-4">
         <Skeleton className="h-9 w-56" />
-        <Skeleton className="h-[520px] w-full border border-chart" />
-      </div>
+        <div className="panel overflow-hidden">
+          <div className="h-9 border-b border-chart bg-strip" />
+          <div className="space-y-4 px-4 py-8 md:px-[72px]">
+            <Skeleton className="h-8 w-4/5" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-4 w-2/5" />
+            <div className="space-y-3 border-t border-chart pt-6">
+              {['w-full', 'w-11/12', 'w-full', 'w-3/5', 'w-full', 'w-4/5'].map((w, i) => (
+                <Skeleton key={i} className={`h-4 ${w}`} />
+              ))}
+            </div>
+          </div>
+        </div>
+      </Loading>
     );
   }
 
@@ -360,9 +373,9 @@ export function NoteEditorPage() {
   const pageCrumbTitle = isNew ? 'Catatan Baru' : title.trim() || 'Tanpa Judul';
 
   return (
-    <div className="mx-auto max-w-[880px] space-y-4 pb-16 md:pb-0">
+    <div className="content-enter mx-auto max-w-[880px] space-y-4 pb-16 md:pb-0">
       {/* Breadcrumb and actions. Sticks below the navbar on desktop so Save stays in reach in long notes. */}
-      <header className="flex flex-col gap-3 bg-paper md:sticky md:top-[calc(4rem+var(--strip-h,0rem))] md:z-20 md:-mt-3 md:mb-1 md:flex-row md:items-center md:justify-between md:py-3">
+      <header className="flex flex-col gap-3 md:sticky md:top-[calc(4rem+var(--strip-h,0rem))] md:z-20 md:-mt-3 md:mb-3 md:flex-row md:items-center md:justify-between md:rounded-[3px] md:border md:border-chart md:bg-surface md:px-3 md:py-2 md:shadow-rest">
         <PageBreadcrumb
           fallbackTo="/knowledge"
           items={[

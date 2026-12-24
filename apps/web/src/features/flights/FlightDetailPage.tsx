@@ -6,7 +6,8 @@ import { Archive, Download, Upload } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { DataPlate } from '../../components/ui/DataPlate';
-import { Banner, Skeleton } from '../../components/ui/Feedback';
+import { Banner } from '../../components/ui/Feedback';
+import { DetailSkeleton } from '../../components/ui/Skeletons';
 import { Input, Select } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
 import { EnumChip } from '../../components/ui/StatusChip';
@@ -192,14 +193,7 @@ export function FlightDetailPage() {
     onError: (err) => setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Gagal mengarsipkan flight log.' }),
   });
 
-  if (flightQ.isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
+  if (flightQ.isLoading) return <DetailSkeleton />;
 
   const flight = flightQ.data?.flight;
   if (!flight) {
@@ -213,7 +207,7 @@ export function FlightDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="content-enter space-y-6">
       <PageHeader
         title={flight.flightCode}
         description={`${flight.missionTitle} · ${formatIndonesianDate(flight.flightDate)} · ${flight.pilotName ?? '-'}`}

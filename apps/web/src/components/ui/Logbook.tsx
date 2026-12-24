@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { EmptyState, Skeleton } from './Feedback';
+import { EmptyState } from './Feedback';
+import { Loading, SkeletonRows } from './Skeletons';
 
 export interface LogbookColumn {
   key: string;
@@ -27,11 +28,12 @@ export function Logbook({
 }) {
   if (loading) {
     return (
-      <div className="space-y-3">
-        {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-16 w-full" />
-        ))}
-      </div>
+      <Loading className="panel overflow-hidden">
+        <div className="hidden h-10 border-b border-chart bg-strip md:block" />
+        <div className="p-2">
+          <SkeletonRows rows={4} />
+        </div>
+      </Loading>
     );
   }
 
@@ -42,7 +44,7 @@ export function Logbook({
   return (
     <>
       {/* Desktop Table */}
-      <div className="panel hidden overflow-hidden md:block">
+      <div className="panel content-enter hidden overflow-hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
@@ -69,7 +71,7 @@ export function Logbook({
       </div>
 
       {/* Mobile Native Card List (one panel per row, zero horizontal scroll) */}
-      <div className="space-y-3 md:hidden">
+      <div className="content-enter space-y-3 md:hidden">
         {rows.map((row) =>
           row.mobileCard ? (
             <div key={row.id} className="panel p-4">

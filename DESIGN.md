@@ -130,7 +130,7 @@ components:
 
 **Dial:** `ENERGY 2 / RHYTHM 2 / MOTION 3`
 
-ESPYRO Base is the internal operational companion to `espyro-website-main` (`https://espyro.vercel.app/`). It inherits the exact visual DNA of the landing page: Aviation Navy (`#16497b`), Hangar Deep (`#0a1e33`), Signal Yellow (`#f2c900`), Chart Strip (`#eaf0f6`), sharp corners, hairline borders (`#c9d4e0`), layered navy shadows, signature aviation motifs (`Star`, `Feathers`, `Corners`, `Contours`), and snappy operational transitions (`120ms` to `260ms`).
+ESPYRO Base is the internal operational companion to `espyro-website-main` (`https://espyro.vercel.app/`). It inherits the exact visual DNA of the landing page: Aviation Navy (`#16497b`), Hangar Deep (`#0a1e33`), Signal Yellow (`#f2c900`), Chart Strip (`#eaf0f6`), sharp corners, hairline borders (`#c9d4e0`), layered navy shadows, signature aviation motifs (`Star`, `Feathers`, `Corners`, `Contours`), and short operational transitions (`120ms` to `360ms`).
 
 All working surfaces (tables, forms, registries, BlockNote document editor, and mobile drawer) stay **strictly Light Mode** for outdoor airfield legibility. Hangar Deep (`#0a1e33`) is applied deliberately as a high-contrast anchor on the Login/Register identity panel and the Dashboard scorecard.
 
@@ -142,7 +142,7 @@ All working surfaces (tables, forms, registries, BlockNote document editor, and 
 - **Accent:** Signal Yellow (`#f2c900`), Signal Hover (`#ffe254`), Signal Edge (`#d4b000`, the border of a yellow button), Signal Ink (`#886d00`, yellow marks on white). Yellow means the one main action or the active marker, nothing else.
 - **Neutrals (Navy-tinted):** Chart Paper (`#f5f7fa`), Instrument White (`#ffffff`), Telemetry Strip (`#eaf0f6`), Chart Hairline (`#c9d4e0`), Cockpit Ink (`#0e1621`), Logbook Body (`#273e55`), Muted Slate (`#4a6684`)
 - **On-Hangar Text (WCAG AA verified):** `#ffffff` (`16.85:1`), `#f2c900` (`10.53:1`), Haze `#b9cde0` (`10.33:1`)
-- **Status colors:** one value per status, used as icon block, text and fill. White on it always passes AA, so no tinted backgrounds are needed.
+- **Status colors:** one value per status, used for the status mark, text and fill. White on it always passes AA. On `paper` or `strip` use it for marks only: `warn` text drops below 4.5:1 there.
   - `ready` `#1c7a50` (`5.32:1`): done, healthy, charged, verified.
   - `warn` `#c2510c` (`4.69:1`): someone has to act. Never for a state that is simply in progress. On `strip` it reaches only `4.09:1`, so set text there in navy.
   - `danger` `#b42318` (`6.57:1`): failed, retired, missed.
@@ -173,7 +173,8 @@ All working surfaces (tables, forms, registries, BlockNote document editor, and 
   | `inset-shadow-field` | Text inputs, so they read as recessed. |
 
 - **One raised surface:** use the `.panel` class for every block on the paper canvas. A box inside a panel stays flat, with a hairline or `bg-paper`. Never stack a panel in a panel.
-- **Glass Dose Cap (R-10):** blur on two surfaces only: the sticky top navbar and the backdrop of an open `<dialog>`.
+- **No glass:** nothing uses `backdrop-filter`. A translucent navbar smeared the content scrolling under it on phones, so the navbar is solid and dialog backdrops only dim.
+- **Page ground (`.chart-ground`):** a tileable contour map (`src/styles/chart-ground.svg`, navy at 12 to 18%, plus sparse survey crosses) over a `strip` to `paper` gradient. It stays still while content scrolls. Every full-screen wrapper (`AppShell`, Login, Register, the reload skeleton) carries this class and no `bg-paper`, which would hide it. Text straight on the ground uses `ink`, `hangar` or `body`; reserve `muted` for short captions.
 
 ## Signature Brand Assets & Motifs
 
@@ -190,15 +191,16 @@ All working surfaces (tables, forms, registries, BlockNote document editor, and 
 
 ## Core Components
 
-- **Top Navbar (`AppShell`):** `64px` desktop / `56px` mobile bar (`bg-white/95 backdrop-blur-md`) that stays visible on every page while scrolling. The sync `StatusStrip` lives inside the same sticky header, above the bar, so it never covers the navigation. `--strip-h` holds its height (`0rem` or `2.25rem`); any other sticky element adds it to its own `top`. Keep `overflow-x: clip` on `html` and `body`: `hidden` creates a scroll container and breaks sticky. Also: active link marked with bold navy + `<Star/>` underneath, live sync button, account popover (initials + `pensCompact`), and Light-Mode mobile drawer (native `<dialog>`). The drawer scrolls as one panel with its header pinned, so Logout stays reachable on short and landscape screens. `main` and the drawer add `env(safe-area-inset-bottom)` to their bottom padding.
+- **Top Navbar (`AppShell`):** `64px` desktop / `56px` mobile bar (solid `bg-surface` with `shadow-rest`) that stays visible on every page while scrolling. The sync `StatusStrip` lives inside the same sticky header, above the bar, so it never covers the navigation. `--strip-h` holds its height (`0rem` or `2.25rem`); any other sticky element adds it to its own `top`. Keep `overflow-x: clip` on `html` and `body`: `hidden` creates a scroll container and breaks sticky. Also: active link marked with bold navy + `<Star/>` underneath, live sync button, account popover (initials + `pensCompact`), and Light-Mode mobile drawer (native `<dialog>`). The drawer scrolls as one panel with its header pinned, so Logout stays reachable on short and landscape screens. `main` and the drawer add `env(safe-area-inset-bottom)` to their bottom padding.
 - **`PageHeader`:** no band and no module code: optional `PageBreadcrumb`, `Sora` title (`28px`, `32px` from `sm`) + `<Feathers/>`, description, actions on the right, and a hairline underneath.
 - **Dashboard scorecard:** four Hangar Deep cells with navy dividers and `shadow-raised`, sentence-case label, mono `tabular-nums` value and unit. No gauge: there is no target to measure against. Below it, a main column (attention, recent flights) and a side rail (review queue, recent notes) of Astryx `Card` + `List`.
 - **Filter bars:** Astryx `SegmentedControl` (`size="lg"`) for the main category, `Selector` for secondary filters, `TextInput` for search. Form fields stay native (`apps/web/src/components/ui/Input.tsx`), because Astryx has no number or date input.
-- **`StatusChip` / `EnumChip` (instrument tag):** a white `3px` tag with a hairline, a solid `20px` icon block on the left and ink text. Each tone has its own mark, so status never depends on color alone: check (`ready`), exclamation (`warn`), cross (`danger`), play triangle (`navy`), dash (`neutral`).
+- **`StatusChip` / `EnumChip` (strip label):** Inter `12px` `600` in Hangar on `strip`, a hairline frame, `3px` corners. Only the `11px` mark carries color, and each tone has its own silhouette, so status never depends on color alone: circle with a check (`ready`), triangle (`warn`), square with a cross (`danger`), play triangle (`navy`), open ring (`neutral`).
   - Use `EnumChip status={...}` for any status from the API. It holds the only status-to-tone map in the app.
   - A tag is for state that changes. Sub-team, category, checklist scope, role, data source and event type are plain text.
   - The normal case needs no tag: `ActiveState` prints `Active` as text and tags only `Inactive`.
-- **`Banner`:** the same construction one size up (`40px` icon block, white body, ink text) for success, warning and error messages. `err` announces as `alert`, the others as `status`. Add `shadow-rest` when it stands on the canvas, keep it flat inside a panel.
+- **`Banner`:** the same language one size up (`40px` `strip` cell with the mark, white body, ink text) for success, warning and error messages. `err` announces as `alert`, the others as `status`. Add `shadow-rest` when it stands on the canvas, keep it flat inside a panel.
+- **Skeletons (`ui/Skeletons.tsx`):** each one mirrors the layout it replaces: `SkeletonRows` (lists and `Logbook`), `CardSkeletons` (notes, crew), `DetailSkeleton` (flight, battery, pre-flight), `PageSkeleton` (route loading) and a shell-shaped one on reload. Wrap them in `Loading`, which announces the wait. On Hangar add `.skeleton-dark`. Never show a placeholder number such as `0` while loading, and never delay data to show a skeleton.
 - **`Tabs`:** wraps Astryx `TabList` with `role="tablist"` and a linked panel. One indicator slides between tabs, and the content enters from the side of travel. Use it for every tabbed page.
 - **`Button`:** renders Astryx `Button`; all sizes are `44px` high with `16px` side padding. `primary` (Signal) is the one main action of a group, `ghost` (outline) the second, `subtle` (text only, fill on hover) the rest. `secondary` (navy) and `danger` stay for their existing uses. `buttonClass()` gives the same look to a link or a file input label. A custom button takes the `.key` class for the same shadow and press.
 - **Knowledge note list:** cards grouped by division under an `h2` with a count, in 1, 2 (`md`) or 3 (`xl`) columns. A card is one link: sub-team as text and the status tag, the title as focal point, then original author with creation date and last editor with update date and version (PRD metadata). No excerpt.
@@ -210,15 +212,16 @@ All working surfaces (tables, forms, registries, BlockNote document editor, and 
   - *Review actions:* `Set Draft` and `Set In Progress` are `subtle`, `Set Needs Review` `ghost`, `Set Verified` `primary`. On phones they form a 2x2 grid; from `sm` the last two sit on the right.
   - *Panduan Menulis:* a centered `<dialog>` sized to its content (`34rem` wide at most), with a scrolling body on short screens. It closes with `Escape`, the close button or a click on the backdrop.
   - *Files:* images and attachments need a Bearer token. Load them through `resolveFileUrl` and `downloadFile` in `lib/api.ts`, never with a direct `/api` link.
-- **Dialog, Drawer, Skeleton, EmptyState:** every modal is a native `<dialog>` with `.espyro-dialog` and `showModal()`, which brings the focus trap, `Escape` and focus return. The mobile drawer adds `.espyro-drawer` and enters from the right. Loading uses `.skeleton-shimmer`; `EmptyState` says what is missing and offers one next step.
+- **Dialog, Drawer, Skeleton, EmptyState:** every modal is a native `<dialog>` with `.espyro-dialog` and `showModal()`, which brings the focus trap, `Escape` and focus return. The mobile drawer adds `.espyro-drawer` and enters from the right. Loading uses the shapes in `ui/Skeletons.tsx` (see Skeletons below); `EmptyState` says what is missing and offers one next step.
 - **Form controls:** native `input`, `select` (`.select-chevron`) and `checkbox`, styled in `index.css`. The checkbox check mark grows in; forced-colors mode gets the system control back.
 
 ## Operational Motion Standards
 
-- **Route enter (`.page-enter`):** `opacity 0 -> 1`, `translateY(6px -> 0)`, `220ms cubic-bezier(.22, 1, .36, 1)`.
+- **Route change (`AppRoutes` in `App.tsx`):** the old and new screens crossfade for `220ms` through the View Transitions API, while the new content rises `12px` over `360ms` (`.page-enter`). `.page-enter` sits inside `Suspense`, so it plays on the page and not on its skeleton. New pages open at the top; going back restores the scroll position. The other pages are fetched one second after sign-in.
+- **Data arriving (`.content-enter`):** `280ms` opacity only, when data replaces its skeleton.
 - **Tabs and navbar star (`useSlidingMark`):** the mark plays from the old item to the new one over `260ms`; tab content follows with `14px` over `220ms`.
 - **Clickable card (`.lift`):** rises `3px` to `shadow-raised` over `200ms` while the `Reticle` corners lock in. The parent link is the hover target and does not move, so the edge never flickers.
-- **Dialog and drawer:** `220ms` in and out, while the backdrop blurs to `4px`. The account menu grows from its button in `160ms`.
+- **Dialog and drawer:** `220ms` in and out, while the backdrop dims to Hangar at 50%. The account menu grows from its button in `160ms`.
 - **Press (`.key`):** down `1px` with an inset shadow, `120ms`. The checklist bar fills over `200ms`; status blocks change color over `200ms`.
 - **No permanent transform** on the page wrapper or any ancestor of a sticky element: it breaks the note toolbar.
 - **Reduced motion:** transitions, shimmer and slides stop under `prefers-reduced-motion: reduce`. State still shows through color, mark and shadow.

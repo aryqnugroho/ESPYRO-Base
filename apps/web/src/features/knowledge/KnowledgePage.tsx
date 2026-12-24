@@ -8,7 +8,8 @@ import { enumLabel, formatIndonesianDate, NOTE_STATUSES } from '@espyro/shared';
 import { Check, ExternalLink, FilePlus2, Plus } from 'lucide-react';
 import { PageHeader, Star } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
-import { Banner, EmptyState, Skeleton } from '../../components/ui/Feedback';
+import { Banner, EmptyState } from '../../components/ui/Feedback';
+import { CardSkeletons, Loading, SkeletonRows } from '../../components/ui/Skeletons';
 import { Input, Select } from '../../components/ui/Input';
 import { Reticle } from '../../components/ui/Reticle';
 import { EnumChip } from '../../components/ui/StatusChip';
@@ -252,11 +253,7 @@ export function KnowledgePage() {
           </div>
 
           {notesQ.isLoading ? (
-            <div className={NOTE_GRID}>
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <Skeleton key={i} className="h-44" />
-              ))}
-            </div>
+            <CardSkeletons count={6} className={NOTE_GRID} />
           ) : notesQ.isError && !notesQ.data ? (
             <EmptyState
               title="Catatan gagal dimuat"
@@ -273,7 +270,7 @@ export function KnowledgePage() {
               description='Klik "New Research Note" untuk membuat dokumentasi eksperimen atau tuning baru.'
             />
           ) : (
-            <div className="space-y-8">
+            <div className="content-enter space-y-8">
               {[...noteGroups].map(([division, items]) => (
                 <section key={division} className="space-y-4">
                   <div className="flex items-baseline justify-between gap-3 border-b border-chart pb-2">
@@ -343,11 +340,16 @@ export function KnowledgePage() {
             </form>
           )}
 
+          {refsQ.isLoading && (
+            <Loading className="panel p-2">
+              <SkeletonRows />
+            </Loading>
+          )}
           {categories.map((cat) => {
             const catRefs = refs.filter((r) => r.categoryId === cat.id);
             if (catRefs.length === 0) return null;
             return (
-              <section key={cat.id} className="panel overflow-hidden">
+              <section key={cat.id} className="panel content-enter overflow-hidden">
                 <div className="border-b border-chart bg-strip px-4 py-2.5">
                   <h2 className="flex items-center gap-2 font-display text-base font-semibold text-hangar">
                     <Star size={9} className="text-navy" />

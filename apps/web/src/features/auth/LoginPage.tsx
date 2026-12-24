@@ -31,7 +31,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-paper p-4 sm:p-6 lg:p-8">
+    <div className="chart-ground flex min-h-screen flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
       <div className="grid w-full max-w-[920px] grid-cols-1 overflow-hidden rounded-[3px] border border-chart bg-surface shadow-overlay lg:grid-cols-12">
         {/* Left Hangar Deep Identity Column (synced from espyro-website-main) */}
         <section className="relative isolate flex flex-col justify-between overflow-hidden bg-hangar p-8 text-white lg:col-span-5 lg:p-10">

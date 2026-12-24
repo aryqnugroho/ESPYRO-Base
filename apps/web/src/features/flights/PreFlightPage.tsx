@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
-import { Banner, EmptyState, Skeleton } from '../../components/ui/Feedback';
+import { Banner, EmptyState } from '../../components/ui/Feedback';
+import { DetailSkeleton } from '../../components/ui/Skeletons';
 import { Input, Select } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
 import { StatusChip } from '../../components/ui/StatusChip';
@@ -111,17 +112,10 @@ export function PreFlightPage() {
     submit.mutate();
   }
 
-  if (bootQ.isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
+  if (bootQ.isLoading) return <DetailSkeleton />;
 
   return (
-    <div className="space-y-6">
+    <div className="content-enter space-y-6">
       <PageHeader
         title="Pre-Flight Session"
         description="Isi misi dan komponen, lalu centang checklist sebelum terbang."

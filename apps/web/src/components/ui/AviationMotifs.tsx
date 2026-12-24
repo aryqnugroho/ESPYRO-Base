@@ -72,7 +72,7 @@ export function PageHeader({
             {title}
           </h1>
           <Feathers className="mt-2 text-navy" />
-          {description && <p className="mt-2 max-w-[64ch] text-sm leading-relaxed text-muted">{description}</p>}
+          {description && <p className="mt-2 max-w-[64ch] text-sm leading-relaxed text-body">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>

@@ -8,9 +8,10 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { Link } from '@astryxdesign/core/Link';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Selector } from '@astryxdesign/core/Selector';
-import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { PlaneTakeoff, Plus } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
+import { Skeleton } from '../../components/ui/Feedback';
+import { Loading, SkeletonRows } from '../../components/ui/Skeletons';
 import { EnumChip, StatusChip } from '../../components/ui/StatusChip';
 import { apiRequest } from '../../lib/api';
 import { useBootstrap } from '../../offline/useBootstrap';
@@ -168,8 +169,8 @@ export function DashboardPage() {
               <div key={stat.label} className="min-w-0 bg-hangar px-4 py-4 sm:px-5">
                 <div className="text-sm text-haze">{stat.label}</div>
                 <div className="mt-1 font-mono text-[28px] leading-10 font-medium text-white tabular-nums sm:text-[32px]">
-                  {dashQ.isLoading ? '-' : stat.value}
-                  {stat.unit && <span className="ml-1.5 text-xs text-haze">{stat.unit}</span>}
+                  {dashQ.isLoading ? <Skeleton className="skeleton-dark my-1.5 h-7 w-14" /> : stat.value}
+                  {stat.unit && !dashQ.isLoading && <span className="ml-1.5 text-xs text-haze">{stat.unit}</span>}
                 </div>
               </div>
             ))}
@@ -236,7 +237,7 @@ export function DashboardPage() {
             <aside aria-label="Catatan riset" className="min-w-0 space-y-4 lg:col-span-5">
               {canReview && (
                 <Panel
-                  title={`Menunggu Review (${data?.reviewQueue.length ?? 0})`}
+                  title={data ? `Menunggu Review (${data.reviewQueue.length})` : 'Menunggu Review'}
                   href="/knowledge"
                   linkLabel="Buka Knowledge"
                   loading={dashQ.isLoading}
@@ -279,11 +280,11 @@ function Panel({
         </Link>
       </div>
       {loading ? (
-        <div className="p-2">
-          <Skeleton height={64} />
-        </div>
+        <Loading>
+          <SkeletonRows />
+        </Loading>
       ) : (
-        children
+        <div className="content-enter">{children}</div>
       )}
     </Card>
   );

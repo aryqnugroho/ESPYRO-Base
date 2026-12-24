@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Contours, Feathers } from './AviationMotifs';
 import { Reticle } from './Reticle';
-import { TONE_FILL, ToneMark } from './StatusChip';
+import { ToneMark } from './StatusChip';
 
 export function Skeleton({ className = '' }: { className?: string }) {
   return <div aria-hidden="true" className={`skeleton-shimmer rounded-[3px] ${className}`} />;
@@ -46,14 +46,13 @@ export function Banner({
   className?: string;
   children: ReactNode;
 }) {
-  const chipTone = BANNER_TONE[tone];
   return (
     <div
       role={tone === 'err' ? 'alert' : 'status'}
       className={`page-enter flex min-h-11 items-stretch overflow-hidden rounded-[3px] border border-chart bg-surface text-sm leading-relaxed text-ink ${className}`}
     >
-      <span className={`grid w-10 shrink-0 place-items-center text-surface ${TONE_FILL[chipTone]}`}>
-        <ToneMark tone={chipTone} size={16} />
+      <span className="grid w-10 shrink-0 place-items-center border-r border-chart bg-strip">
+        <ToneMark tone={BANNER_TONE[tone]} size={16} />
       </span>
       <div className="min-w-0 flex-1 self-center px-3.5 py-2.5">{children}</div>
       {onClose && (

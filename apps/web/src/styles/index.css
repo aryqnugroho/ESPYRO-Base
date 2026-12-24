@@ -103,6 +103,27 @@
 }
 
 @layer components {
+  /* Page ground: a tileable contour map over a chart tint, still while content scrolls.
+     A fixed pseudo-element, because iOS ignores background-attachment: fixed. */
+  .chart-ground {
+    isolation: isolate;
+  }
+  .chart-ground::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      url("./chart-ground.svg") center top / 720px,
+      linear-gradient(180deg, var(--color-strip), var(--color-paper) 75%);
+  }
+  @media (min-width: 768px) {
+    .chart-ground::before {
+      background-size: 960px, auto;
+    }
+  }
+
   /* The one raised surface. Boxes inside a panel stay flat: a border or bg-paper, never another shadow. */
   .panel,
   .astryx-card {
@@ -187,11 +208,11 @@
   }
 }
 
-/* Operational motion synced from espyro-website-main (snappy 220ms route enter + subtle shimmer) */
+/* Route change: App.tsx crossfades the old and new screen, and the new content rises into place on top of that */
 @keyframes espyro-page-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -200,7 +221,26 @@
 }
 
 .page-enter {
-  animation: espyro-page-in 220ms var(--ease-out) backwards;
+  animation: espyro-page-in 360ms var(--ease-out) backwards;
+}
+/* Same duration and curve on both sides, so whatever does not change (navbar, ground) never dips */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+/* The screenshot layer must not swallow the next tap */
+::view-transition {
+  pointer-events: none;
+}
+
+/* Loaded data taking the place of its skeleton. Opacity only: a transform would break sticky toolbars. */
+@keyframes espyro-content-in {
+  from {
+    opacity: 0;
+  }
+}
+.content-enter {
+  animation: espyro-content-in 280ms ease-out backwards;
 }
 
 /* Account menu grows out of its button */
@@ -225,12 +265,18 @@
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, var(--color-strip) 25%, var(--color-paper) 50%, var(--color-strip) 75%);
+  --bone: color-mix(in srgb, var(--color-chart) 62%, var(--color-strip));
+  background: linear-gradient(100deg, var(--bone) 35%, var(--sheen, var(--color-paper)) 50%, var(--bone) 65%);
   background-size: 200% 100%;
-  animation: espyro-shimmer 1.6s ease-in-out infinite;
+  animation: espyro-shimmer 1.5s linear infinite;
+}
+/* On hangar blocks */
+.skeleton-shimmer.skeleton-dark {
+  --bone: color-mix(in srgb, var(--color-navy) 55%, var(--color-hangar));
+  --sheen: var(--color-navy);
 }
 
-/* Native <dialog>: eases out on open and close over a blurred backdrop.
+/* Native <dialog>: eases out on open and close over a dimmed page.
    display and overlay transition discretely so the closing frames stay on screen. */
 .espyro-dialog {
   opacity: 0;
@@ -247,16 +293,13 @@
 }
 .espyro-dialog::backdrop {
   background-color: rgba(10, 30, 51, 0);
-  backdrop-filter: blur(0);
   transition:
     background-color 180ms ease-out,
-    backdrop-filter 180ms ease-out,
     overlay 220ms ease-out allow-discrete,
     display 220ms ease-out allow-discrete;
 }
 .espyro-dialog[open]::backdrop {
-  background-color: rgba(10, 30, 51, 0.35);
-  backdrop-filter: blur(4px);
+  background-color: rgba(10, 30, 51, 0.5);
 }
 /* Side sheet: same dialog, enters from the right edge */
 .espyro-drawer {
@@ -269,7 +312,6 @@
   }
   .espyro-dialog[open]::backdrop {
     background-color: rgba(10, 30, 51, 0);
-    backdrop-filter: blur(0);
   }
 }
 
@@ -283,7 +325,8 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .page-enter {
+  .page-enter,
+  .content-enter {
     animation: none;
   }
   .espyro-dialog,
@@ -294,7 +337,7 @@
   }
   .skeleton-shimmer {
     animation: none;
-    background: var(--color-strip);
+    background: var(--bone);
   }
 }
 
