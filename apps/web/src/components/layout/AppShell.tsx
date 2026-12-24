@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { enumLabel } from '@espyro/shared';
 import {
@@ -19,6 +19,7 @@ import { BRAND_ASSETS } from '../../config/brandAssets';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useSyncStatus } from '../../offline/useSyncStatus';
 import { Feathers, Star } from '../ui/AviationMotifs';
+import { GROUND_STOPS, GroundShiftContext, groundStopForPath, groundStyle } from '../ui/chartGround';
 import { StatusStrip } from '../ui/StatusStrip';
 import { useSlidingMark } from '../ui/useSlidingMark';
 
@@ -58,10 +59,23 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [tabState, setTabState] = useState({ pathname: location.pathname, index: 0 });
   const menuRef = useRef<HTMLDivElement | null>(null);
   const drawerRef = useRef<HTMLDialogElement>(null);
   const navRef = useSlidingMark<HTMLElement>(location.pathname, 'a', 'svg');
   const { state: syncState, pendingCount, syncNow } = useSyncStatus();
+
+  const tabShift = tabState.pathname === location.pathname ? tabState.index : 0;
+  const setTabIndex = useCallback(
+    (index: number) =>
+      setTabState((prev) =>
+        prev.pathname === location.pathname && prev.index === index
+          ? prev
+          : { pathname: location.pathname, index },
+      ),
+    [location.pathname],
+  );
+  const stopIndex = (groundStopForPath(location.pathname) + tabShift) % GROUND_STOPS.length;
 
   const visibleItems = NAV_ITEMS.filter((item) => !item.leaderOnly || user?.role === 'LEADER');
   const mobileQuickItems = visibleItems.filter((item) => item.mobileQuick);
@@ -110,7 +124,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div
       className="chart-ground flex min-h-screen flex-col text-ink"
       // Height of the visible StatusStrip (min-h-9), read by page toolbars that stick below the navbar.
-      style={{ '--strip-h': syncState === 'online' && pendingCount === 0 ? '0rem' : '2.25rem' } as CSSProperties}
+      style={{
+        '--strip-h': syncState === 'online' && pendingCount === 0 ? '0rem' : '2.25rem',
+        ...groundStyle(stopIndex),
+      } as CSSProperties}
     >
       {/* Solid on purpose: a translucent, blurred bar smears whatever scrolls under it. One sticky block, so the offline strip pushes the navbar down instead of covering it */}
       <header className="sticky top-0 z-30 border-b border-chart bg-surface shadow-rest">
@@ -297,7 +314,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-12 lg:px-8">
-        {children}
+        <GroundShiftContext.Provider value={setTabIndex}>{children}</GroundShiftContext.Provider>
       </main>
 
       {/* Mobile Bottom Quick Nav */}

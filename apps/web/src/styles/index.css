@@ -104,7 +104,8 @@
 
 @layer components {
   /* Page ground: a tileable contour map that drifts up slower than the page scrolls. The stars have their own
-     3 by 2 tile area, so no star repeats side by side, and they still sit on the contour lines. */
+     3 by 2 tile area, so no star repeats side by side, and they still sit on the contour lines. Route and tab
+     changes shift --ground-x / --ground-y (within half a tile) via translate, composing with chart-drift. */
   .chart-ground {
     --tile: 720px;
     isolation: isolate;
@@ -113,12 +114,14 @@
   .chart-ground::before {
     content: "";
     position: fixed;
-    inset: 0 0 calc(-2 * var(--tile));
+    inset: calc(-0.5 * var(--tile)) calc(-0.5 * var(--tile)) calc(-2.5 * var(--tile));
     z-index: -1;
     pointer-events: none;
     background:
-      url("./chart-stars.svg") center top / calc(3 * var(--tile)),
-      url("./chart-ground.svg") center top / var(--tile);
+      url("./chart-stars.svg") center calc(0.5 * var(--tile)) / calc(3 * var(--tile)),
+      url("./chart-ground.svg") center calc(0.5 * var(--tile)) / var(--tile);
+    translate: calc(var(--ground-x, 0) * var(--tile)) calc(var(--ground-y, 0) * var(--tile));
+    transition: translate 520ms var(--ease-out);
   }
   @media (min-width: 768px) {
     .chart-ground {
@@ -353,6 +356,9 @@
   .astryx-button,
   .lift {
     transform: none !important;
+  }
+  .chart-ground::before {
+    translate: none;
   }
   .skeleton-shimmer {
     animation: none;

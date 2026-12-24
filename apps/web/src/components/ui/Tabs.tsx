@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
+import { useGroundTabShift } from './chartGround';
 import { useSlidingMark } from './useSlidingMark';
 
 export function Tabs<T extends string>({
@@ -17,6 +18,8 @@ export function Tabs<T extends string>({
 }) {
   const panelId = useId();
   const root = useSlidingMark<HTMLDivElement>(value, '[data-tab-value]', '.astryx-tab-indicator', `[id="${panelId}"]`);
+  const activeIndex = items.findIndex((t) => t.id === value);
+  useGroundTabShift(activeIndex);
 
   return (
     <div ref={root} className="space-y-6">

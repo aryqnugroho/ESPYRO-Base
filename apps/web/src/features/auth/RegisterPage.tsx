@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { BRAND_ASSETS } from '../../config/brandAssets';
 import { Contours, Feathers, Star } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
+import { groundStopForPath, groundStyle } from '../../components/ui/chartGround';
 import { Banner, Skeleton } from '../../components/ui/Feedback';
 import { Input } from '../../components/ui/Input';
 import { StudyProgramSelect } from '../../components/ui/StudyProgramSelect';
@@ -71,7 +72,10 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="chart-ground flex min-h-screen flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
+    <div
+      className="chart-ground flex min-h-screen flex-col items-center justify-center p-4 sm:p-6 lg:p-8"
+      style={groundStyle(groundStopForPath('/register'))}
+    >
       <div className="grid w-full max-w-[940px] grid-cols-1 overflow-hidden rounded-[3px] border border-chart bg-surface shadow-overlay lg:grid-cols-12">
         <section className="relative isolate flex flex-col justify-between overflow-hidden bg-hangar p-8 text-white lg:col-span-5 lg:p-10">
           <Contours className="-z-10 text-haze opacity-[0.14]" />
