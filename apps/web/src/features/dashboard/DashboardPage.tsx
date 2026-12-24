@@ -316,6 +316,9 @@ export function DashboardPage() {
                   <Star size={10} />
                   <span>Review Queue ({data?.reviewQueue.length ?? 0})</span>
                 </h2>
+                <Link to="/knowledge" className="font-sans text-xs font-semibold whitespace-nowrap text-navy hover:underline">
+                  Lihat Semua
+                </Link>
               </div>
               {(data?.reviewQueue ?? []).length === 0 ? (
                 <div className="px-4 py-4 text-sm text-muted">
@@ -323,7 +326,7 @@ export function DashboardPage() {
                 </div>
               ) : (
                 <div className="divide-y divide-chart">
-                  {data!.reviewQueue.map((n) => (
+                  {data!.reviewQueue.slice(0, 5).map((n) => (
                     <Link
                       key={n.id}
                       to={`/knowledge/notes/${n.id}`}
