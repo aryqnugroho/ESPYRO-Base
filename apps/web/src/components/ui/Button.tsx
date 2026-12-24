@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Button as AstryxButton } from '@astryxdesign/core/Button';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'subtle' | 'danger';
 
@@ -24,10 +24,24 @@ export function buttonClass(variant: ButtonVariant) {
   return `${BASE_CLASSES} ${VARIANT_CLASSES[variant]}`;
 }
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'name'> {
   variant?: ButtonVariant;
   loading?: boolean;
   icon?: ReactNode;
+}
+
+// Astryx variant plus the utilities that keep our navy and danger fills
+const ASTRYX_VARIANT: Record<ButtonVariant, { variant: 'primary' | 'secondary' | 'ghost' | 'destructive'; className?: string }> = {
+  primary: { variant: 'primary' },
+  secondary: { variant: 'primary', className: 'bg-navy text-surface border-navy' },
+  ghost: { variant: 'secondary' },
+  subtle: { variant: 'ghost' },
+  danger: { variant: 'destructive', className: 'bg-danger text-surface border-danger' },
+};
+
+function textOf(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  return Array.isArray(node) ? node.map(textOf).join('') : '';
 }
 
 export function Button({
@@ -40,15 +54,19 @@ export function Button({
   type = 'button',
   ...rest
 }: ButtonProps) {
+  const mapped = ASTRYX_VARIANT[variant];
   return (
-    <button
-      type={type}
-      disabled={disabled || loading}
-      className={`${buttonClass(variant)} disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+    <AstryxButton
       {...rest}
+      type={type}
+      label={rest['aria-label'] ?? textOf(children)}
+      variant={mapped.variant}
+      isDisabled={disabled}
+      isLoading={loading}
+      icon={icon}
+      className={`${mapped.className ?? ''} ${className}`}
     >
-      {loading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={1.5} aria-hidden="true" /> : icon}
-      <span>{children}</span>
-    </button>
+      {children}
+    </AstryxButton>
   );
 }

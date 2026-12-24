@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './components/layout/AppShell';
+import { AstryxProvider } from './components/layout/AstryxProvider';
 import { Skeleton } from './components/ui/Feedback';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
 import { LoginPage } from './features/auth/LoginPage';
@@ -60,6 +61,7 @@ export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <AstryxProvider>
         <Routes>
           <Route
             path="/login"
@@ -86,7 +88,8 @@ export function App() {
           <Route path="/settings" element={<ProtectedRoute leaderOnly><SettingsPage /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </BrowserRouter>
+        </AstryxProvider>
+    </BrowserRouter>
     </AuthProvider>
   );
 }
