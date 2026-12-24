@@ -24,7 +24,8 @@ export function PreFlightPage() {
   const [motorId, setMotorId] = useState('');
   const [propellerId, setPropellerId] = useState('');
   const [missionTitle, setMissionTitle] = useState('');
-  const [flightDate, setFlightDate] = useState(() => new Date().toISOString().slice(0, 10));
+  // Local date as YYYY-MM-DD; toISOString() gives yesterday before 07:00 WIB
+  const [flightDate, setFlightDate] = useState(() => new Date().toLocaleDateString('sv-SE'));
   const [voltagePre, setVoltagePre] = useState('');
   const [flightNotes, setFlightNotes] = useState('');
   const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>({});
