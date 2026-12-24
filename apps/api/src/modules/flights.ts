@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { Hono, type MiddlewareHandler } from 'hono';
-import { completeFlightSchema, preflightSchema, updateFlightSchema } from '@espyro/shared';
+import { canManageDivision, completeFlightSchema, preflightSchema, updateFlightSchema } from '@espyro/shared';
 import type { AppDatabase } from '../db/client.js';
 import {
   airframes,
@@ -13,7 +13,7 @@ import {
   users,
 } from '../db/schema.js';
 import { jsonError } from '../lib/errors.js';
-import { requireLeader, type AppVariables } from '../middleware/auth.js';
+import type { AppVariables } from '../middleware/auth.js';
 import type { ObjectStorage } from '../services/storage.js';
 
 function numOrNull(v: string | null): number | null {
@@ -112,8 +112,11 @@ export function createFlightRoutes(
       const [motor] = motorId ? await tx.select().from(motors).where(eq(motors.id, motorId)).limit(1) : [];
       const [prop] = propId ? await tx.select().from(propellers).where(eq(propellers.id, propId)).limit(1) : [];
 
-      const countRes = await tx.select({ count: sql<number>`count(*)::int` }).from(flightLogs);
-      const seq = (countRes[0]?.count ?? 0) + 1;
+      // Highest number, not the row count: deleted flights would make the count reuse a code.
+      const [last] = await tx
+        .select({ seq: sql<number>`coalesce(max(split_part(${flightLogs.flightCode}, '-', 3)::int), 0)` })
+        .from(flightLogs);
+      const seq = last!.seq + 1;
       const year = input.flightDate.slice(0, 4) || String(new Date().getFullYear());
       const flightCode = `FL-${year}-${String(seq).padStart(3, '0')}`;
 
@@ -312,7 +315,16 @@ export function createFlightRoutes(
     return c.json({ ok: true, flight: serializeFlight(updated) });
   });
 
-  router.delete('/:id', requireLeader, async (c) => {
+  router.delete('/:id', async (c) => {
+    const [flight] = await db
+      .select({ divisionId: flightLogs.divisionId })
+      .from(flightLogs)
+      .where(and(eq(flightLogs.id, c.req.param('id')), isNull(flightLogs.archivedAt)))
+      .limit(1);
+    if (!flight) return jsonError(c, 404, 'Flight log tidak ditemukan.');
+    if (!canManageDivision(c.get('authUser'), flight.divisionId)) {
+      return jsonError(c, 403, 'Hanya Leader atau ketua divisi penerbangan ini yang dapat mengarsipkannya.');
+    }
     const [archived] = await db
       .update(flightLogs)
       .set({ archivedAt: new Date(), updatedAt: new Date() })

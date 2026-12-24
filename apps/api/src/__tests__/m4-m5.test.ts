@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { createApp } from '../app.js';
-import { createTestApp, loginAsLeader, registerMember } from './testHelper.js';
+import { addFleet, createTestApp, loginAsLeader, registerMember } from './testHelper.js';
 
 describe('M4 Flights/Uploads & M5 Knowledge Base', () => {
   let app: ReturnType<typeof createApp>;
@@ -13,7 +13,9 @@ describe('M4 Flights/Uploads & M5 Knowledge Base', () => {
   let refCategoryId: string;
 
   beforeEach(async () => {
-    ({ app } = await createTestApp());
+    const test = await createTestApp();
+    app = test.app;
+    ({ divisionId, airframeId, batteryId } = await addFleet(test.db));
     leaderToken = await loginAsLeader(app);
     const member = await registerMember(app, leaderToken);
     memberToken = member.accessToken;
@@ -22,14 +24,8 @@ describe('M4 Flights/Uploads & M5 Knowledge Base', () => {
       headers: { Authorization: `Bearer ${leaderToken}` },
     });
     const boot = (await bootRes.json()) as {
-      divisions: { id: string }[];
-      airframes: { id: string }[];
-      batteries: { id: string; totalCycles: number }[];
       referenceCategories: { id: string }[];
     };
-    divisionId = boot.divisions[0]!.id;
-    airframeId = boot.airframes[0]!.id;
-    batteryId = boot.batteries[0]!.id;
     refCategoryId = boot.referenceCategories[0]!.id;
   });
 

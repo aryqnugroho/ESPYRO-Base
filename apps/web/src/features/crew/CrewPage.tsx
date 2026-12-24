@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatIndonesianDate, type AuthUserDTO } from '@espyro/shared';
-import { Copy, Link2, ShieldAlert, Trash2 } from 'lucide-react';
+import { enumLabel, formatIndonesianDate, type AuthUserDTO, type UpdateUserRoleInput } from '@espyro/shared';
+import { Copy, Link2, Trash2, UserPlus } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
 import { CrewCard } from '../../components/ui/CrewCard';
@@ -9,7 +9,9 @@ import { Skeleton } from '../../components/ui/Feedback';
 import { Input, Select } from '../../components/ui/Input';
 import { Logbook } from '../../components/ui/Logbook';
 import { StatusChip } from '../../components/ui/StatusChip';
+import { StudyProgramSelect } from '../../components/ui/StudyProgramSelect';
 import { ApiError, apiRequest } from '../../lib/api';
+import { useBootstrap } from '../../offline/useBootstrap';
 import { useAuth } from '../auth/AuthContext';
 
 interface InviteItem {
@@ -23,6 +25,16 @@ interface InviteItem {
   createdByName: string;
 }
 
+const EMPTY_LEADER = {
+  fullName: '',
+  username: '',
+  nrp: '',
+  studyProgram: '',
+  batchYear: String(new Date().getFullYear()),
+  divisionId: '',
+  password: '',
+};
+
 export function CrewPage() {
   const { user, refreshMe } = useAuth();
   const qc = useQueryClient();
@@ -31,7 +43,15 @@ export function CrewPage() {
   const [expiresInHours, setExpiresInHours] = useState('168');
   const [maxUses, setMaxUses] = useState('1');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [showLeaderForm, setShowLeaderForm] = useState(false);
+  const [leaderForm, setLeaderForm] = useState(EMPTY_LEADER);
+  const setField = (key: keyof typeof EMPTY_LEADER, value: string) => setLeaderForm((prev) => ({ ...prev, [key]: value }));
+
+  const bootQ = useBootstrap();
+  const divisions = (bootQ.data?.divisions ?? []).filter((d) => d.isActive);
+  const fail = (fallback: string) => (err: unknown) =>
+    setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : fallback });
 
   const usersQuery = useQuery({
     queryKey: ['users'],
@@ -49,31 +69,51 @@ export function CrewPage() {
       apiRequest<{ invite: InviteItem }>('/invites', { method: 'POST', body: JSON.stringify(payload) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['invites'] });
-      setFeedback('Link undangan baru berhasil dibuat.');
+      setFeedback({ tone: 'ok', text: 'Link undangan baru berhasil dibuat.' });
     },
-    onError: (err) => setFeedback(err instanceof ApiError ? err.message : 'Gagal membuat undangan.'),
+    onError: fail('Gagal membuat undangan.'),
   });
 
   const revokeInvite = useMutation({
     mutationFn: (id: string) => apiRequest(`/invites/${id}`, { method: 'DELETE' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['invites'] }),
+    onError: fail('Gagal mencabut undangan.'),
   });
 
-  const handoverRole = useMutation({
-    mutationFn: (id: string) =>
-      apiRequest(`/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role: 'LEADER' }) }),
-    onSuccess: async () => {
-      await refreshMe();
+  const createLeader = useMutation({
+    mutationFn: () =>
+      apiRequest<{ user: AuthUserDTO }>('/users', {
+        method: 'POST',
+        body: JSON.stringify({ ...leaderForm, batchYear: Number(leaderForm.batchYear) }),
+      }),
+    onSuccess: ({ user: created }) => {
       qc.invalidateQueries({ queryKey: ['users'] });
-      qc.invalidateQueries({ queryKey: ['invites'] });
-      setFeedback('Handover role Leader berhasil.');
+      setLeaderForm(EMPTY_LEADER);
+      setShowLeaderForm(false);
+      setFeedback({ tone: 'ok', text: `Akun ${created.fullName} dibuat sebagai Division Leader ${created.divisionName}.` });
     },
+    onError: fail('Gagal membuat akun Division Leader.'),
+  });
+
+  const changeRole = useMutation({
+    mutationFn: ({ id, next }: { id: string; next: UpdateUserRoleInput }) =>
+      apiRequest<{ user: AuthUserDTO }>(`/users/${id}/role`, { method: 'PATCH', body: JSON.stringify(next) }),
+    onSuccess: async ({ user: updated }) => {
+      if (updated.role === 'LEADER') await refreshMe();
+      qc.invalidateQueries({ queryKey: ['users'] });
+      setFeedback({
+        tone: 'ok',
+        text: `${updated.fullName} sekarang ${enumLabel(updated.role)}${updated.divisionName ? ` ${updated.divisionName}` : ''}.`,
+      });
+    },
+    onError: fail('Gagal mengubah jabatan.'),
   });
 
   const toggleActive = useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
       apiRequest(`/users/${id}/active`, { method: 'PATCH', body: JSON.stringify({ isActive }) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['users'] }),
+    onError: fail('Gagal mengubah status akun.'),
   });
 
   function handleCreateInvite(e: FormEvent) {
@@ -93,16 +133,55 @@ export function CrewPage() {
   }
 
   const members = usersQuery.data?.items ?? [];
+  const leaderOf = (divisionId: string) => members.find((m) => m.role === 'DIVISION_LEADER' && m.divisionId === divisionId);
+
+  function handleCreateLeader(e: FormEvent) {
+    e.preventDefault();
+    setFeedback(null);
+    const former = leaderOf(leaderForm.divisionId);
+    if (former && !window.confirm(`${former.fullName} masih memimpin divisi ini dan akan turun menjadi Member. Lanjutkan?`)) return;
+    createLeader.mutate();
+  }
+
+  /** `choice` is MEMBER, LEADER, or the id of the division to lead. */
+  function handleRoleChange(member: AuthUserDTO, choice: string) {
+    setFeedback(null);
+    if (choice === 'LEADER') {
+      if (window.confirm(`Serahkan jabatan Leader ke ${member.fullName}? Akun Anda akan turun menjadi Member.`)) {
+        changeRole.mutate({ id: member.id, next: { role: 'LEADER' } });
+      }
+      return;
+    }
+    if (choice === 'MEMBER') {
+      if (window.confirm(`Turunkan ${member.fullName} menjadi Member? Divisi ${member.divisionName} tidak punya ketua sampai Anda menunjuk yang baru.`)) {
+        changeRole.mutate({ id: member.id, next: { role: 'MEMBER' } });
+      }
+      return;
+    }
+    const former = leaderOf(choice);
+    const name = divisions.find((d) => d.id === choice)?.name;
+    const note = former ? ` ${former.fullName} akan turun menjadi Member.` : '';
+    if (window.confirm(`Tunjuk ${member.fullName} sebagai Division Leader ${name}?${note}`)) {
+      changeRole.mutate({ id: member.id, next: { role: 'DIVISION_LEADER', divisionId: choice } });
+    }
+  }
 
   return (
     <div className="space-y-8">
       <PageHeader
         title="Crew & Invites"
-        description="Direktori anggota aktif ESPYRO, manajemen link undangan, dan handover kepemimpinan tahunan."
+        description="Direktori anggota ESPYRO, ketua divisi, dan link undangan."
       />
 
       {feedback && (
-        <div className="rounded-[2px] border border-[#b8cce0] bg-[#e8f0f8] px-4 py-3 text-sm text-hangar">{feedback}</div>
+        <div
+          role={feedback.tone === 'err' ? 'alert' : 'status'}
+          className={`rounded-[2px] border px-4 py-3 text-sm ${
+            feedback.tone === 'err' ? 'border-[#f5c2c2] bg-[#fdecec] text-[#9b1c1c]' : 'border-[#9ad8b8] bg-[#e6f6ee] text-[#13653f]'
+          }`}
+        >
+          {feedback.text}
+        </div>
       )}
 
       <section className="space-y-4">
@@ -125,18 +204,24 @@ export function CrewPage() {
                 actions={
                   isLeader && m.id !== user?.id ? (
                     <>
-                      {m.isActive && m.role !== 'LEADER' && (
-                        <Button
-                          variant="ghost"
-                          onClick={() => {
-                            if (window.confirm(`Serahkan jabatan LEADER ke ${m.fullName}? Akun Anda akan turun menjadi MEMBER.`)) {
-                              handoverRole.mutate(m.id);
-                            }
-                          }}
-                          icon={<ShieldAlert className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />}
-                        >
-                          Handover
-                        </Button>
+                      {m.isActive && (
+                        <div className="min-w-0 flex-1">
+                          <Select
+                            label="Jabatan"
+                            aria-label={`Jabatan ${m.fullName}`}
+                            value={m.divisionId ?? m.role}
+                            disabled={changeRole.isPending}
+                            onChange={(e) => handleRoleChange(m, e.target.value)}
+                          >
+                            <option value="MEMBER">Member</option>
+                            {divisions.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                Division Leader {d.name}
+                              </option>
+                            ))}
+                            <option value="LEADER">Leader (handover)</option>
+                          </Select>
+                        </div>
                       )}
                       <Button
                         variant={m.isActive ? 'ghost' : 'secondary'}
@@ -152,6 +237,60 @@ export function CrewPage() {
           </div>
         )}
       </section>
+
+      {isLeader && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-ink">Akun Division Leader</h2>
+              <p className="text-sm text-muted">Link undangan hanya membuat akun Member. Akun ketua divisi dibuat di sini.</p>
+            </div>
+            <Button
+              variant="ghost"
+              aria-expanded={showLeaderForm}
+              onClick={() => setShowLeaderForm((v) => !v)}
+              icon={<UserPlus className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
+            >
+              {showLeaderForm ? 'Tutup Form' : 'Buat Akun Division Leader'}
+            </Button>
+          </div>
+          {showLeaderForm && (
+            <form onSubmit={handleCreateLeader} className="space-y-4 border border-chart bg-surface p-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Input id="dl-name" label="Nama Lengkap" required minLength={2} value={leaderForm.fullName} onChange={(e) => setField('fullName', e.target.value)} />
+                <Input id="dl-username" label="Username (untuk login)" required minLength={3} autoComplete="off" autoCapitalize="none" value={leaderForm.username} onChange={(e) => setField('username', e.target.value)} className="font-mono" />
+                <Input id="dl-nrp" label="NRP" required minLength={3} value={leaderForm.nrp} onChange={(e) => setField('nrp', e.target.value)} className="font-mono" />
+                <StudyProgramSelect id="dl-program" value={leaderForm.studyProgram} onChange={(v) => setField('studyProgram', v)} />
+                <Input id="dl-batch" label="Angkatan" type="number" min={2015} max={2099} required value={leaderForm.batchYear} onChange={(e) => setField('batchYear', e.target.value)} className="font-mono" />
+                <Select id="dl-division" label="Memimpin Divisi" required value={leaderForm.divisionId} onChange={(e) => setField('divisionId', e.target.value)}>
+                  <option value="" disabled>
+                    Pilih divisi
+                  </option>
+                  {divisions.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </Select>
+                <Input
+                  id="dl-password"
+                  label="Password Awal"
+                  required
+                  minLength={8}
+                  autoComplete="off"
+                  hint="Minimal 8 karakter. Berikan ke ketua divisi, lalu minta diganti di Profile."
+                  value={leaderForm.password}
+                  onChange={(e) => setField('password', e.target.value)}
+                  className="font-mono"
+                />
+              </div>
+              <Button type="submit" variant="primary" loading={createLeader.isPending} className="w-full sm:w-auto">
+                Buat Akun
+              </Button>
+            </form>
+          )}
+        </section>
+      )}
 
       {isLeader && (
         <section className="space-y-4">

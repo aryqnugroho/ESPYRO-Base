@@ -1,17 +1,15 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray, or } from 'drizzle-orm';
+import type { StudyProgram } from '@espyro/shared';
 import { hashPassword } from '../lib/crypto.js';
 import { createStorageFromEnv, type ObjectStorage } from '../services/storage.js';
 import { createDb, type AppDatabase } from './client.js';
 import {
-  airframes,
-  batteries,
   divisions,
-  motors,
   noteTemplates,
   preflightChecklistTemplates,
-  propellers,
   referenceCategories,
   references,
+  refreshTokens,
   subteams,
   tags,
   users,
@@ -24,10 +22,19 @@ export interface SeedOptions {
   leaderPassword?: string;
 }
 
+const LEADER_PROFILE = {
+  fullName: 'Arya Pradhana Nugroho',
+  nrp: '2223600011',
+  studyProgram: 'STr Teknik Telekomunikasi' satisfies StudyProgram,
+  batchYear: 2023,
+};
+// The account older seeds created before the real leader was known.
+const PLACEHOLDER_NRP = '0000000001';
+
 export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts: SeedOptions = {}) {
-  const leaderUsername = (opts.leaderUsername ?? process.env.SEED_LEADER_USERNAME ?? 'leader').toLowerCase();
+  const leaderUsername = (opts.leaderUsername ?? process.env.SEED_LEADER_USERNAME ?? 'aryanugroho').toLowerCase();
   const leaderEmail = opts.leaderEmail ?? process.env.SEED_LEADER_EMAIL ?? null;
-  const leaderPassword = opts.leaderPassword ?? process.env.SEED_LEADER_PASSWORD ?? 'EspyroLeader2026!';
+  const leaderPassword = opts.leaderPassword ?? process.env.SEED_LEADER_PASSWORD ?? '12345678';
 
   // Divisions
   const divRows = [
@@ -58,99 +65,38 @@ export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts
     await db.insert(tags).values(row).onConflictDoNothing({ target: tags.name });
   }
 
-  // Default Leader account (synthetic seed — change password after first login)
-  const existingLeader = await db.select().from(users).where(eq(users.username, leaderUsername)).limit(1);
-  let leader = existingLeader[0];
-  if (!leader) {
-    const [inserted] = await db
-      .insert(users)
-      .values({
-        username: leaderUsername,
-        email: leaderEmail ? leaderEmail.toLowerCase() : null,
-        passwordHash: hashPassword(leaderPassword),
-        fullName: 'ESPYRO Leader (Seed)',
-        nrp: '0000000001',
-        className: '4 D4 TE A',
-        batchYear: 2023,
-        divisionId: lela.id,
-        role: 'LEADER',
-      })
-      .returning();
-    leader = inserted!;
+  // Leader account. An existing account is never overwritten, so a changed password survives a re-seed.
+  const candidates = await db
+    .select()
+    .from(users)
+    .where(
+      or(
+        eq(users.username, leaderUsername),
+        inArray(users.nrp, [LEADER_PROFILE.nrp, PLACEHOLDER_NRP]),
+        eq(users.role, 'LEADER'),
+      ),
+    );
+  let leader =
+    candidates.find((u) => u.username === leaderUsername || u.nrp === LEADER_PROFILE.nrp) ??
+    candidates.find((u) => u.nrp === PLACEHOLDER_NRP) ??
+    candidates[0];
+  if (!leader || leader.nrp === PLACEHOLDER_NRP) {
+    const account = {
+      ...LEADER_PROFILE,
+      username: leaderUsername,
+      email: leaderEmail ? leaderEmail.toLowerCase() : null,
+      passwordHash: hashPassword(leaderPassword),
+    };
+    if (leader) {
+      // Same row and id: every note, flight and review of the old placeholder becomes the real leader's.
+      const { id } = leader;
+      [leader] = await db.update(users).set({ ...account, updatedAt: new Date() }).where(eq(users.id, id)).returning();
+      await db.update(refreshTokens).set({ revokedAt: new Date() }).where(eq(refreshTokens.userId, id));
+    } else {
+      [leader] = await db.insert(users).values({ ...account, role: 'LEADER' }).returning();
+    }
   }
-
-  // Motors & Propellers (synthetic demo catalog)
-  await db
-    .insert(motors)
-    .values([
-      { name: 'SunnySky X2820 800KV', specsJson: { kv: 800, maxPowerW: 900, weightG: 140 } },
-      { name: 'T-Motor AT3520 550KV', specsJson: { kv: 550, maxPowerW: 1100, weightG: 218 } },
-    ])
-    .onConflictDoNothing({ target: motors.name });
-  await db
-    .insert(propellers)
-    .values([
-      { name: 'APC 13x6.5E', specsJson: { diameterIn: 13, pitchIn: 6.5, blades: 2 } },
-      { name: 'APC 15x8E', specsJson: { diameterIn: 15, pitchIn: 8, blades: 2 } },
-    ])
-    .onConflictDoNothing({ target: propellers.name });
-
-  const allMotors = await db.select().from(motors);
-  const allProps = await db.select().from(propellers);
-  const motorByName = new Map(allMotors.map((m) => [m.name, m]));
-  const propByName = new Map(allProps.map((p) => [p.name, p]));
-
-  // Airframes (synthetic demo catalog)
-  await db
-    .insert(airframes)
-    .values([
-      {
-        regCode: 'ESP-LL-26',
-        name: 'ESPYRO LELA Trainer (Demo)',
-        divisionId: lela.id,
-        defaultMotorId: motorByName.get('T-Motor AT3520 550KV')?.id ?? null,
-        defaultPropellerId: propByName.get('APC 15x8E')?.id ?? null,
-        status: 'OPERATIONAL',
-        specsJson: { wingspanM: 2.4, targetEnduranceMin: 60 },
-      },
-      {
-        regCode: 'ESP-FW-26',
-        name: 'ESPYRO Fixed Wing (Demo)',
-        divisionId: fw.id,
-        defaultMotorId: motorByName.get('SunnySky X2820 800KV')?.id ?? null,
-        defaultPropellerId: propByName.get('APC 13x6.5E')?.id ?? null,
-        status: 'OPERATIONAL',
-        specsJson: { wingspanM: 1.8, payloadBay: true },
-      },
-    ])
-    .onConflictDoNothing({ target: airframes.regCode });
-
-  // Batteries (synthetic demo packs)
-  await db
-    .insert(batteries)
-    .values([
-      {
-        packCode: 'LIION-LELA-01',
-        chemistry: 'LI_ION',
-        cellConfig: '6S4P',
-        ratedCapacityMah: 16000,
-        purchaseDate: '2026-09-01',
-        chargeState: 'STORAGE',
-        healthStatus: 'HEALTHY',
-        notes: 'Demo pack — ganti atau arsipkan saat data baterai asli diinput.',
-      },
-      {
-        packCode: 'LIPO-FW-01',
-        chemistry: 'LI_PO',
-        cellConfig: '4S1P',
-        ratedCapacityMah: 5200,
-        purchaseDate: '2026-10-01',
-        chargeState: 'NEEDS_CHARGE',
-        healthStatus: 'HEALTHY',
-        notes: 'Demo pack — ganti atau arsipkan saat data baterai asli diinput.',
-      },
-    ])
-    .onConflictDoNothing({ target: batteries.packCode });
+  const leaderId = leader!.id;
 
   // Pre-flight checklists (only seed when table is empty so Leader edits survive re-seed)
   const existingChecks = await db.select().from(preflightChecklistTemplates).limit(1);
@@ -181,7 +127,7 @@ export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts
           { type: 'heading', content: 'Kesimpulan & Tindak Lanjut' },
           { type: 'paragraph', content: 'Rekomendasi langkah berikutnya.' },
         ],
-        createdBy: leader.id,
+        createdBy: leaderId,
       },
       {
         name: 'Hardware Wiring & Spec',
@@ -192,7 +138,7 @@ export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts
           { type: 'heading', content: 'Pinout & Skema Kabel' },
           { type: 'paragraph', content: 'Tempel diagram wiring dengan Ctrl+V.' },
         ],
-        createdBy: leader.id,
+        createdBy: leaderId,
       },
       {
         name: 'ArduPilot Tuning Note',
@@ -203,7 +149,7 @@ export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts
           { type: 'heading', content: 'Evaluasi Respons Terbang' },
           { type: 'paragraph', content: 'Ringkas pitch/roll oscillation, airspeed tracking, dan konsumsi mAh.' },
         ],
-        createdBy: leader.id,
+        createdBy: leaderId,
       },
     ])
     .onConflictDoNothing({ target: noteTemplates.name });
@@ -231,7 +177,7 @@ export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts
         sourceName: 'ArduPilot Docs',
         internalNotes: 'Pastikan kalibrasi akselerometer dan airspeed dilakukan ulang setelah perubahan posisi mounting flight controller.',
         sortOrder: 1,
-        createdBy: leader.id,
+        createdBy: leaderId,
       });
     }
     if (rfCat) {
@@ -243,14 +189,14 @@ export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts
         sourceName: 'ExpressLRS Docs',
         internalNotes: 'Catat versi firmware TX/RX dan binding phrase di Hardware Wiring note sebelum uji jarak.',
         sortOrder: 1,
-        createdBy: leader.id,
+        createdBy: leaderId,
       });
     }
   }
 
-  await seedKnowledgeNotes(db, storage, leader.id);
+  await seedKnowledgeNotes(db, storage, leaderId);
 
-  return { leaderUsername, leaderEmail, leaderId: leader.id };
+  return { leaderUsername: leader!.username, leaderId };
 }
 
 // Run as CLI script via `tsx src/db/seed.ts`

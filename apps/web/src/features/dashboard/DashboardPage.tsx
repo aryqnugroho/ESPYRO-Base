@@ -70,9 +70,10 @@ interface DashboardResponse {
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const isLeader = user?.role === 'LEADER';
-  const [divisionId, setDivisionId] = useState('');
   const bootQ = useBootstrap();
+  const canReview = user?.role !== 'MEMBER';
+  const fleetMissing = bootQ.data && (bootQ.data.airframes.length === 0 || bootQ.data.batteries.length === 0);
+  const [divisionId, setDivisionId] = useState('');
 
   const dashQ = useQuery({
     queryKey: ['dashboard', divisionId],
@@ -205,7 +206,11 @@ export function DashboardPage() {
 
               <Panel title="Penerbangan Terakhir" href="/flights" linkLabel="Semua penerbangan" loading={dashQ.isLoading}>
                 {(data?.recentFlights ?? []).length === 0 ? (
-                  <Empty>Belum ada catatan penerbangan.</Empty>
+                  <Empty>
+                    {fleetMissing
+                      ? 'Belum ada penerbangan. Leader perlu mendaftarkan airframe di Settings dan pack di Batteries dulu.'
+                      : 'Belum ada penerbangan. Mulai dari Start Pre-Flight.'}
+                  </Empty>
                 ) : (
                   <List hasDividers density="spacious">
                     {data!.recentFlights.map((f) => (
@@ -227,7 +232,7 @@ export function DashboardPage() {
             </div>
 
             <aside aria-label="Catatan riset" className="min-w-0 space-y-4 lg:col-span-5">
-              {isLeader && (
+              {canReview && (
                 <Panel
                   title={`Menunggu Review (${data?.reviewQueue.length ?? 0})`}
                   href="/knowledge"

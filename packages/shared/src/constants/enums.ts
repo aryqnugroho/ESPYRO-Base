@@ -1,5 +1,31 @@
-export const USER_ROLES = ['LEADER', 'MEMBER'] as const;
+export const USER_ROLES = ['LEADER', 'DIVISION_LEADER', 'MEMBER'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
+
+export const STUDY_PROGRAMS = [
+  'D3 Teknik Elektronika',
+  'D3 Teknik Telekomunikasi',
+  'D3 Teknik Elektro Industri',
+  'D3 Teknik Informatika',
+  'D3 Teknologi Multimedia dan Broadcasting',
+  'STr Teknik Elektronika',
+  'STr Teknik Telekomunikasi',
+  'STr Teknik Elektro Industri',
+  'STr Teknologi Rekayasa Internet',
+  'STr Teknologi Rekayasa Keselamatan K3',
+  'STr Teknik Informatika',
+  'STr Teknik Komputer',
+  'STr Sains Data Terapan',
+  'STr Teknik Mekatronika',
+  'STr Sistem Pembangkit Energi',
+  'STr Teknologi Rekayasa Perancangan Manufaktur',
+  'STr Teknologi Game',
+  'STr Teknologi Rekayasa Multimedia',
+  'STr Bisnis Digital',
+  'S2 Teknik Elektro',
+  'S2 Teknik Informatika Dan Komputer',
+  'S3 Sistem Siber Fisik',
+] as const;
+export type StudyProgram = (typeof STUDY_PROGRAMS)[number];
 
 export const TAG_CATEGORIES = ['SEASON', 'TOPIC'] as const;
 export type TagCategory = (typeof TAG_CATEGORIES)[number];

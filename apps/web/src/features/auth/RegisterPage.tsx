@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import type { StudyProgram } from '@espyro/shared';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { BRAND_ASSETS } from '../../config/brandAssets';
 import { Contours, Feathers, Star } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Feedback';
-import { Input, Select } from '../../components/ui/Input';
+import { Input } from '../../components/ui/Input';
+import { StudyProgramSelect } from '../../components/ui/StudyProgramSelect';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useAuth } from './AuthContext';
 
@@ -13,7 +15,6 @@ interface InviteValidationResponse {
   valid: true;
   expiresAt: string;
   remainingUses: number | null;
-  divisions: { id: string; name: string; code: string }[];
 }
 
 export function RegisterPage() {
@@ -24,14 +25,12 @@ export function RegisterPage() {
 
   const [checking, setChecking] = useState(true);
   const [inviteError, setInviteError] = useState<string | null>(null);
-  const [divisions, setDivisions] = useState<{ id: string; name: string; code: string }[]>([]);
 
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   const [nrp, setNrp] = useState('');
-  const [className, setClassName] = useState('');
+  const [studyProgram, setStudyProgram] = useState('');
   const [batchYear, setBatchYear] = useState(String(new Date().getFullYear()));
-  const [divisionId, setDivisionId] = useState('');
   const [password, setPassword] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -43,10 +42,6 @@ export function RegisterPage() {
       return;
     }
     apiRequest<InviteValidationResponse>(`/invites/${encodeURIComponent(token)}/validate`, { skipAuth: true })
-      .then((res) => {
-        setDivisions(res.divisions);
-        if (res.divisions[0]) setDivisionId(res.divisions[0].id);
-      })
       .catch((err) => {
         setInviteError(err instanceof ApiError ? err.message : 'Link undangan tidak valid.');
       })
@@ -63,9 +58,8 @@ export function RegisterPage() {
         fullName,
         username,
         nrp,
-        className,
+        studyProgram: studyProgram as StudyProgram,
         batchYear: Number(batchYear),
-        divisionId,
         password,
       });
       navigate('/', { replace: true });
@@ -196,29 +190,7 @@ export function RegisterPage() {
                   className="font-mono"
                 />
               </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Input
-                  id="reg-class"
-                  label="Kelas"
-                  required
-                  placeholder="cth. 2 D4 TE B"
-                  value={className}
-                  onChange={(e) => setClassName(e.target.value)}
-                />
-                <Select
-                  id="reg-division"
-                  label="Divisi"
-                  required
-                  value={divisionId}
-                  onChange={(e) => setDivisionId(e.target.value)}
-                >
-                  {divisions.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
+              <StudyProgramSelect id="reg-program" value={studyProgram} onChange={setStudyProgram} />
               <Input
                 id="reg-password"
                 label="Password"

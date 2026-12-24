@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { createApp } from '../app.js';
 import type { AppDatabase } from '../db/client.js';
 import { batteries } from '../db/schema.js';
-import { createTestApp, loginAsLeader, registerMember } from './testHelper.js';
+import { addFleet, createTestApp, loginAsLeader, registerMember } from './testHelper.js';
 
 describe('M6: Dashboard KPIs, Leader review queue, and offline idempotency', () => {
   let app: ReturnType<typeof createApp>;
@@ -21,16 +21,7 @@ describe('M6: Dashboard KPIs, Leader review queue, and offline idempotency', () 
     const member = await registerMember(app, leaderToken);
     memberToken = member.accessToken;
 
-    const boot = (await (
-      await app.request('/api/v1/sync/bootstrap', { headers: { Authorization: `Bearer ${leaderToken}` } })
-    ).json()) as {
-      divisions: { id: string }[];
-      airframes: { id: string }[];
-      batteries: { id: string }[];
-    };
-    divisionId = boot.divisions[0]!.id;
-    airframeId = boot.airframes[0]!.id;
-    batteryId = boot.batteries[0]!.id;
+    ({ divisionId, airframeId, batteryId } = await addFleet(db));
   });
 
   it('computes live KPIs, battery alerts, and restricts reviewQueue strictly to Leader', async () => {

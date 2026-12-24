@@ -1,20 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { PageHeader, Star } from '../../components/ui/AviationMotifs';
-import { Button } from '../../components/ui/Button';
-import { Skeleton } from '../../components/ui/Feedback';
+import { PageHeader } from '../../components/ui/AviationMotifs';
+import { Button, buttonClass } from '../../components/ui/Button';
+import { EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { Input, Select } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
 import { StatusChip } from '../../components/ui/StatusChip';
 import { ApiError, apiRequest } from '../../lib/api';
 import { enqueueOutbox, isNetworkFailure } from '../../offline/syncEngine';
 import { useBootstrap } from '../../offline/useBootstrap';
+import { useAuth } from '../auth/AuthContext';
 
 export function PreFlightPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const bootQ = useBootstrap();
+  const { user } = useAuth();
 
   const [airframeId, setAirframeId] = useState('');
   const [batteryId, setBatteryId] = useState('');
@@ -31,6 +33,7 @@ export function PreFlightPage() {
 
   const airframes = (bootQ.data?.airframes ?? []).filter((a) => a.status !== 'RETIRED');
   const batteries = (bootQ.data?.batteries ?? []).filter((b) => b.healthStatus !== 'RETIRED');
+  const fleetMissing = [airframes.length === 0 && 'airframe', batteries.length === 0 && 'baterai'].filter(Boolean);
   const selectedAirframe = airframes.find((a) => a.id === airframeId);
 
   useEffect(() => {
@@ -131,6 +134,32 @@ export function PreFlightPage() {
         }
       />
 
+      {fleetMissing.length > 0 ? (
+        <EmptyState
+          title={`Belum ada ${fleetMissing.join(' dan ')}`}
+          description={
+            user?.role === 'LEADER'
+              ? 'Pre-Flight butuh minimal satu airframe dan satu pack baterai. Daftarkan dulu, lalu kembali ke sini.'
+              : 'Pre-Flight butuh minimal satu airframe dan satu pack baterai. Minta Leader mendaftarkannya dulu.'
+          }
+          action={
+            user?.role === 'LEADER' && (
+              <div className="flex flex-wrap justify-center gap-2">
+                {airframes.length === 0 && (
+                  <Link to="/settings" className={buttonClass('secondary')}>
+                    Tambah Airframe
+                  </Link>
+                )}
+                {batteries.length === 0 && (
+                  <Link to="/batteries" className={buttonClass('secondary')}>
+                    Tambah Baterai
+                  </Link>
+                )}
+              </div>
+            )
+          }
+        />
+      ) : (
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Mission & Hardware Setup */}
         <section className="space-y-5 border border-chart bg-surface p-5 sm:p-6 lg:col-span-7">
@@ -255,6 +284,7 @@ export function PreFlightPage() {
           </div>
         </aside>
       </form>
+      )}
     </div>
   );
 }

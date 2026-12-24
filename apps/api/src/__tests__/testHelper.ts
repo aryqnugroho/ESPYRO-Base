@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { createApp } from '../app.js';
 import type { AppDatabase } from '../db/client.js';
@@ -93,9 +94,6 @@ export async function registerMember(
     body: JSON.stringify({ expiresInHours: 24, maxUses: 1 }),
   });
   const { invite } = (await invRes.json()) as { invite: { token: string } };
-  const valRes = await app.request(`/api/v1/invites/${invite.token}/validate`);
-  const val = (await valRes.json()) as { divisions: { id: string; code: string }[] };
-  const divId = val.divisions[0]!.id;
 
   const regRes = await app.request('/api/v1/auth/register', {
     method: 'POST',
@@ -105,12 +103,25 @@ export async function registerMember(
       fullName: overrides.fullName ?? 'Member Test',
       username: overrides.username ?? 'member.test',
       nrp: overrides.nrp ?? '2123600099',
-      className: '2 D4 TE A',
+      studyProgram: 'STr Teknik Elektronika',
       batchYear: 2025,
-      divisionId: divId,
       password: 'MemberPassword1!',
     }),
   });
-  const body = (await regRes.json()) as { accessToken: string; user: { id: string; divisionId: string } };
+  const body = (await regRes.json()) as { accessToken: string; user: { id: string; role: string; divisionId: string | null } };
   return body;
+}
+
+/** The seed ships no airframe or battery, so flight tests bring their own. */
+export async function addFleet(db: AppDatabase, divisionCode = 'FW') {
+  const [division] = await db.select().from(schema.divisions).where(eq(schema.divisions.code, divisionCode));
+  const [airframe] = await db
+    .insert(schema.airframes)
+    .values({ regCode: `TEST-${divisionCode}`, name: 'Test Airframe', divisionId: division!.id })
+    .returning();
+  const [battery] = await db
+    .insert(schema.batteries)
+    .values({ packCode: `TEST-BAT-${divisionCode}`, chemistry: 'LI_ION', cellConfig: '6S4P', ratedCapacityMah: 16000 })
+    .returning();
+  return { divisionId: division!.id, airframeId: airframe!.id, batteryId: battery!.id };
 }

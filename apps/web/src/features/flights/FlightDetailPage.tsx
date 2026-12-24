@@ -1,8 +1,8 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
-import { AlertTriangle, Download, Upload } from 'lucide-react';
+import { canManageDivision, formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
+import { AlertTriangle, Archive, Download, Upload } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
 import { DataPlate } from '../../components/ui/DataPlate';
@@ -12,6 +12,7 @@ import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
 import { StatusChip } from '../../components/ui/StatusChip';
 import { ApiError, apiRequest, downloadFile } from '../../lib/api';
 import { uploadFileChunked } from '../../lib/chunkedUpload';
+import { useAuth } from '../auth/AuthContext';
 import type { FlightRecord } from './FlightsPage';
 
 type FieldState = 'AUTO_PARSED' | 'MANUAL_OVERRIDE' | 'MANUAL';
@@ -24,6 +25,8 @@ function fmtNum(val: number | null | undefined, digits = 2): string {
 export function FlightDetailPage() {
   const { id = '' } = useParams();
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const { user } = useAuth();
 
   const flightQ = useQuery({
     queryKey: ['flight', id],
@@ -180,6 +183,15 @@ export function FlightDetailPage() {
     onError: (err) => setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Gagal menyimpan flight log.' }),
   });
 
+  const archiveMut = useMutation({
+    mutationFn: () => apiRequest(`/flights/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['flights'] });
+      navigate('/flights', { replace: true });
+    },
+    onError: (err) => setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Gagal mengarsipkan flight log.' }),
+  });
+
   if (flightQ.isLoading) {
     return (
       <div className="space-y-4">
@@ -233,6 +245,17 @@ export function FlightDetailPage() {
                 icon={<Download className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
               >
                 Download Raw Log
+              </Button>
+            )}
+            {/* An open session still holds its battery, so it has to be completed first */}
+            {flight.status === 'COMPLETED' && canManageDivision(user, flight.divisionId) && (
+              <Button
+                variant="ghost"
+                loading={archiveMut.isPending}
+                onClick={() => window.confirm(`Arsipkan ${flight.flightCode}? Log ini hilang dari daftar dan statistik tim.`) && archiveMut.mutate()}
+                icon={<Archive className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
+              >
+                Archive
               </Button>
             )}
           </div>

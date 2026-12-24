@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { USER_ROLES } from '../constants/enums.js';
+import { STUDY_PROGRAMS, USER_ROLES } from '../constants/enums.js';
 
 export const usernameField = z
   .string()
@@ -19,17 +19,28 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const registerSchema = z.object({
-  token: z.string().trim().min(1, 'Token undangan wajib ada.'),
+const studyProgramField = z.enum(STUDY_PROGRAMS, { message: 'Pilih prodi dari daftar.' });
+
+const accountFields = {
   fullName: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter.').max(120),
   username: usernameField,
   nrp: z.string().trim().min(3, 'NRP minimal 3 karakter.').max(32),
-  className: z.string().trim().min(1, 'Kelas wajib diisi.').max(64),
+  studyProgram: studyProgramField,
   batchYear: z.coerce.number().int().min(2015, 'Angkatan tidak valid.').max(2099, 'Angkatan tidak valid.'),
-  divisionId: z.string().uuid('Pilih divisi yang valid.'),
   password: z.string().min(8, 'Password minimal 8 karakter.').max(128),
+};
+
+export const registerSchema = z.object({
+  token: z.string().trim().min(1, 'Token undangan wajib ada.'),
+  ...accountFields,
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const createDivisionLeaderSchema = z.object({
+  ...accountFields,
+  divisionId: z.string().uuid('Pilih divisi yang valid.'),
+});
+export type CreateDivisionLeaderInput = z.infer<typeof createDivisionLeaderSchema>;
 
 export const createInviteSchema = z.object({
   expiresInHours: z.coerce.number().int().min(1).max(2160).default(168),
@@ -40,9 +51,8 @@ export type CreateInviteInput = z.infer<typeof createInviteSchema>;
 export const updateProfileSchema = z
   .object({
     fullName: z.string().trim().min(2).max(120).optional(),
-    className: z.string().trim().min(1).max(64).optional(),
+    studyProgram: studyProgramField.optional(),
     batchYear: z.coerce.number().int().min(2015).max(2099).optional(),
-    divisionId: z.string().uuid().optional(),
     currentPassword: z.string().min(1).optional(),
     newPassword: z.string().min(8, 'Password baru minimal 8 karakter.').max(128).optional(),
   })
@@ -52,9 +62,11 @@ export const updateProfileSchema = z
   });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
-export const updateUserRoleSchema = z.object({
-  role: z.enum(USER_ROLES),
-});
+export const updateUserRoleSchema = z.discriminatedUnion('role', [
+  z.object({ role: z.literal('LEADER') }),
+  z.object({ role: z.literal('MEMBER') }),
+  z.object({ role: z.literal('DIVISION_LEADER'), divisionId: z.string().uuid('Pilih divisi yang valid.') }),
+]);
 export type UpdateUserRoleInput = z.infer<typeof updateUserRoleSchema>;
 
 export const updateUserActiveSchema = z.object({
@@ -68,10 +80,12 @@ export interface AuthUserDTO {
   email: string | null;
   fullName: string;
   nrp: string;
-  className: string;
+  /** Plain string: accounts created before the program list may still hold an old class name. */
+  studyProgram: string;
   batchYear: number;
-  divisionId: string;
-  divisionName: string;
+  /** Set only for DIVISION_LEADER: the division they lead. */
+  divisionId: string | null;
+  divisionName: string | null;
   role: (typeof USER_ROLES)[number];
   isActive: boolean;
   createdAt: string;
@@ -82,6 +96,14 @@ export interface CachedUserAttribution {
   username: string;
   fullName: string;
   role: (typeof USER_ROLES)[number];
-  divisionId: string;
-  divisionName: string;
+  divisionId: string | null;
+  divisionName: string | null;
+}
+
+/** Leader manages every division, a division leader only their own. */
+export function canManageDivision(
+  user: Pick<AuthUserDTO, 'role' | 'divisionId'> | null | undefined,
+  divisionId: string,
+): boolean {
+  return user?.role === 'LEADER' || (user?.role === 'DIVISION_LEADER' && user.divisionId === divisionId);
 }

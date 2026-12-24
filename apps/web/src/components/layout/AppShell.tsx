@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
+import { enumLabel } from '@espyro/shared';
 import {
   BatteryCharging,
   BookOpen,
@@ -18,7 +19,6 @@ import { BRAND_ASSETS } from '../../config/brandAssets';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useSyncStatus } from '../../offline/useSyncStatus';
 import { Feathers, Star } from '../ui/AviationMotifs';
-import { StatusChip } from '../ui/StatusChip';
 import { StatusStrip } from '../ui/StatusStrip';
 
 interface NavItem {
@@ -218,16 +218,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className="shadow-popover absolute right-0 mt-2 w-64 border border-chart bg-surface"
                 >
                   <div className="border-b border-chart bg-strip px-3.5 py-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-display text-sm font-semibold text-hangar">
-                        {user?.fullName}
-                      </span>
-                      <StatusChip tone={user?.role === 'LEADER' ? 'navy' : 'neutral'}>
-                        {user?.role === 'LEADER' ? 'Leader' : 'Member'}
-                      </StatusChip>
-                    </div>
-                    <div className="mt-0.5 truncate font-mono text-xs text-muted">
-                      @{user?.username}
+                    <div className="truncate font-display text-sm font-semibold text-hangar">{user?.fullName}</div>
+                    <div className="mt-0.5 truncate font-mono text-xs text-muted">@{user?.username}</div>
+                    <div className="mt-1 text-xs font-semibold text-navy">
+                      {user && enumLabel(user.role)}
+                      {user?.divisionName && `, ${user.divisionName}`}
                     </div>
                   </div>
 
@@ -382,7 +377,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-display text-sm font-semibold text-hangar">{user?.fullName}</div>
                   <div className="truncate font-mono text-xs text-muted">
-                    @{user?.username} · {user?.role}
+                    @{user?.username} · {user && enumLabel(user.role)}
                   </div>
                 </div>
               </div>

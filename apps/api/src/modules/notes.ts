@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import {
+  canManageDivision,
   createNoteSchema,
   slugifyTitle,
   updateNoteSchema,
@@ -19,7 +20,7 @@ import {
   users,
 } from '../db/schema.js';
 import { jsonError } from '../lib/errors.js';
-import { requireLeader, type AppVariables } from '../middleware/auth.js';
+import type { AppVariables } from '../middleware/auth.js';
 
 const attachSchema = z.object({
   fileName: z.string().min(1).max(255),
@@ -31,6 +32,19 @@ const attachSchema = z.object({
 export function createNoteRoutes(db: AppDatabase, requireAuth: MiddlewareHandler<{ Variables: AppVariables }>) {
   const router = new Hono<{ Variables: AppVariables }>();
   router.use('*', requireAuth);
+
+  const requireNoteManager: MiddlewareHandler<{ Variables: AppVariables }> = async (c, next) => {
+    const [note] = await db
+      .select({ divisionId: researchNotes.divisionId })
+      .from(researchNotes)
+      .where(and(eq(researchNotes.id, c.req.param('id')!), isNull(researchNotes.archivedAt)))
+      .limit(1);
+    if (!note) return jsonError(c, 404, 'Catatan tidak ditemukan.');
+    if (!canManageDivision(c.get('authUser'), note.divisionId)) {
+      return jsonError(c, 403, 'Hanya Leader atau ketua divisi catatan ini yang dapat melakukannya.');
+    }
+    await next();
+  };
 
   async function enrichNotes(rows: (typeof researchNotes.$inferSelect)[]) {
     if (rows.length === 0) return [];
@@ -167,7 +181,7 @@ export function createNoteRoutes(db: AppDatabase, requireAuth: MiddlewareHandler
     });
   });
 
-  // Optimistic locking + automatic snapshot & VERIFIED -> NEEDS_REVIEW downgrade when Member edits
+  // Optimistic locking + automatic snapshot & VERIFIED -> NEEDS_REVIEW downgrade when the editor does not lead the note's division
   router.patch('/:id', async (c) => {
     const id = c.req.param('id');
     const parsed = updateNoteSchema.safeParse(await c.req.json().catch(() => null));
@@ -197,7 +211,11 @@ export function createNoteRoutes(db: AppDatabase, requireAuth: MiddlewareHandler
         });
       }
 
-      const downgraded = existing.status === 'VERIFIED' && authUser.role === 'MEMBER';
+      // Both ends of a move count, so a leader cannot pull another division's Verified note into their own.
+      const managesNote =
+        canManageDivision(authUser, existing.divisionId) &&
+        canManageDivision(authUser, input.divisionId ?? existing.divisionId);
+      const downgraded = existing.status === 'VERIFIED' && !managesNote;
       const nextStatus = downgraded ? 'NEEDS_REVIEW' : existing.status;
 
       const [updated] = await tx
@@ -246,12 +264,12 @@ export function createNoteRoutes(db: AppDatabase, requireAuth: MiddlewareHandler
     return c.json({ ok: true, downgraded: result.downgraded, note: enriched });
   });
 
-  router.patch('/:id/status', requireLeader, async (c) => {
+  router.patch('/:id/status', requireNoteManager, async (c) => {
     const id = c.req.param('id');
     const parsed = updateNoteStatusSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return jsonError(c, 400, parsed.error.issues[0]?.message ?? 'Status tidak valid.');
     if (parsed.data.status === 'NEEDS_REVIEW' && !parsed.data.leaderReviewNote?.trim()) {
-      return jsonError(c, 400, 'Catatan review Leader wajib diisi saat memilih NEEDS REVIEW.');
+      return jsonError(c, 400, 'Catatan review wajib diisi saat memilih Needs Review.');
     }
 
     const [updated] = await db
@@ -294,7 +312,7 @@ export function createNoteRoutes(db: AppDatabase, requireAuth: MiddlewareHandler
     });
   });
 
-  router.post('/:id/revisions/:revId/restore', requireLeader, async (c) => {
+  router.post('/:id/revisions/:revId/restore', requireNoteManager, async (c) => {
     const noteId = c.req.param('id');
     const revId = c.req.param('revId');
     const authUser = c.get('authUser');
@@ -373,7 +391,7 @@ export function createNoteRoutes(db: AppDatabase, requireAuth: MiddlewareHandler
     );
   });
 
-  router.delete('/:id', requireLeader, async (c) => {
+  router.delete('/:id', requireNoteManager, async (c) => {
     const [archived] = await db
       .update(researchNotes)
       .set({ archivedAt: new Date(), updatedAt: new Date() })

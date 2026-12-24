@@ -1,6 +1,8 @@
+import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
+  check,
   integer,
   jsonb,
   numeric,
@@ -8,6 +10,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -39,23 +42,28 @@ export const tags = pgTable('tags', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const users = pgTable('users', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  username: text('username').notNull().unique(),
-  email: text('email').unique(),
-  passwordHash: text('password_hash').notNull(),
-  fullName: text('full_name').notNull(),
-  nrp: text('nrp').notNull().unique(),
-  className: text('class_name').notNull(),
-  batchYear: integer('batch_year').notNull(),
-  divisionId: uuid('division_id')
-    .notNull()
-    .references(() => divisions.id),
-  role: text('role').notNull().default('MEMBER'), // LEADER | MEMBER
-  isActive: boolean('is_active').notNull().default(true),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    username: text('username').notNull().unique(),
+    email: text('email').unique(),
+    passwordHash: text('password_hash').notNull(),
+    fullName: text('full_name').notNull(),
+    nrp: text('nrp').notNull().unique(),
+    studyProgram: text('study_program').notNull(),
+    batchYear: integer('batch_year').notNull(),
+    divisionId: uuid('division_id').references(() => divisions.id), // the led division, DIVISION_LEADER only
+    role: text('role').notNull().default('MEMBER'), // LEADER | DIVISION_LEADER | MEMBER
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('users_one_leader_per_division').on(t.divisionId).where(sql`${t.role} = 'DIVISION_LEADER'`),
+    check('users_division_only_for_division_leader', sql`(${t.role} = 'DIVISION_LEADER') = (${t.divisionId} IS NOT NULL)`),
+  ],
+);
 
 export const refreshTokens = pgTable('refresh_tokens', {
   id: uuid('id').defaultRandom().primaryKey(),

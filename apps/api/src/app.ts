@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { cors } from 'hono/cors';
 import {
+  createDivisionLeaderSchema,
   createInviteSchema,
   loginSchema,
   registerSchema,
@@ -166,7 +167,7 @@ export function createApp(config: AppConfig) {
 
   v1.get('/auth/me', requireAuth, (c) => c.json({ ok: true, user: c.get('authUser') }));
 
-  // Public invite validation + dynamic divisions list for registration
+  // Public invite validation
   v1.get('/invites/:token/validate', async (c) => {
     const token = c.req.param('token');
     const [invite] = await db.select().from(inviteLinks).where(eq(inviteLinks.token, token)).limit(1);
@@ -177,18 +178,11 @@ export function createApp(config: AppConfig) {
       return jsonError(c, 410, 'Kuota link undangan sudah habis.');
     }
 
-    const activeDivisions = await db
-      .select({ id: divisions.id, name: divisions.name, code: divisions.code })
-      .from(divisions)
-      .where(eq(divisions.isActive, true))
-      .orderBy(asc(divisions.sortOrder), asc(divisions.name));
-
     return c.json({
       ok: true,
       valid: true,
       expiresAt: invite.expiresAt.toISOString(),
       remainingUses: invite.maxUses === null ? null : Math.max(0, invite.maxUses - invite.usedCount),
-      divisions: activeDivisions,
     });
   });
 
@@ -210,15 +204,6 @@ export function createApp(config: AppConfig) {
           throw { status: 410, message: 'Kuota link undangan sudah habis.' };
         }
 
-        const [div] = await tx
-          .select({ id: divisions.id })
-          .from(divisions)
-          .where(and(eq(divisions.id, input.divisionId), eq(divisions.isActive, true)))
-          .limit(1);
-        if (!div) {
-          throw { status: 400, message: 'Divisi tidak ditemukan atau tidak aktif.' };
-        }
-
         const [inserted] = await tx
           .insert(users)
           .values({
@@ -227,9 +212,8 @@ export function createApp(config: AppConfig) {
             passwordHash: hashPassword(input.password),
             fullName: input.fullName,
             nrp: input.nrp,
-            className: input.className,
+            studyProgram: input.studyProgram,
             batchYear: input.batchYear,
-            divisionId: input.divisionId,
             role: 'MEMBER',
           })
           .returning({ id: users.id });
@@ -260,7 +244,7 @@ export function createApp(config: AppConfig) {
       return c.json({ ok: true, accessToken, user: userDto }, 201);
     } catch (err) {
       const custom = err as { status?: number; message?: string };
-      if (custom?.status === 400 || custom?.status === 410) {
+      if (custom?.status === 410) {
         return jsonError(c, custom.status, custom.message ?? 'Link undangan tidak valid.');
       }
       if (getPgErrorCode(err) === '23505') {
@@ -349,7 +333,7 @@ export function createApp(config: AppConfig) {
         email: users.email,
         fullName: users.fullName,
         nrp: users.nrp,
-        className: users.className,
+        studyProgram: users.studyProgram,
         batchYear: users.batchYear,
         divisionId: users.divisionId,
         divisionName: divisions.name,
@@ -358,8 +342,12 @@ export function createApp(config: AppConfig) {
         createdAt: users.createdAt,
       })
       .from(users)
-      .innerJoin(divisions, eq(users.divisionId, divisions.id))
-      .orderBy(desc(users.role), asc(users.fullName));
+      .leftJoin(divisions, eq(users.divisionId, divisions.id))
+      .orderBy(
+        sql`CASE ${users.role} WHEN 'LEADER' THEN 0 WHEN 'DIVISION_LEADER' THEN 1 ELSE 2 END`,
+        asc(divisions.sortOrder),
+        asc(users.fullName),
+      );
 
     return c.json({
       ok: true,
@@ -377,17 +365,8 @@ export function createApp(config: AppConfig) {
     const updates: Partial<typeof users.$inferInsert> = { updatedAt: new Date() };
 
     if (input.fullName !== undefined) updates.fullName = input.fullName;
-    if (input.className !== undefined) updates.className = input.className;
+    if (input.studyProgram !== undefined) updates.studyProgram = input.studyProgram;
     if (input.batchYear !== undefined) updates.batchYear = input.batchYear;
-    if (input.divisionId !== undefined) {
-      const [div] = await db
-        .select({ id: divisions.id })
-        .from(divisions)
-        .where(and(eq(divisions.id, input.divisionId), eq(divisions.isActive, true)))
-        .limit(1);
-      if (!div) return jsonError(c, 400, 'Divisi tidak ditemukan.');
-      updates.divisionId = input.divisionId;
-    }
     if (input.newPassword && input.currentPassword) {
       const [existing] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, authUser.id)).limit(1);
       if (!existing || !verifyPassword(input.currentPassword, existing.passwordHash)) {
@@ -401,7 +380,50 @@ export function createApp(config: AppConfig) {
     return c.json({ ok: true, user: userDto });
   });
 
-  // Leader handover: atomic single-Leader invariant
+  async function isActiveDivision(id: string) {
+    const [div] = await db
+      .select({ id: divisions.id })
+      .from(divisions)
+      .where(and(eq(divisions.id, id), eq(divisions.isActive, true)))
+      .limit(1);
+    return Boolean(div);
+  }
+
+  // Runs before a new appointment, inside its transaction: one leader per division.
+  async function vacateDivision(tx: Parameters<Parameters<AppDatabase['transaction']>[0]>[0], divisionId: string) {
+    await tx
+      .update(users)
+      .set({ role: 'MEMBER', divisionId: null, updatedAt: new Date() })
+      .where(and(eq(users.role, 'DIVISION_LEADER'), eq(users.divisionId, divisionId)));
+  }
+
+  // Invite links only ever create Members; this is the one way to create a leader account.
+  v1.post('/users', requireAuth, requireLeader, async (c) => {
+    const parsed = createDivisionLeaderSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return jsonError(c, 400, parsed.error.issues[0]?.message ?? 'Data akun tidak valid.');
+    }
+    const { password, ...profile } = parsed.data;
+    if (!(await isActiveDivision(profile.divisionId))) {
+      return jsonError(c, 400, 'Divisi tidak ditemukan atau tidak aktif.');
+    }
+    try {
+      const id = await db.transaction(async (tx) => {
+        await vacateDivision(tx, profile.divisionId);
+        const [created] = await tx
+          .insert(users)
+          .values({ ...profile, passwordHash: hashPassword(password), role: 'DIVISION_LEADER' })
+          .returning({ id: users.id });
+        return created!.id;
+      });
+      return c.json({ ok: true, user: await loadActiveUserDTO(db, id) }, 201);
+    } catch (err) {
+      if (getPgErrorCode(err) === '23505') return jsonError(c, 409, 'Username atau NRP sudah terdaftar.');
+      throw err;
+    }
+  });
+
+  // Appoint or dismiss a division leader, or hand over the single Leader role
   v1.patch('/users/:id/role', requireAuth, requireLeader, async (c) => {
     const targetId = c.req.param('id');
     const parsed = updateUserRoleSchema.safeParse(await c.req.json().catch(() => null));
@@ -409,21 +431,28 @@ export function createApp(config: AppConfig) {
       return jsonError(c, 400, parsed.error.issues[0]?.message ?? 'Role tidak valid.');
     }
     const authUser = c.get('authUser');
-    if (parsed.data.role === 'MEMBER' && targetId === authUser.id) {
+    const input = parsed.data;
+    if (input.role !== 'LEADER' && targetId === authUser.id) {
       return jsonError(c, 400, 'Pilih anggota lain untuk menjadi Leader terlebih dahulu (handover).');
     }
 
     const [target] = await db.select().from(users).where(eq(users.id, targetId)).limit(1);
     if (!target || !target.isActive) return jsonError(c, 404, 'Anggota aktif tidak ditemukan.');
 
+    const divisionId = input.role === 'DIVISION_LEADER' ? input.divisionId : null;
+    if (divisionId && !(await isActiveDivision(divisionId))) {
+      return jsonError(c, 400, 'Divisi tidak ditemukan atau tidak aktif.');
+    }
+
     await db.transaction(async (tx) => {
-      if (parsed.data.role === 'LEADER') {
+      if (divisionId) await vacateDivision(tx, divisionId);
+      if (input.role === 'LEADER') {
         await tx
           .update(users)
           .set({ role: 'MEMBER', updatedAt: new Date() })
           .where(and(eq(users.role, 'LEADER'), ne(users.id, targetId)));
       }
-      await tx.update(users).set({ role: parsed.data.role, updatedAt: new Date() }).where(eq(users.id, targetId));
+      await tx.update(users).set({ role: input.role, divisionId, updatedAt: new Date() }).where(eq(users.id, targetId));
     });
 
     const updated = await loadActiveUserDTO(db, targetId);
@@ -443,7 +472,12 @@ export function createApp(config: AppConfig) {
 
     const [updated] = await db
       .update(users)
-      .set({ isActive: parsed.data.isActive, updatedAt: new Date() })
+      .set({
+        isActive: parsed.data.isActive,
+        updatedAt: new Date(),
+        // An archived division leader gives up the post, so the division can get a new one.
+        ...(parsed.data.isActive ? {} : { role: 'MEMBER', divisionId: null }),
+      })
       .where(eq(users.id, targetId))
       .returning({ id: users.id, isActive: users.isActive });
     if (!updated) return jsonError(c, 404, 'Anggota tidak ditemukan.');

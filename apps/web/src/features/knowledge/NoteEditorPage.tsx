@@ -5,8 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SuggestionMenu } from '@blocknote/core/extensions';
 import { SideMenuController, useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
-import { enumLabel, formatIndonesianDate } from '@espyro/shared';
-import { ChevronDown, Download, HelpCircle, History, Paperclip, Plus, RotateCcw, Save, X } from 'lucide-react';
+import { canManageDivision, enumLabel, formatIndonesianDate } from '@espyro/shared';
+import { Archive, ChevronDown, Download, HelpCircle, History, Paperclip, Plus, RotateCcw, Save, X } from 'lucide-react';
 import { Star } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback';
@@ -80,9 +80,9 @@ const STATUS_ACTIONS = [
 
 const STATUS_RULES = [
   ['DRAFT', 'Langsung terlihat oleh seluruh anggota tim.'],
-  ['IN_PROGRESS', 'Riset aktif yang disetujui Leader.'],
+  ['IN_PROGRESS', 'Riset aktif yang disetujui Leader atau ketua divisi.'],
   ['VERIFIED', 'Acuan resmi tim.'],
-  ['NEEDS_REVIEW', 'Otomatis aktif jika Member mengedit catatan Verified (versi lama disimpan di Revisions).'],
+  ['NEEDS_REVIEW', 'Otomatis aktif jika catatan Verified diedit selain oleh Leader atau ketua divisinya (versi lama disimpan di Revisions).'],
 ] as const;
 
 function Property({ label, children }: { label: string; children: ReactNode }) {
@@ -118,7 +118,6 @@ export function NoteEditorPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { user } = useAuth();
-  const isLeader = user?.role === 'LEADER';
 
   const [title, setTitle] = useState('');
   const [divisionId, setDivisionId] = useState('');
@@ -298,6 +297,15 @@ export function NoteEditorPage() {
     },
   });
 
+  const archiveMut = useMutation({
+    mutationFn: () => apiRequest(`/notes/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['notes'] });
+      navigate('/knowledge', { replace: true });
+    },
+    onError: (err) => setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Gagal mengarsipkan catatan.' }),
+  });
+
   async function handleAttachment(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !id) return;
@@ -350,6 +358,8 @@ export function NoteEditorPage() {
   }
 
   const note = noteQ.data?.note;
+  // The saved division decides, not the one picked in the form but not saved yet.
+  const canReview = Boolean(note && canManageDivision(user, note.divisionId));
   const pageCrumbTitle = isNew ? 'Catatan Baru' : title.trim() || 'Tanpa Judul';
 
   return (
@@ -548,13 +558,13 @@ export function NoteEditorPage() {
           </section>
         )}
 
-        {/* Leader Review Workflow inside Document Footer */}
-        {!isNew && isLeader && (
+        {/* Review workflow inside Document Footer */}
+        {canReview && (
           <section className="space-y-4 border-t border-chart bg-paper/50 px-4 py-6 md:px-[72px]">
-            <h2 className="font-display text-base font-semibold text-hangar">Leader Review & Status Workflow</h2>
+            <h2 className="font-display text-base font-semibold text-hangar">Review dan Status</h2>
             <Input
               id="review-note"
-              label="Catatan Review Leader (wajib jika Needs Review)"
+              label="Catatan Review (wajib jika Needs Review)"
               placeholder="Jelaskan revisi yang dibutuhkan..."
               value={reviewNote}
               onChange={(e) => setReviewNote(e.target.value)}
@@ -572,6 +582,17 @@ export function NoteEditorPage() {
                   Set {enumLabel(st)}
                 </Button>
               ))}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-chart pt-4">
+              <p className="text-xs text-muted">Catatan yang diarsipkan hilang dari daftar tim, tetapi datanya tetap tersimpan.</p>
+              <Button
+                variant="ghost"
+                loading={archiveMut.isPending}
+                onClick={() => window.confirm(`Arsipkan catatan "${note!.title}"?`) && archiveMut.mutate()}
+                icon={<Archive className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
+              >
+                Archive Note
+              </Button>
             </div>
           </section>
         )}
@@ -596,7 +617,7 @@ export function NoteEditorPage() {
                       {enumLabel(rev.previousStatus)} · {rev.editedByName} · {formatIndonesianDate(rev.createdAt)}
                     </div>
                   </div>
-                  {isLeader && (
+                  {canReview && (
                     <Button
                       variant="ghost"
                       onClick={() => restoreMut.mutate(rev.id)}

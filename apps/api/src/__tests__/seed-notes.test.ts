@@ -1,13 +1,20 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/pglite';
 import { describe, expect, it } from 'vitest';
-import { noteAttachments, researchNotes } from '../db/schema.js';
+import type { AppDatabase } from '../db/client.js';
+import * as schema from '../db/schema.js';
 import { seedDatabase } from '../db/seed.js';
 import { seedNotes } from '../db/seedNotesContent.js';
+import { createLocalDiskStorage } from '../services/storage.js';
+import { verifyPassword } from '../lib/crypto.js';
 import { createTestApp, loginAsLeader, registerMember } from './testHelper.js';
 
+const { noteAttachments, researchNotes, users } = schema;
+const migrationFiles = readdirSync(join(process.cwd(), 'drizzle')).filter((f) => f.endsWith('.sql')).sort();
 const auth = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } });
 
 async function runMigration(client: PGlite, file: string) {
@@ -73,8 +80,7 @@ describe('Knowledge seed', () => {
 describe('Migration 0002: sub-teams and General division', () => {
   it('moves old records without losing any', async () => {
     const client = new PGlite();
-    const files = readdirSync(join(process.cwd(), 'drizzle')).filter((f) => f.endsWith('.sql')).sort();
-    for (const f of files.filter((f) => f < '0002')) await runMigration(client, f);
+    for (const f of migrationFiles.filter((f) => f < '0002')) await runMigration(client, f);
     await client.exec(`
       INSERT INTO divisions (name, code) VALUES ('Fixed Wing','FW'), ('LELA','LELA'), ('General','GEN');
       INSERT INTO subteams (name, sort_order) VALUES ('Mechanical',1), ('Electrical',2), ('GCS',3), ('Telemetry',4), ('Computer Vision',5);
@@ -98,5 +104,83 @@ describe('Migration 0002: sub-teams and General division', () => {
     }
     const divs = await client.query<{ code: string }>('SELECT code FROM divisions ORDER BY code');
     expect(divs.rows.map((d) => d.code)).toEqual(['FW', 'LELA']);
+  });
+});
+
+describe('Migration 0003 and the real Leader account', () => {
+  it('lists every migration file in the journal, because production migrates from the journal', () => {
+    const journal = JSON.parse(readFileSync(join(process.cwd(), 'drizzle/meta/_journal.json'), 'utf-8')) as {
+      entries: { tag: string; when: number }[];
+    };
+    expect(journal.entries.map((e) => `${e.tag}.sql`)).toEqual(migrationFiles);
+    const times = journal.entries.map((e) => e.when);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+  });
+
+  it('turns an old demo database into the real one without losing real records', async () => {
+    const client = new PGlite();
+    for (const f of migrationFiles.filter((f) => f < '0003')) await runMigration(client, f);
+    await client.exec(`
+      INSERT INTO divisions (name, code) VALUES ('Fixed Wing','FW'), ('LELA','LELA');
+      INSERT INTO users (username, password_hash, full_name, nrp, class_name, batch_year, division_id, role)
+        SELECT 'leader', 'x', 'ESPYRO Leader (Seed)', '0000000001', '4 D4 TE A', 2023, id, 'LEADER' FROM divisions WHERE code = 'LELA';
+      INSERT INTO refresh_tokens (user_id, token_hash, expires_at) SELECT id, 'h', now() + interval '1 day' FROM users;
+      INSERT INTO motors (name) VALUES ('SunnySky X2820 800KV'), ('T-Motor AT3520 550KV'), ('Motor Asli');
+      INSERT INTO propellers (name) VALUES ('APC 13x6.5E'), ('APC 15x8E');
+      INSERT INTO airframes (reg_code, name, division_id, default_motor_id, default_propeller_id)
+        SELECT v.code, v.name, d.id, m.id, p.id
+        FROM (VALUES ('ESP-LL-26','ESPYRO LELA Trainer (Demo)','LELA','T-Motor AT3520 550KV','APC 15x8E'),
+                     ('ESP-FW-26','ESPYRO Fixed Wing (Demo)','FW','SunnySky X2820 800KV','APC 13x6.5E')) v(code,name,div,motor,prop)
+        JOIN divisions d ON d.code = v.div JOIN motors m ON m.name = v.motor JOIN propellers p ON p.name = v.prop;
+      INSERT INTO batteries (pack_code, chemistry, cell_config, rated_capacity_mah, notes) VALUES
+        ('LIPO-FW-01','LI_PO','4S1P',5200,'Demo pack ganti'), ('LIION-LELA-01','LI_ION','6S4P',16000,'Demo pack ganti'), ('ASLI-01','LI_PO','4S1P',5200,'');
+      INSERT INTO flight_logs (flight_code, division_id, airframe_id, battery_id, pilot_or_logger_id, mission_title, flight_date, component_snapshot_json, voltage_pre_takeoff)
+        SELECT v.code, a.division_id, a.id, b.id, u.id, v.title, '2026-12-24', '{}', 24
+        FROM (VALUES ('FL-2026-001','Baseline (Demo)','ESP-LL-26','LIPO-FW-01'), ('FL-2026-003','Range Test','ESP-FW-26','LIION-LELA-01')) v(code,title,af,bat)
+        JOIN airframes a ON a.reg_code = v.af JOIN batteries b ON b.pack_code = v.bat CROSS JOIN users u;
+      INSERT INTO battery_logs (battery_id, logged_by, action_type, flight_log_id, notes)
+        SELECT f.battery_id, f.pilot_or_logger_id, 'FLIGHT_USAGE', f.id, f.flight_code FROM flight_logs f;
+      INSERT INTO battery_logs (battery_id, logged_by, action_type, notes)
+        SELECT b.id, u.id, 'CHARGE_FULL', 'Demo: charge' FROM batteries b, users u WHERE b.pack_code = 'LIION-LELA-01';
+      INSERT INTO research_notes (title, slug, content_json, division_id, author_id, last_edited_by)
+        SELECT v.title, v.title, v.content::jsonb, d.id, u.id, u.id
+        FROM (VALUES ('Draft (Demo)','[{"type":"paragraph"}]'), ('Wiring (Demo)','[{"id":"a","type":"paragraph"}]'), ('Catatan asli','[]')) v(title,content)
+        JOIN divisions d ON d.code = 'FW' CROSS JOIN users u;
+    `);
+    const oldId = (await client.query<{ id: string }>('SELECT id FROM users')).rows[0]!.id;
+
+    await runMigration(client, migrationFiles.find((f) => f.startsWith('0003'))!);
+    const db = drizzle(client, { schema }) as unknown as AppDatabase;
+    const storage = createLocalDiskStorage(mkdtempSync(join(tmpdir(), 'espyro-seed-')));
+    await seedDatabase(db, storage, { leaderPassword: 'Pertama123' });
+    await seedDatabase(db, storage, { leaderPassword: 'Kedua12345' });
+
+    const all = await db.select().from(users);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({
+      id: oldId,
+      username: 'aryanugroho',
+      studyProgram: 'STr Teknik Telekomunikasi',
+      role: 'LEADER',
+      divisionId: null,
+    });
+    expect(verifyPassword('Pertama123', all[0]!.passwordHash)).toBe(true);
+    expect((await db.select().from(schema.refreshTokens))[0]!.revokedAt).not.toBeNull();
+
+    const notes = await db.select().from(researchNotes);
+    expect(notes).toHaveLength(seedNotes.length + 2);
+    expect(notes.every((n) => n.authorId === oldId)).toBe(true);
+    expect(notes.find((n) => n.title === 'Wiring (Demo)')!.archivedAt).not.toBeNull();
+    expect(notes.find((n) => n.title === 'Catatan asli')!.archivedAt).toBeNull();
+
+    // The real flight keeps the demo aircraft and pack it used, both archived.
+    expect((await db.select().from(schema.flightLogs)).map((f) => f.flightCode)).toEqual(['FL-2026-003']);
+    expect(await db.select().from(schema.batteryLogs)).toHaveLength(1);
+    const packs = await db.select().from(schema.batteries);
+    expect(packs.map((b) => [b.packCode, b.archivedAt !== null]).sort()).toEqual([['ASLI-01', false], ['LIION-LELA-01', true]]);
+    const frames = await db.select().from(schema.airframes);
+    expect(frames.map((a) => [a.regCode, a.archivedAt !== null])).toEqual([['ESP-FW-26', true]]);
+    const motors = await db.select().from(schema.motors);
+    expect(motors.map((m) => [m.name, m.isActive]).sort()).toEqual([['Motor Asli', true], ['SunnySky X2820 800KV', false]]);
   });
 });

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AuthUserDTO } from '@espyro/shared';
+import { enumLabel, type AuthUserDTO } from '@espyro/shared';
 import { Corners, Star } from './AviationMotifs';
 import { Reticle } from './Reticle';
 import { StatusChip } from './StatusChip';
@@ -34,9 +34,6 @@ export function CrewCard({
           </span>
           <div className="flex items-center gap-1.5">
             {!member.isActive && <StatusChip tone="danger">Archived</StatusChip>}
-            <StatusChip tone={member.role === 'LEADER' ? 'navy' : 'neutral'}>
-              {member.role === 'LEADER' ? 'Leader' : 'Member'}
-            </StatusChip>
           </div>
         </div>
 
@@ -48,6 +45,10 @@ export function CrewCard({
           <div className="min-w-0">
             <h3 className="truncate font-display text-base font-semibold text-hangar">{member.fullName}</h3>
             <p className="mt-0.5 truncate font-mono text-xs text-muted">@{member.username}</p>
+            <p className="mt-1 text-xs font-semibold text-navy">
+              {enumLabel(member.role)}
+              {member.divisionName && `, ${member.divisionName}`}
+            </p>
           </div>
         </div>
 
@@ -57,20 +58,16 @@ export function CrewCard({
             <dd className="m-0 font-mono text-sm font-medium text-ink tabular-nums">{member.nrp}</dd>
           </div>
           <div>
-            <dt className="font-mono text-xs text-muted uppercase">Divisi</dt>
-            <dd className="m-0 text-sm font-medium text-ink">{member.divisionName}</dd>
-          </div>
-          <div>
-            <dt className="font-mono text-xs text-muted uppercase">Kelas</dt>
-            <dd className="m-0 text-sm text-body">{member.className}</dd>
-          </div>
-          <div>
             <dt className="font-mono text-xs text-muted uppercase">Angkatan</dt>
-            <dd className="m-0 font-mono text-sm text-body tabular-nums">{member.batchYear}</dd>
+            <dd className="m-0 font-mono text-sm font-medium text-ink tabular-nums">{member.batchYear}</dd>
+          </div>
+          <div className="col-span-2">
+            <dt className="font-mono text-xs text-muted uppercase">Prodi</dt>
+            <dd className="m-0 text-sm text-ink">{member.studyProgram}</dd>
           </div>
         </dl>
       </div>
-      {actions && <div className="flex flex-wrap gap-2 border-t border-chart px-4 py-3">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-end gap-2 border-t border-chart px-4 py-3">{actions}</div>}
     </Reticle>
   );
 }

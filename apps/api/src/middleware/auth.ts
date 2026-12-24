@@ -18,7 +18,7 @@ export async function loadActiveUserDTO(db: AppDatabase, userId: string): Promis
       email: users.email,
       fullName: users.fullName,
       nrp: users.nrp,
-      className: users.className,
+      studyProgram: users.studyProgram,
       batchYear: users.batchYear,
       divisionId: users.divisionId,
       divisionName: divisions.name,
@@ -27,7 +27,7 @@ export async function loadActiveUserDTO(db: AppDatabase, userId: string): Promis
       createdAt: users.createdAt,
     })
     .from(users)
-    .innerJoin(divisions, eq(users.divisionId, divisions.id))
+    .leftJoin(divisions, eq(users.divisionId, divisions.id))
     .where(eq(users.id, userId))
     .limit(1);
 

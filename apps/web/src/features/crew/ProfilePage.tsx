@@ -1,12 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { AuthUserDTO } from '@espyro/shared';
+import { enumLabel, type AuthUserDTO } from '@espyro/shared';
 import { PageHeader, Star } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
-import { Input, Select } from '../../components/ui/Input';
+import { Input } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
-import { StatusChip } from '../../components/ui/StatusChip';
+import { StudyProgramSelect } from '../../components/ui/StudyProgramSelect';
 import { ApiError, apiRequest } from '../../lib/api';
-import { useBootstrap } from '../../offline/useBootstrap';
 import { useAuth } from '../auth/AuthContext';
 
 function getInitials(name?: string | null): string {
@@ -25,25 +24,19 @@ function getInitials(name?: string | null): string {
 export function ProfilePage() {
   const { user, setUser } = useAuth();
   const [fullName, setFullName] = useState(user?.fullName ?? '');
-  const [className, setClassName] = useState(user?.className ?? '');
+  const [studyProgram, setStudyProgram] = useState(user?.studyProgram ?? '');
   const [batchYear, setBatchYear] = useState(String(user?.batchYear ?? ''));
-  const [divisionId, setDivisionId] = useState(user?.divisionId ?? '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [message, setMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const bootQuery = useBootstrap();
-
   useEffect(() => {
     if (!user) return;
     setFullName(user.fullName);
-    setClassName(user.className);
+    setStudyProgram(user.studyProgram);
     setBatchYear(String(user.batchYear));
-    setDivisionId(user.divisionId);
   }, [user]);
-
-  const activeDivisions = (bootQuery.data?.divisions ?? []).filter((d) => d.isActive);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -52,9 +45,8 @@ export function ProfilePage() {
     try {
       const payload: Record<string, unknown> = {
         fullName,
-        className,
+        studyProgram,
         batchYear: Number(batchYear),
-        divisionId,
       };
       if (newPassword) {
         payload.currentPassword = currentPassword;
@@ -79,7 +71,7 @@ export function ProfilePage() {
     <div className="space-y-6">
       <PageHeader
         title="Profile"
-        description="Perbarui identitas kelas, angkatan, divisi, dan keamanan password akun Anda."
+        description="Perbarui nama, prodi, angkatan, dan password akun Anda."
         breadcrumb={
           <PageBreadcrumb
             fallbackTo="/"
@@ -112,25 +104,25 @@ export function ProfilePage() {
             <dl className="mt-4 space-y-3 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-xs font-medium text-muted">Role</dt>
-                <dd className="m-0">
-                  <StatusChip tone={user?.role === 'LEADER' ? 'navy' : 'neutral'}>
-                    {user?.role === 'LEADER' ? 'Leader' : 'Member'}
-                  </StatusChip>
-                </dd>
+                <dd className="m-0 text-xs font-semibold text-ink">{user && enumLabel(user.role)}</dd>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-xs font-medium text-muted">NRP</dt>
                 <dd className="m-0 font-mono text-xs font-semibold text-ink tabular-nums">{user?.nrp}</dd>
               </div>
+              {user?.divisionName && (
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-xs font-medium text-muted">Memimpin Divisi</dt>
+                  <dd className="m-0 text-xs font-medium text-ink">{user.divisionName}</dd>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-xs font-medium text-muted">Divisi</dt>
-                <dd className="m-0 text-xs font-medium text-ink">{user?.divisionName}</dd>
+                <dt className="shrink-0 text-xs font-medium text-muted">Prodi</dt>
+                <dd className="m-0 text-right text-xs font-medium text-ink">{user?.studyProgram}</dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-xs font-medium text-muted">Kelas / Angkatan</dt>
-                <dd className="m-0 font-mono text-xs text-body tabular-nums">
-                  {user?.className} · {user?.batchYear}
-                </dd>
+                <dt className="text-xs font-medium text-muted">Angkatan</dt>
+                <dd className="m-0 font-mono text-xs text-ink tabular-nums">{user?.batchYear}</dd>
               </div>
             </dl>
           </div>
@@ -164,14 +156,8 @@ export function ProfilePage() {
             <Input id="prof-username" label="Username" disabled value={user?.username ?? ''} className="font-mono" />
             <Input id="prof-nrp" label="NRP" disabled value={user?.nrp ?? ''} className="font-mono" />
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Input
-              id="prof-class"
-              label="Kelas"
-              required
-              value={className}
-              onChange={(e) => setClassName(e.target.value)}
-            />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_9rem]">
+            <StudyProgramSelect id="prof-program" value={studyProgram} onChange={setStudyProgram} />
             <Input
               id="prof-batch"
               label="Angkatan"
@@ -183,13 +169,6 @@ export function ProfilePage() {
               onChange={(e) => setBatchYear(e.target.value)}
               className="font-mono"
             />
-            <Select id="prof-div" label="Divisi" value={divisionId} onChange={(e) => setDivisionId(e.target.value)}>
-              {activeDivisions.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </Select>
           </div>
 
           <div className="border-t border-chart pt-4">

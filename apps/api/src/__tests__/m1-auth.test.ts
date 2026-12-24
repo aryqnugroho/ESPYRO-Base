@@ -77,10 +77,8 @@ describe('M1 API: migrations, auth, invites, handover, bootstrap', () => {
 
     const valRes = await app.request(`/api/v1/invites/${invite.token}/validate`);
     expect(valRes.status).toBe(200);
-    const valBody = (await valRes.json()) as { valid: boolean; divisions: { id: string; code: string }[] };
+    const valBody = (await valRes.json()) as { valid: boolean };
     expect(valBody.valid).toBe(true);
-    const lela = valBody.divisions.find((d) => d.code === 'LELA')!;
-    expect(lela).toBeDefined();
 
     const regRes = await app.request('/api/v1/auth/register', {
       method: 'POST',
@@ -90,9 +88,8 @@ describe('M1 API: migrations, auth, invites, handover, bootstrap', () => {
         fullName: 'Budi Santoso',
         username: 'budi.s',
         nrp: '2123600001',
-        className: '2 D4 TE B',
+        studyProgram: 'D3 Teknik Elektronika',
         batchYear: 2025,
-        divisionId: lela.id,
         password: 'MemberPassword1!',
       }),
     });
@@ -108,9 +105,8 @@ describe('M1 API: migrations, auth, invites, handover, bootstrap', () => {
         fullName: 'Second User',
         username: 'second.u',
         nrp: '2123600002',
-        className: '2 D4 TE B',
+        studyProgram: 'D3 Teknik Elektronika',
         batchYear: 2025,
-        divisionId: lela.id,
         password: 'MemberPassword1!',
       }),
     });
@@ -137,9 +133,8 @@ describe('M1 API: migrations, auth, invites, handover, bootstrap', () => {
         fullName: 'Dup NRP',
         username: 'dup.nrp',
         nrp: '2123600001',
-        className: '2 D4 TE B',
+        studyProgram: 'D3 Teknik Elektronika',
         batchYear: 2025,
-        divisionId: lela.id,
         password: 'MemberPassword1!',
       }),
     });
@@ -189,8 +184,8 @@ describe('M1 API: migrations, auth, invites, handover, bootstrap', () => {
     };
     expect(boot.divisions.map((d) => d.code).sort()).toEqual(['FW', 'LELA']);
     expect(boot.subteams.map((s) => s.name).sort()).toEqual(['Electrical', 'Mechanical', 'Official', 'Programming']);
-    expect(boot.airframes.length).toBeGreaterThanOrEqual(2);
-    expect(boot.batteries.length).toBeGreaterThanOrEqual(2);
+    expect(boot.airframes).toEqual([]);
+    expect(boot.batteries).toEqual([]);
     expect(boot.checklists.length).toBeGreaterThanOrEqual(5);
     expect(boot.noteTemplates.length).toBeGreaterThanOrEqual(3);
     expect(boot.referenceCategories.length).toBeGreaterThanOrEqual(2);

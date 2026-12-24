@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { sign, verify } from 'hono/jwt';
-import type { UserRole } from '@espyro/shared';
+import { USER_ROLES, type UserRole } from '@espyro/shared';
 
 const SCRYPT_KEY_LEN = 64;
 
@@ -49,7 +49,7 @@ export async function signAccessToken(userId: string, role: UserRole, secret: st
 export async function verifyAccessToken(token: string, secret: string): Promise<AccessTokenPayload | null> {
   try {
     const payload = await verify(token, secret, 'HS256');
-    if (typeof payload.sub !== 'string' || (payload.role !== 'LEADER' && payload.role !== 'MEMBER')) {
+    if (typeof payload.sub !== 'string' || !USER_ROLES.includes(payload.role as UserRole)) {
       return null;
     }
     return payload as unknown as AccessTokenPayload;

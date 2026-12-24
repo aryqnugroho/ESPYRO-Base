@@ -56,8 +56,8 @@ services:
       PYTHON_BIN: /opt/venv/bin/python3
       LOG_PARSER_SCRIPT: /app/services/log-parser/parse_log.py
       TEMP_UPLOAD_DIR: /tmp/espyro-uploads
-      SEED_LEADER_EMAIL: ${SEED_LEADER_EMAIL:-leader@espyro.local}
-      SEED_LEADER_PASSWORD: ${SEED_LEADER_PASSWORD:-EspyroLeader2026!}
+      SEED_LEADER_USERNAME: ${SEED_LEADER_USERNAME:-aryanugroho}
+      SEED_LEADER_PASSWORD: ${SEED_LEADER_PASSWORD:-12345678}
     ports:
       - "3001:3001"
 

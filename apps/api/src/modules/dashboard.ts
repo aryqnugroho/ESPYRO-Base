@@ -19,17 +19,20 @@ export function createDashboardRoutes(db: AppDatabase, requireAuth: MiddlewareHa
     const noteConditions = [isNull(researchNotes.archivedAt)];
     if (divisionId) noteConditions.push(eq(researchNotes.divisionId, divisionId));
 
+    const reviewConditions = [isNull(researchNotes.archivedAt), inArray(researchNotes.status, ['DRAFT', 'NEEDS_REVIEW'])];
+    if (authUser.divisionId) reviewConditions.push(eq(researchNotes.divisionId, authUser.divisionId));
+
     const [flightRows, noteRows, batteryRows, divRows, userRows, reviewRows] = await Promise.all([
       db.select().from(flightLogs).where(and(...flightConditions)).orderBy(desc(flightLogs.createdAt)),
       db.select().from(researchNotes).where(and(...noteConditions)).orderBy(desc(researchNotes.updatedAt)),
       db.select().from(batteries).where(isNull(batteries.archivedAt)).orderBy(asc(batteries.packCode)),
       db.select().from(divisions),
       db.select({ id: users.id, fullName: users.fullName }).from(users),
-      authUser.role === 'LEADER'
+      authUser.role !== 'MEMBER'
         ? db
             .select()
             .from(researchNotes)
-            .where(and(isNull(researchNotes.archivedAt), inArray(researchNotes.status, ['DRAFT', 'NEEDS_REVIEW'])))
+            .where(and(...reviewConditions))
             .orderBy(desc(researchNotes.updatedAt))
         : Promise.resolve([]),
     ]);
