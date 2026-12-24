@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { Html5Qrcode } from 'html5-qrcode';
 import { Camera, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
+import { Banner } from '../../components/ui/Feedback';
 import { Input } from '../../components/ui/Input';
 
 interface BatteryLookup {
@@ -76,7 +77,7 @@ export function QrScannerPanel({
   }
 
   return (
-    <div className="border border-navy/40 bg-surface">
+    <div className="panel page-enter overflow-hidden">
       <div className="flex items-center justify-between border-b border-chart bg-strip px-5 py-2.5">
         <div className="flex items-center gap-2 font-sans text-sm font-semibold text-hangar">
           <Camera className="h-4 w-4 shrink-0 text-navy" strokeWidth={1.6} />
@@ -86,7 +87,7 @@ export function QrScannerPanel({
           type="button"
           onClick={onClose}
           aria-label="Tutup scanner"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-chart bg-surface text-body transition-colors duration-150 hover:border-navy/40 hover:bg-paper"
+          className="inline-flex h-11 w-11 items-center justify-center key rounded-[3px] border border-chart bg-surface text-navy hover:border-navy hover:bg-paper"
         >
           <X className="h-4 w-4" strokeWidth={1.6} />
         </button>
@@ -100,9 +101,7 @@ export function QrScannerPanel({
           <div className="space-y-2 text-sm text-body">
             <p>Arahkan kamera ke stiker QR pada pack baterai untuk langsung membuka form Quick Log.</p>
             {error && (
-              <div role="alert" className="rounded-[2px] border border-[#f5c293] bg-[#fef3e6] px-3 py-2 text-sm text-[#9a3d0a]">
-                {error}
-              </div>
+              <Banner tone="err">{error}</Banner>
             )}
           </div>
           <form onSubmit={handleManualJump} className="space-y-2">

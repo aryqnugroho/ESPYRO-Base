@@ -5,7 +5,8 @@
 @import "@astryxdesign/core/reset.css";
 @import "@astryxdesign/core/astryx.css";
 
-@theme {
+/* static: espyroTheme.ts reads these variables too, so none may be pruned as unused */
+@theme static {
   /* Core Palette synced directly from espyro-website-main */
   --color-navy: #16497b;
   --color-hangar: #0a1e33;
@@ -18,9 +19,24 @@
   --color-ink: #0e1621;
   --color-body: #273e55;
   --color-muted: #4a6684;
-  --color-ready: #2bb673;
-  --color-warn: #ff6b1a;
-  --color-danger: #c53030;
+  /* Text and icons on hangar or navy blocks */
+  --color-haze: #b9cde0;
+  /* Darker signal: the edge of yellow buttons, and yellow marks on white */
+  --color-signal-edge: #d4b000;
+  --color-signal-ink: #886d00;
+  /* One color per status. White on each passes 4.5:1, so it works as text, icon block and fill. */
+  --color-ready: #1c7a50;
+  --color-warn: #c2510c;
+  --color-danger: #b42318;
+
+  /* Elevation: rest for panels, raised for hover and signature blocks, overlay for anything floating */
+  --shadow-key: 0 1px 0 rgb(10 30 51 / 0.1), 0 1px 3px rgb(10 30 51 / 0.12);
+  --shadow-rest: 0 1px 2px rgb(10 30 51 / 0.07), 0 3px 8px -2px rgb(10 30 51 / 0.09);
+  --shadow-raised: 0 2px 4px rgb(10 30 51 / 0.08), 0 10px 20px -6px rgb(10 30 51 / 0.2);
+  --shadow-overlay: 0 4px 10px rgb(10 30 51 / 0.1), 0 20px 44px -10px rgb(10 30 51 / 0.32);
+  --inset-shadow-field: inset 0 1px 2px rgb(10 30 51 / 0.07);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Typography */
   --font-sans: "Inter", system-ui, sans-serif;
@@ -86,6 +102,91 @@
   }
 }
 
+@layer components {
+  /* The one raised surface. Boxes inside a panel stay flat: a border or bg-paper, never another shadow. */
+  .panel,
+  .astryx-card {
+    border: 1px solid var(--color-chart);
+    border-radius: 3px;
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-rest);
+  }
+
+  /* Physical key: sits slightly proud of the panel and goes down when pressed */
+  .key,
+  .astryx-button {
+    transition:
+      transform 120ms var(--ease-out),
+      box-shadow 120ms var(--ease-out),
+      background-color 150ms ease-out,
+      border-color 150ms ease-out,
+      opacity 150ms ease-out;
+  }
+  .key,
+  .astryx-button:not([data-variant="ghost"], :disabled) {
+    box-shadow: var(--shadow-key);
+  }
+  .key:active:not(:disabled),
+  .astryx-button:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: inset 0 1px 3px rgb(10 30 51 / 0.2);
+  }
+
+  /* Clickable card. The parent link is the hover target and stays still, so the edge cannot flicker. */
+  .lift {
+    transition:
+      transform 200ms var(--ease-out),
+      box-shadow 200ms var(--ease-out),
+      border-color 200ms ease-out;
+  }
+  @media (hover: hover) {
+    .group:hover > .lift {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--color-navy) 45%, var(--color-chart));
+      box-shadow: var(--shadow-raised);
+    }
+  }
+  .group:active > .lift {
+    transform: none;
+    box-shadow: var(--shadow-key);
+  }
+
+  .select-chevron {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2316497b' stroke-width='1.6'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+  }
+
+  input[type="checkbox"] {
+    appearance: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    border: 1.5px solid var(--color-muted);
+    border-radius: 3px;
+    background: var(--color-surface) center / 0 no-repeat
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='m2.2 6.3 2.6 2.6 5-5.6'/%3E%3C/svg%3E");
+    transition:
+      background-color 140ms ease-out,
+      border-color 140ms ease-out,
+      background-size 180ms var(--ease-out);
+  }
+  input[type="checkbox"]:checked {
+    border-color: var(--color-navy);
+    background-color: var(--color-navy);
+    background-size: 100%;
+  }
+  /* Forced colors drops background images, so hand the control back to the system */
+  @media (forced-colors: active) {
+    input[type="checkbox"],
+    .select-chevron {
+      appearance: auto;
+    }
+  }
+}
+
 /* Operational motion synced from espyro-website-main (snappy 220ms route enter + subtle shimmer) */
 @keyframes espyro-page-in {
   from {
@@ -99,7 +200,19 @@
 }
 
 .page-enter {
-  animation: espyro-page-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: espyro-page-in 220ms var(--ease-out) backwards;
+}
+
+/* Account menu grows out of its button */
+@keyframes espyro-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.menu-enter {
+  transform-origin: top right;
+  animation: espyro-menu-in 160ms var(--ease-out);
 }
 
 @keyframes espyro-shimmer {
@@ -112,7 +225,7 @@
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #eaf0f6 25%, #f5f7fa 50%, #eaf0f6 75%);
+  background: linear-gradient(90deg, var(--color-strip) 25%, var(--color-paper) 50%, var(--color-strip) 75%);
   background-size: 200% 100%;
   animation: espyro-shimmer 1.6s ease-in-out infinite;
 }
@@ -121,12 +234,12 @@
    display and overlay transition discretely so the closing frames stay on screen. */
 .espyro-dialog {
   opacity: 0;
-  transform: translateY(8px) scale(0.98);
+  transform: var(--dialog-from, translateY(8px) scale(0.98));
   transition:
     opacity 180ms ease-out,
-    transform 180ms ease-out,
-    overlay 180ms ease-out allow-discrete,
-    display 180ms ease-out allow-discrete;
+    transform 220ms var(--ease-out),
+    overlay 220ms ease-out allow-discrete,
+    display 220ms ease-out allow-discrete;
 }
 .espyro-dialog[open] {
   opacity: 1;
@@ -138,17 +251,21 @@
   transition:
     background-color 180ms ease-out,
     backdrop-filter 180ms ease-out,
-    overlay 180ms ease-out allow-discrete,
-    display 180ms ease-out allow-discrete;
+    overlay 220ms ease-out allow-discrete,
+    display 220ms ease-out allow-discrete;
 }
 .espyro-dialog[open]::backdrop {
   background-color: rgba(10, 30, 51, 0.35);
   backdrop-filter: blur(4px);
 }
+/* Side sheet: same dialog, enters from the right edge */
+.espyro-drawer {
+  --dialog-from: translateX(100%);
+}
 @starting-style {
   .espyro-dialog[open] {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: var(--dialog-from, translateY(8px) scale(0.98));
   }
   .espyro-dialog[open]::backdrop {
     background-color: rgba(10, 30, 51, 0);
@@ -169,19 +286,16 @@
   .page-enter {
     animation: none;
   }
+  .espyro-dialog,
+  .key,
+  .astryx-button,
+  .lift {
+    transform: none !important;
+  }
   .skeleton-shimmer {
     animation: none;
-    background: #eaf0f6;
+    background: var(--color-strip);
   }
-}
-
-/* Elevation reserved strictly for floating overlays and framed auth sheet */
-.shadow-sheet {
-  box-shadow: 0 10px 32px rgba(10, 30, 51, 0.09);
-}
-
-.shadow-popover {
-  box-shadow: 0 10px 28px rgba(10, 30, 51, 0.14);
 }
 
 .tabular-telemetry {
@@ -201,8 +315,8 @@
     position: fixed;
     left: 16px;
     top: 16px;
-    border: 1px solid #0e1621 !important;
-    background: #ffffff !important;
+    border: 1px solid var(--color-ink) !important;
+    background: var(--color-surface) !important;
     box-shadow: none !important;
   }
 }
@@ -222,10 +336,10 @@
   --bn-accent-color: var(--color-navy);
   --bn-focus-ring-color: var(--color-navy);
   --bn-font-family-default: var(--font-sans);
-  --bn-radius-small: 2px;
-  --bn-radius-medium: 2px;
-  --bn-radius-large: 0px;
-  --bn-shadow-default: 0 10px 28px rgba(10, 30, 51, 0.14);
+  --bn-radius-small: 3px;
+  --bn-radius-medium: 3px;
+  --bn-radius-large: 3px;
+  --bn-shadow-default: var(--shadow-overlay);
 }
 /* Bottom padding keeps the last block clear of the fixed mobile toolbar */
 .espyro-blocknote .bn-editor {

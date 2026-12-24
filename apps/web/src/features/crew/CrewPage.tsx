@@ -5,7 +5,7 @@ import { Copy, Link2, Trash2, UserPlus } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
 import { CrewCard } from '../../components/ui/CrewCard';
-import { Skeleton } from '../../components/ui/Feedback';
+import { Banner, Skeleton } from '../../components/ui/Feedback';
 import { Input, Select } from '../../components/ui/Input';
 import { Logbook } from '../../components/ui/Logbook';
 import { StatusChip } from '../../components/ui/StatusChip';
@@ -174,14 +174,9 @@ export function CrewPage() {
       />
 
       {feedback && (
-        <div
-          role={feedback.tone === 'err' ? 'alert' : 'status'}
-          className={`rounded-[2px] border px-4 py-3 text-sm ${
-            feedback.tone === 'err' ? 'border-[#f5c2c2] bg-[#fdecec] text-[#9b1c1c]' : 'border-[#9ad8b8] bg-[#e6f6ee] text-[#13653f]'
-          }`}
-        >
+        <Banner tone={feedback.tone} className="shadow-rest">
           {feedback.text}
-        </div>
+        </Banner>
       )}
 
       <section className="space-y-4">
@@ -192,7 +187,7 @@ export function CrewPage() {
         {usersQuery.isLoading ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-48 w-full border border-chart" />
+              <Skeleton key={i} className="h-48 w-full" />
             ))}
           </div>
         ) : (
@@ -255,7 +250,7 @@ export function CrewPage() {
             </Button>
           </div>
           {showLeaderForm && (
-            <form onSubmit={handleCreateLeader} className="space-y-4 border border-chart bg-surface p-5">
+            <form onSubmit={handleCreateLeader} className="panel page-enter space-y-4 p-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Input id="dl-name" label="Nama Lengkap" required minLength={2} value={leaderForm.fullName} onChange={(e) => setField('fullName', e.target.value)} />
                 <Input id="dl-username" label="Username (untuk login)" required minLength={3} autoComplete="off" autoCapitalize="none" value={leaderForm.username} onChange={(e) => setField('username', e.target.value)} className="font-mono" />
@@ -298,7 +293,7 @@ export function CrewPage() {
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
               <form
                 onSubmit={handleCreateInvite}
-                className="border border-chart bg-surface lg:col-span-4"
+                className="panel lg:col-span-4"
               >
                 <h2 className="border-b border-chart px-5 py-3 font-display text-base font-semibold text-hangar">Buat Link Undangan</h2>
                 <div className="space-y-4 p-5">
@@ -350,7 +345,7 @@ export function CrewPage() {
                   rows={(invitesQuery.data?.items ?? []).map((inv) => {
                     const expired = new Date(inv.expiresAt).getTime() <= Date.now();
                     const exhausted = inv.maxUses !== null && inv.usedCount >= inv.maxUses;
-                    const statusTone = inv.revokedAt ? 'danger' : expired || exhausted ? 'warn' : 'ready';
+                    const statusTone = inv.revokedAt || expired || exhausted ? 'neutral' : 'ready';
                     const statusLabel = inv.revokedAt ? 'Revoked' : expired ? 'Expired' : exhausted ? 'Used Up' : 'Active';
                     const actionBtns = (
                       <div className="flex flex-wrap justify-end gap-2">
@@ -367,7 +362,7 @@ export function CrewPage() {
                           <Button
                             variant="ghost"
                             onClick={() => revokeInvite.mutate(inv.id)}
-                            icon={<Trash2 className="h-3.5 w-3.5 shrink-0 text-[#9b1c1c]" strokeWidth={1.6} aria-hidden="true" />}
+                            icon={<Trash2 className="h-3.5 w-3.5 shrink-0 text-danger" strokeWidth={1.6} aria-hidden="true" />}
                           >
                             Revoke
                           </Button>

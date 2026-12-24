@@ -4,22 +4,22 @@ import { Button as AstryxButton } from '@astryxdesign/core/Button';
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'subtle' | 'danger';
 
 const BASE_CLASSES =
-  'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[3px] px-4 font-sans text-sm font-semibold whitespace-nowrap transition-all duration-150';
+  'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[3px] px-4 font-sans text-sm font-semibold whitespace-nowrap';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-signal text-ink border border-[#d4b000] hover:bg-signal-hover hover:border-hangar active:scale-[0.985]',
+    'key bg-signal text-ink border border-signal-edge hover:bg-signal-hover hover:border-hangar',
   secondary:
-    'bg-navy text-surface border border-navy hover:bg-hangar hover:border-hangar active:scale-[0.985]',
+    'key bg-navy text-surface border border-navy hover:bg-hangar hover:border-hangar',
   ghost:
-    'bg-surface text-navy border border-chart hover:bg-strip hover:border-navy active:scale-[0.985]',
+    'key bg-surface text-navy border border-chart hover:bg-strip hover:border-navy',
   subtle:
-    'bg-transparent text-navy border border-transparent hover:bg-strip active:scale-[0.985]',
+    'bg-transparent text-navy border border-transparent transition-colors duration-150 hover:bg-strip',
   danger:
-    'bg-danger text-surface border border-danger hover:bg-[#9b1c1c] active:scale-[0.985]',
+    'key bg-danger text-surface border border-danger hover:brightness-90',
 };
 
-// For elements that must look like a button but cannot be one, such as a file input label.
+// For links and file input labels that must look like a button.
 export function buttonClass(variant: ButtonVariant) {
   return `${BASE_CLASSES} ${VARIANT_CLASSES[variant]}`;
 }

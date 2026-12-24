@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { BRAND_ASSETS } from '../../config/brandAssets';
 import { Contours, Feathers, Star } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
+import { Banner } from '../../components/ui/Feedback';
 import { Input } from '../../components/ui/Input';
 import { ApiError } from '../../lib/api';
 import { useAuth } from './AuthContext';
@@ -31,10 +32,10 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-paper p-4 sm:p-6 lg:p-8">
-      <div className="shadow-sheet grid w-full max-w-[920px] grid-cols-1 overflow-hidden border border-chart bg-surface lg:grid-cols-12">
+      <div className="grid w-full max-w-[920px] grid-cols-1 overflow-hidden rounded-[3px] border border-chart bg-surface shadow-overlay lg:grid-cols-12">
         {/* Left Hangar Deep Identity Column (synced from espyro-website-main) */}
         <section className="relative isolate flex flex-col justify-between overflow-hidden bg-hangar p-8 text-white lg:col-span-5 lg:p-10">
-          <Contours className="-z-10 text-[#a5c0df] opacity-[0.14]" />
+          <Contours className="-z-10 text-haze opacity-[0.14]" />
 
           <div className="space-y-5">
             <div className="flex items-center gap-3">
@@ -65,7 +66,7 @@ export function LoginPage() {
                 ESPYRO Base
               </h1>
               <Feathers className="mt-3 text-signal" />
-              <p className="mt-3 text-sm leading-relaxed text-[#d2deec]">
+              <p className="mt-3 text-sm leading-relaxed text-haze">
                 Ruang kerja internal untuk dokumentasi riset, log penerbangan, dan siklus baterai tim UAV PENS.
               </p>
             </div>
@@ -77,7 +78,7 @@ export function LoginPage() {
                 <Star size={9} className="text-signal" />
                 <span>Flight Logs</span>
               </dt>
-              <dd className="mt-1 pl-4 text-xs leading-relaxed text-[#b9cde0]">
+              <dd className="mt-1 pl-4 text-xs leading-relaxed text-haze">
                 Checklist pre-flight dinamis dan parsing .bin/.tlog dengan override manual.
               </dd>
             </div>
@@ -86,7 +87,7 @@ export function LoginPage() {
                 <Star size={9} className="text-signal" />
                 <span>Battery Registry</span>
               </dt>
-              <dd className="mt-1 pl-4 text-xs leading-relaxed text-[#b9cde0]">
+              <dd className="mt-1 pl-4 text-xs leading-relaxed text-haze">
                 Pelacakan siklus Skema A, pengingat storage 72 jam, dan label QR siap cetak.
               </dd>
             </div>
@@ -95,7 +96,7 @@ export function LoginPage() {
                 <Star size={9} className="text-signal" />
                 <span>Knowledge Base</span>
               </dt>
-              <dd className="mt-1 pl-4 text-xs leading-relaxed text-[#b9cde0]">
+              <dd className="mt-1 pl-4 text-xs leading-relaxed text-haze">
                 Catatan riset bergaya dokumen dengan riwayat revisi otomatis dan mode offline.
               </dd>
             </div>
@@ -109,7 +110,7 @@ export function LoginPage() {
               height={24}
               className="h-6 w-auto shrink-0 object-contain"
             />
-            <span className="font-sans text-xs text-[#b9cde0]">
+            <span className="font-sans text-xs text-haze">
               Politeknik Elektronika Negeri Surabaya
             </span>
           </div>
@@ -133,9 +134,7 @@ export function LoginPage() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div role="alert" className="border border-[#f0bcbc] bg-[#fdecec] px-3.5 py-2.5 text-sm text-[#9b1c1c]">
-                  {error}
-                </div>
+                <Banner tone="err">{error}</Banner>
               )}
 
               <Input
@@ -147,7 +146,7 @@ export function LoginPage() {
                 autoCapitalize="none"
                 autoCorrect="off"
                 required
-                placeholder="cth. leader"
+                placeholder="Masukkan username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />

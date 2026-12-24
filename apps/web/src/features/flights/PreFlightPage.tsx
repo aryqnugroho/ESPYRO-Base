@@ -1,9 +1,10 @@
+import { enumLabel } from '@espyro/shared';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
-import { EmptyState, Skeleton } from '../../components/ui/Feedback';
+import { Banner, EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { Input, Select } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
 import { StatusChip } from '../../components/ui/StatusChip';
@@ -162,16 +163,12 @@ export function PreFlightPage() {
       ) : (
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Mission & Hardware Setup */}
-        <section className="space-y-5 border border-chart bg-surface p-5 sm:p-6 lg:col-span-7">
+        <section className="panel space-y-5 p-5 sm:p-6 lg:col-span-7">
           {error && (
-            <div role="alert" className="rounded-[2px] bg-[#fdecec] px-3.5 py-2.5 text-sm text-[#9b1c1c]">
-              {error}
-            </div>
+            <Banner tone="err">{error}</Banner>
           )}
           {offlineSaved && (
-            <div role="status" className="rounded-[2px] bg-[#fef3e6] px-3.5 py-2.5 text-sm text-[#9a3d0a]">
-              {offlineSaved}
-            </div>
+            <Banner tone="warn">{offlineSaved}</Banner>
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -205,7 +202,7 @@ export function PreFlightPage() {
             <Select id="pf-bat" label="Battery Pack" required value={batteryId} onChange={(e) => setBatteryId(e.target.value)}>
               {batteries.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.packCode} ({b.cellConfig} · {b.chargeState})
+                  {b.packCode} ({b.cellConfig} · {enumLabel(b.chargeState)})
                 </option>
               ))}
             </Select>
@@ -255,12 +252,18 @@ export function PreFlightPage() {
         </section>
 
         {/* Right: Sticky Dynamic Pre-Flight Checklist */}
-        <aside className="self-start border border-chart bg-surface lg:sticky lg:top-[calc(5rem+var(--strip-h,0rem))] lg:col-span-5">
-          <div className="flex items-center justify-between gap-2 border-b border-chart px-5 py-3">
+        <aside className="panel self-start overflow-hidden lg:sticky lg:top-[calc(5rem+var(--strip-h,0rem))] lg:col-span-5">
+          <div className="flex items-center justify-between gap-2 px-5 py-3">
             <h2 className="font-display text-base font-semibold text-hangar">Pre-Flight Checklist</h2>
             <StatusChip tone={checkedCount === checklistItems.length && checklistItems.length > 0 ? 'ready' : 'neutral'}>
               {checkedCount} / {checklistItems.length} selesai
             </StatusChip>
+          </div>
+          <div aria-hidden="true" className="h-1 bg-strip">
+            <div
+              className="h-full origin-left bg-ready transition-transform duration-200 ease-out"
+              style={{ transform: `scaleX(${checklistItems.length ? checkedCount / checklistItems.length : 0})` }}
+            />
           </div>
           <div className="divide-y divide-chart">
             {checklistItems.length === 0 ? (
@@ -275,9 +278,8 @@ export function PreFlightPage() {
                     type="checkbox"
                     checked={Boolean(checkedMap[c.id])}
                     onChange={(e) => setCheckedMap((prev) => ({ ...prev, [c.id]: e.target.checked }))}
-                    className="h-4 w-4 shrink-0 accent-navy"
                   />
-                  <span className="text-sm text-ink">{c.label}</span>
+                  <span className={`text-sm transition-colors duration-150 ${checkedMap[c.id] ? 'text-muted' : 'text-ink'}`}>{c.label}</span>
                 </label>
               ))
             )}

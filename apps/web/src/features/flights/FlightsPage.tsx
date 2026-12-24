@@ -5,9 +5,10 @@ import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
 import { PlaneTakeoff } from 'lucide-react';
-import { PageHeader, Star } from '../../components/ui/AviationMotifs';
+import { PageHeader } from '../../components/ui/AviationMotifs';
+import { buttonClass } from '../../components/ui/Button';
 import { Logbook } from '../../components/ui/Logbook';
-import { StatusChip } from '../../components/ui/StatusChip';
+import { EnumChip } from '../../components/ui/StatusChip';
 import { apiRequest } from '../../lib/api';
 import { useBootstrap } from '../../offline/useBootstrap';
 
@@ -76,7 +77,7 @@ export function FlightsPage() {
         actions={
           <Link
             to="/flights/preflight"
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[3px] border border-[#d4b000] bg-signal px-4 font-sans text-sm font-semibold whitespace-nowrap text-ink transition-colors duration-150 hover:border-hangar hover:bg-signal-hover"
+            className={buttonClass('primary')}
           >
             <PlaneTakeoff className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
             <span>Start Pre-Flight</span>
@@ -91,10 +92,13 @@ export function FlightsPage() {
             {activeFlights.map((f) => (
               <div
                 key={f.id}
-                className="flex items-center justify-between gap-3 border-2 border-signal bg-surface p-4"
+                className="panel flex items-center justify-between gap-3 p-4"
               >
                 <div className="min-w-0">
-                  <div className="font-mono text-xs font-semibold text-navy">{f.flightCode}</div>
+                  <div className="mb-1 flex items-center gap-2">
+                    <span className="font-mono text-xs font-semibold text-navy">{f.flightCode}</span>
+                    <EnumChip status="IN_FLIGHT" />
+                  </div>
                   <div className="truncate font-display text-base font-semibold text-ink">{f.missionTitle}</div>
                   <div className="truncate font-mono text-xs text-muted tabular-nums">
                     {f.componentSnapshotJson.airframeRegCode ?? f.componentSnapshotJson.airframeName} ·{' '}
@@ -103,7 +107,7 @@ export function FlightsPage() {
                 </div>
                 <Link
                   to={`/flights/${f.id}`}
-                  className="inline-flex min-h-11 shrink-0 items-center rounded-[3px] border border-[#d4b000] bg-signal px-4 font-sans text-sm font-semibold whitespace-nowrap text-ink hover:bg-signal-hover"
+                  className={buttonClass('primary')}
                 >
                   Complete
                 </Link>
@@ -157,20 +161,27 @@ export function FlightsPage() {
           action: (
             <Link
               to="/flights/preflight"
-              className="inline-flex min-h-11 items-center rounded-[3px] border border-[#d4b000] bg-signal px-4 font-sans text-sm font-semibold whitespace-nowrap text-ink"
+              className={buttonClass('primary')}
             >
               Start Pre-Flight
             </Link>
           ),
         }}
         rows={items.map((f) => {
-          const sourceTone = f.status === 'IN_FLIGHT' ? 'warn' : f.dataSource === 'MANUAL' ? 'neutral' : 'navy';
-          const sourceLabel = f.status === 'IN_FLIGHT' ? 'In Flight' : f.dataSource === 'MANUAL' ? 'Manual' : `Log ${f.dataSource.replace('_PARSED', '')}`;
+          const sourceEl =
+            f.status === 'IN_FLIGHT' ? (
+              <EnumChip status="IN_FLIGHT" />
+            ) : (
+              <span className="text-sm whitespace-nowrap text-body">
+                {f.dataSource === 'MANUAL' ? 'Manual' : `Log ${f.dataSource.replace('_PARSED', '')}`}
+                {f.manualOverrideFields.length > 0 && ', dikoreksi'}
+              </span>
+            );
           const droppingEl =
             f.droppingResult === 'NONE' ? (
               <span className="font-mono text-sm text-muted">-</span>
             ) : (
-              <StatusChip tone={f.droppingResult === 'TEPAT' ? 'ready' : 'danger'}>{f.droppingResult}</StatusChip>
+              <EnumChip status={f.droppingResult} />
             );
 
           return {
@@ -192,23 +203,16 @@ export function FlightsPage() {
                 {f.maxRangeM !== null ? `${(f.maxRangeM / 1000).toFixed(2)} km` : '-'}
               </span>,
               <span key="mah" className="font-mono text-sm whitespace-nowrap tabular-nums">{f.powerConsumedMah ?? '-'}</span>,
-              <div key="s" className="flex flex-wrap gap-1.5">
-                <StatusChip tone={sourceTone}>{sourceLabel}</StatusChip>
-                {f.manualOverrideFields.length > 0 && <StatusChip tone="warn">Override</StatusChip>}
-              </div>,
+              sourceEl,
               droppingEl,
             ],
             mobileCard: (
               <Link to={`/flights/${f.id}`} className="block space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-sm font-semibold text-navy">{f.flightCode}</span>
-                  <div className="flex items-center gap-1.5">
-                    <StatusChip tone={sourceTone}>{sourceLabel}</StatusChip>
-                    {f.droppingResult !== 'NONE' && (
-                      <StatusChip tone={f.droppingResult === 'TEPAT' ? 'ready' : 'danger'}>
-                        {f.droppingResult}
-                      </StatusChip>
-                    )}
+                  <div className="flex items-center gap-2">
+                    {sourceEl}
+                    {f.droppingResult !== 'NONE' && <EnumChip status={f.droppingResult} />}
                   </div>
                 </div>
                 <div>
@@ -219,7 +223,7 @@ export function FlightsPage() {
                     {f.componentSnapshotJson.batteryCode}
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2 border border-chart bg-paper p-2.5 text-center">
+                <div className="grid grid-cols-3 gap-2 rounded-[3px] border border-chart bg-paper p-2.5 text-center">
                   <div>
                     <div className="font-sans text-xs font-medium text-muted">Air</div>
                     <div className="font-mono text-sm font-semibold text-ink tabular-nums">

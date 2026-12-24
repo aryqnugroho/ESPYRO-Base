@@ -1,13 +1,14 @@
-import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { enumLabel } from '@espyro/shared';
 import { Plus, Trash2 } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
+import { Banner } from '../../components/ui/Feedback';
 import { Input, Select } from '../../components/ui/Input';
 import { Logbook } from '../../components/ui/Logbook';
-import { StatusChip } from '../../components/ui/StatusChip';
+import { ActiveState } from '../../components/ui/StatusChip';
+import { Tabs } from '../../components/ui/Tabs';
 import { ApiError, apiRequest } from '../../lib/api';
 
 type SettingsTab = 'taxonomy' | 'hangar' | 'checklists' | 'templates';
@@ -165,30 +166,17 @@ export function SettingsPage() {
       />
 
       {banner && (
-        <div
-          role={banner.tone === 'err' ? 'alert' : 'status'}
-          className={`flex items-center justify-between rounded-[2px] border px-4 py-2.5 text-sm ${
-            banner.tone === 'err' ? 'border-danger bg-[#fdecec] text-[#9b1c1c]' : 'border-navy bg-strip text-hangar'
-          }`}
-        >
-          <span>{banner.text}</span>
-          <button type="button" onClick={() => setBanner(null)} className="font-mono text-xs uppercase underline">
-            Tutup
-          </button>
-        </div>
+        <Banner tone={banner.tone} onClose={() => setBanner(null)} className="shadow-rest">
+          {banner.text}
+        </Banner>
       )}
 
-      <TabList value={tab} onChange={(v) => setTab(v as typeof tab)} hasDivider>
-        {TABS.map((t) => (
-          <Tab key={t.id} value={t.id} label={t.label} />
-        ))}
-      </TabList>
-
+      <Tabs label="Bagian Settings" value={tab} onChange={setTab} items={TABS}>
       {tab === 'taxonomy' && (
         <div className="space-y-8">
           <section className="space-y-3">
             <h2 className="font-display text-lg font-semibold text-ink">Divisions</h2>
-            <form onSubmit={submitDiv} className="grid grid-cols-1 items-end gap-3 border border-chart bg-surface p-4 sm:grid-cols-4">
+            <form onSubmit={submitDiv} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-4">
               <div className="sm:col-span-2"><Input id="div-name" label="Nama Divisi" required placeholder="cth. VTOL" value={divName} onChange={(e) => setDivName(e.target.value)} /></div>
               <Input id="div-code" label="Kode" required placeholder="VTOL" value={divCode} onChange={(e) => setDivCode(e.target.value)} className="font-mono uppercase" />
               <Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Division</Button>
@@ -201,7 +189,7 @@ export function SettingsPage() {
                 cells: [
                   <span key="c" className="font-mono font-semibold text-ink">{d.code}</span>,
                   d.name,
-                  <StatusChip key="s" tone={d.isActive ? 'ready' : 'neutral'}>{d.isActive ? 'Active' : 'Inactive'}</StatusChip>,
+                  <ActiveState key="s" active={d.isActive} />,
                   <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/divisions/${d.id}`, method: 'PATCH', body: { isActive: !d.isActive } })}>
                     {d.isActive ? 'Disable' : 'Enable'}
                   </Button>,
@@ -212,7 +200,7 @@ export function SettingsPage() {
 
           <section className="space-y-3">
             <h2 className="font-display text-lg font-semibold text-ink">Sub-teams</h2>
-            <form onSubmit={submitSub} className="grid grid-cols-1 items-end gap-3 border border-chart bg-surface p-4 sm:grid-cols-3">
+            <form onSubmit={submitSub} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-3">
               <div className="sm:col-span-2"><Input id="sub-name" label="Nama Sub-tim" required placeholder="cth. Avionics" value={subName} onChange={(e) => setSubName(e.target.value)} /></div>
               <Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Sub-team</Button>
             </form>
@@ -223,7 +211,7 @@ export function SettingsPage() {
                 id: s.id,
                 cells: [
                   s.name,
-                  <StatusChip key="s" tone={s.isActive ? 'ready' : 'neutral'}>{s.isActive ? 'Active' : 'Inactive'}</StatusChip>,
+                  <ActiveState key="s" active={s.isActive} />,
                   <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/subteams/${s.id}`, method: 'PATCH', body: { isActive: !s.isActive } })}>
                     {s.isActive ? 'Disable' : 'Enable'}
                   </Button>,
@@ -234,11 +222,11 @@ export function SettingsPage() {
 
           <section className="space-y-3">
             <h2 className="font-display text-lg font-semibold text-ink">Season & Topic Tags</h2>
-            <form onSubmit={submitTag} className="grid grid-cols-1 items-end gap-3 border border-chart bg-surface p-4 sm:grid-cols-4">
+            <form onSubmit={submitTag} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-4">
               <div className="sm:col-span-2"><Input id="tag-name" label="Nama Tag" required placeholder="cth. KRTI 2027" value={tagName} onChange={(e) => setTagName(e.target.value)} /></div>
               <Select id="tag-cat" label="Kategori" value={tagCat} onChange={(e) => setTagCat(e.target.value as 'SEASON' | 'TOPIC')}>
-                <option value="SEASON">SEASON</option>
-                <option value="TOPIC">TOPIC</option>
+                <option value="SEASON">Season</option>
+                <option value="TOPIC">Topic</option>
               </Select>
               <Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Tag</Button>
             </form>
@@ -249,8 +237,8 @@ export function SettingsPage() {
                 id: t.id,
                 cells: [
                   t.name,
-                  <StatusChip key="c" tone="navy">{enumLabel(t.category)}</StatusChip>,
-                  <StatusChip key="s" tone={t.isActive ? 'ready' : 'neutral'}>{t.isActive ? 'Active' : 'Inactive'}</StatusChip>,
+                  enumLabel(t.category),
+                  <ActiveState key="s" active={t.isActive} />,
                   <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/tags/${t.id}`, method: 'PATCH', body: { isActive: !t.isActive } })}>
                     {t.isActive ? 'Disable' : 'Enable'}
                   </Button>,
@@ -265,7 +253,7 @@ export function SettingsPage() {
         <div className="space-y-8">
           <section className="space-y-3">
             <h2 className="font-display text-lg font-semibold text-ink">Airframes</h2>
-            <form onSubmit={submitAirframe} className="grid grid-cols-1 items-end gap-3 border border-chart bg-surface p-4 sm:grid-cols-3">
+            <form onSubmit={submitAirframe} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-3">
               <Input id="af-code" label="Reg Code" required placeholder="ESP-LL-27" value={afCode} onChange={(e) => setAfCode(e.target.value)} className="font-mono uppercase" />
               <Input id="af-name" label="Nama Airframe" required placeholder="LELA Long Range V2" value={afName} onChange={(e) => setAfName(e.target.value)} />
               <Select id="af-div" label="Divisi" value={afDiv || activeDivs[0]?.id || ''} onChange={(e) => setAfDiv(e.target.value)}>
@@ -305,9 +293,9 @@ export function SettingsPage() {
                     value={a.status}
                     onChange={(e) => mutate.mutate({ path: `/settings/airframes/${a.id}`, method: 'PATCH', body: { status: e.target.value } })}
                   >
-                    <option value="OPERATIONAL">OPERATIONAL</option>
-                    <option value="MAINTENANCE">MAINTENANCE</option>
-                    <option value="RETIRED">RETIRED</option>
+                    <option value="OPERATIONAL">Operational</option>
+                    <option value="MAINTENANCE">Maintenance</option>
+                    <option value="RETIRED">Retired</option>
                   </Select>,
                   <Button
                     key="d"
@@ -325,7 +313,7 @@ export function SettingsPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <section className="space-y-3">
               <h2 className="font-display text-lg font-semibold text-ink">Motors</h2>
-              <form onSubmit={submitMotor} className="grid grid-cols-1 items-end gap-3 border border-chart bg-surface p-4 sm:grid-cols-2">
+              <form onSubmit={submitMotor} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-2">
                 <div className="sm:col-span-2"><Input id="m-name" label="Nama Motor" required placeholder="cth. SunnySky X2820 800KV" value={motorName} onChange={(e) => setMotorName(e.target.value)} /></div>
                 <Input id="m-kv" label="KV" type="number" placeholder="800" value={motorKv} onChange={(e) => setMotorKv(e.target.value)} className="font-mono" />
                 <Input id="m-watt" label="Max Power (W)" type="number" placeholder="900" value={motorWatt} onChange={(e) => setMotorWatt(e.target.value)} className="font-mono" />
@@ -338,7 +326,7 @@ export function SettingsPage() {
                   id: m.id,
                   cells: [
                     m.name,
-                    <StatusChip key="s" tone={m.isActive ? 'ready' : 'neutral'}>{m.isActive ? 'Active' : 'Inactive'}</StatusChip>,
+                    <ActiveState key="s" active={m.isActive} />,
                     <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/motors/${m.id}`, method: 'PATCH', body: { isActive: !m.isActive } })}>
                       {m.isActive ? 'Disable' : 'Enable'}
                     </Button>,
@@ -349,7 +337,7 @@ export function SettingsPage() {
 
             <section className="space-y-3">
               <h2 className="font-display text-lg font-semibold text-ink">Propellers</h2>
-              <form onSubmit={submitProp} className="grid grid-cols-1 items-end gap-3 border border-chart bg-surface p-4 sm:grid-cols-2">
+              <form onSubmit={submitProp} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-2">
                 <div className="sm:col-span-2"><Input id="p-name" label="Nama Propeller" required placeholder="cth. APC 15x8E" value={propName} onChange={(e) => setPropName(e.target.value)} /></div>
                 <Input id="p-dia" label="Diameter (in)" type="number" step="0.1" placeholder="15" value={propDia} onChange={(e) => setPropDia(e.target.value)} className="font-mono" />
                 <Input id="p-pit" label="Pitch (in)" type="number" step="0.1" placeholder="8" value={propPitch} onChange={(e) => setPropPitch(e.target.value)} className="font-mono" />
@@ -362,7 +350,7 @@ export function SettingsPage() {
                   id: p.id,
                   cells: [
                     p.name,
-                    <StatusChip key="s" tone={p.isActive ? 'ready' : 'neutral'}>{p.isActive ? 'Active' : 'Inactive'}</StatusChip>,
+                    <ActiveState key="s" active={p.isActive} />,
                     <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/propellers/${p.id}`, method: 'PATCH', body: { isActive: !p.isActive } })}>
                       {p.isActive ? 'Disable' : 'Enable'}
                     </Button>,
@@ -377,7 +365,7 @@ export function SettingsPage() {
       {tab === 'checklists' && (
         <section className="space-y-4">
           <h2 className="font-display text-lg font-semibold text-ink">Pre-Flight Checklist Builder</h2>
-          <form onSubmit={submitChecklist} className="grid grid-cols-1 items-end gap-3 border border-chart bg-surface p-4 sm:grid-cols-4">
+          <form onSubmit={submitChecklist} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-4">
             <div className="sm:col-span-2"><Input id="chk-label" label="Item Checklist" required placeholder="cth. Cek CG pesawat sesuai tanda sayap" value={chkLabel} onChange={(e) => setChkLabel(e.target.value)} /></div>
             <Select id="chk-div" label="Divisi" value={chkDiv} onChange={(e) => setChkDiv(e.target.value)}>
               <option value="">Global (Semua Divisi)</option>
@@ -393,11 +381,9 @@ export function SettingsPage() {
               id: item.id,
               cells: [
                 <span key="o" className="font-mono tabular-nums">{item.sortOrder}</span>,
-                <StatusChip key="sc" tone={item.divisionId ? 'navy' : 'neutral'}>
-                  {item.divisionId ? (divMap.get(item.divisionId) ?? 'Divisi') : 'Semua divisi'}
-                </StatusChip>,
+                item.divisionId ? (divMap.get(item.divisionId) ?? 'Divisi') : 'Semua divisi',
                 item.label,
-                <StatusChip key="st" tone={item.isActive ? 'ready' : 'neutral'}>{item.isActive ? 'Active' : 'Inactive'}</StatusChip>,
+                <ActiveState key="st" active={item.isActive} />,
                 <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/checklists/${item.id}`, method: 'PATCH', body: { isActive: !item.isActive } })}>
                   {item.isActive ? 'Disable' : 'Enable'}
                 </Button>,
@@ -411,7 +397,7 @@ export function SettingsPage() {
         <div className="space-y-8">
           <section className="space-y-3">
             <h2 className="font-display text-lg font-semibold text-ink">Research Note Templates</h2>
-            <form onSubmit={submitTemplate} className="grid grid-cols-1 items-end gap-3 border border-chart bg-surface p-4 sm:grid-cols-2">
+            <form onSubmit={submitTemplate} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-2">
               <Input id="tpl-name" label="Nama Template" required placeholder="cth. Post-Crash Root Cause" value={tplName} onChange={(e) => setTplName(e.target.value)} />
               <Input id="tpl-desc" label="Deskripsi" placeholder="Ringkasan kapan template ini dipakai" value={tplDesc} onChange={(e) => setTplDesc(e.target.value)} />
               <div className="sm:col-span-2"><Input id="tpl-sec" label="Judul Bagian (pisah koma)" value={tplSections} onChange={(e) => setTplSections(e.target.value)} /></div>
@@ -425,7 +411,7 @@ export function SettingsPage() {
                 cells: [
                   <span key="n" className="font-semibold text-ink">{t.name}</span>,
                   <span key="d" className="text-sm text-body">{t.description || '-'}</span>,
-                  <StatusChip key="s" tone={t.isActive ? 'ready' : 'neutral'}>{t.isActive ? 'Active' : 'Inactive'}</StatusChip>,
+                  <ActiveState key="s" active={t.isActive} />,
                   <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/templates/${t.id}`, method: 'PATCH', body: { isActive: !t.isActive } })}>
                     {t.isActive ? 'Disable' : 'Enable'}
                   </Button>,
@@ -436,7 +422,7 @@ export function SettingsPage() {
 
           <section className="space-y-3">
             <h2 className="font-display text-lg font-semibold text-ink">Reference Categories</h2>
-            <form onSubmit={submitRefCat} className="grid grid-cols-1 items-end gap-3 border border-chart bg-surface p-4 sm:grid-cols-3">
+            <form onSubmit={submitRefCat} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-3">
               <Input id="cat-name" label="Nama Kategori" required placeholder="cth. Composite Fabrication" value={catName} onChange={(e) => setCatName(e.target.value)} />
               <Input id="cat-desc" label="Deskripsi" placeholder="Panduan singkat kategori" value={catDesc} onChange={(e) => setCatDesc(e.target.value)} />
               <Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Category</Button>
@@ -449,7 +435,7 @@ export function SettingsPage() {
                 cells: [
                   <span key="n" className="font-semibold text-ink">{c.name}</span>,
                   <span key="d" className="text-sm text-body">{c.description || '-'}</span>,
-                  <StatusChip key="s" tone={c.isActive ? 'ready' : 'neutral'}>{c.isActive ? 'Active' : 'Inactive'}</StatusChip>,
+                  <ActiveState key="s" active={c.isActive} />,
                   <Button key="a" variant="ghost" onClick={() => mutate.mutate({ path: `/settings/reference-categories/${c.id}`, method: 'PATCH', body: { isActive: !c.isActive } })}>
                     {c.isActive ? 'Disable' : 'Enable'}
                   </Button>,
@@ -459,6 +445,7 @@ export function SettingsPage() {
           </section>
         </div>
       )}
+      </Tabs>
     </div>
   );
 }

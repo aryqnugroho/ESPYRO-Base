@@ -23,7 +23,7 @@ function RouteFallback() {
   return (
     <div className="space-y-4">
       <Skeleton className="h-10 w-64" />
-      <Skeleton className="h-48 w-full border border-chart" />
+      <Skeleton className="h-48 w-full" />
     </div>
   );
 }
@@ -33,7 +33,7 @@ function ProtectedRoute({ children, leaderOnly = false }: { children: ReactNode;
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper p-6">
-        <div className="w-full max-w-sm space-y-3 border border-chart bg-surface p-6">
+        <div className="w-full max-w-sm panel space-y-3 p-6">
           <Skeleton className="h-6 w-32" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-11 w-full" />

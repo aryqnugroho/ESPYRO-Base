@@ -3,8 +3,8 @@ import type { StudyProgram } from '@espyro/shared';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { BRAND_ASSETS } from '../../config/brandAssets';
 import { Contours, Feathers, Star } from '../../components/ui/AviationMotifs';
-import { Button } from '../../components/ui/Button';
-import { Skeleton } from '../../components/ui/Feedback';
+import { Button, buttonClass } from '../../components/ui/Button';
+import { Banner, Skeleton } from '../../components/ui/Feedback';
 import { Input } from '../../components/ui/Input';
 import { StudyProgramSelect } from '../../components/ui/StudyProgramSelect';
 import { ApiError, apiRequest } from '../../lib/api';
@@ -72,9 +72,9 @@ export function RegisterPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-paper p-4 sm:p-6 lg:p-8">
-      <div className="shadow-sheet grid w-full max-w-[940px] grid-cols-1 overflow-hidden border border-chart bg-surface lg:grid-cols-12">
+      <div className="grid w-full max-w-[940px] grid-cols-1 overflow-hidden rounded-[3px] border border-chart bg-surface shadow-overlay lg:grid-cols-12">
         <section className="relative isolate flex flex-col justify-between overflow-hidden bg-hangar p-8 text-white lg:col-span-5 lg:p-10">
-          <Contours className="-z-10 text-[#a5c0df] opacity-[0.14]" />
+          <Contours className="-z-10 text-haze opacity-[0.14]" />
 
           <div className="space-y-5">
             <div className="flex items-center gap-3">
@@ -105,7 +105,7 @@ export function RegisterPage() {
                 Registrasi Anggota
               </h1>
               <Feathers className="mt-3 text-signal" />
-              <p className="mt-3 text-sm leading-relaxed text-[#d2deec]">
+              <p className="mt-3 text-sm leading-relaxed text-haze">
                 Buat akun Member lokal memakai username, tanpa perlu alamat email.
               </p>
             </div>
@@ -113,7 +113,7 @@ export function RegisterPage() {
 
           <div className="mt-8 hidden items-center gap-2.5 border-t border-white/15 pt-4 lg:flex">
             <img src={BRAND_ASSETS.pensCompact} alt="PENS" width={26} height={24} className="h-6 w-auto object-contain" />
-            <span className="font-sans text-xs text-[#b9cde0]">Politeknik Elektronika Negeri Surabaya</span>
+            <span className="font-sans text-xs text-haze">Politeknik Elektronika Negeri Surabaya</span>
           </div>
         </section>
 
@@ -129,13 +129,11 @@ export function RegisterPage() {
             </div>
           ) : inviteError ? (
             <div className="mt-6 space-y-4">
-              <div role="alert" className="border border-[#f0bcbc] bg-[#fdecec] px-4 py-3 text-sm text-[#9b1c1c]">
-                {inviteError}
-              </div>
+              <Banner tone="err">{inviteError}</Banner>
               <p className="text-sm text-body">Minta link undangan baru kepada Leader aktif.</p>
               <Link
                 to="/login"
-                className="inline-flex min-h-11 items-center justify-center rounded-[3px] border border-chart bg-surface px-4 font-sans text-sm font-medium whitespace-nowrap text-navy hover:border-navy hover:bg-strip"
+                className={buttonClass('ghost')}
               >
                 Kembali ke Login
               </Link>
@@ -143,9 +141,7 @@ export function RegisterPage() {
           ) : (
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               {submitError && (
-                <div role="alert" className="border border-[#f0bcbc] bg-[#fdecec] px-3.5 py-2.5 text-sm text-[#9b1c1c]">
-                  {submitError}
-                </div>
+                <Banner tone="err">{submitError}</Banner>
               )}
 
               <Input

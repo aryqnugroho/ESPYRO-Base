@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { enumLabel, type AuthUserDTO } from '@espyro/shared';
 import { Corners, Star } from './AviationMotifs';
-import { Reticle } from './Reticle';
 import { StatusChip } from './StatusChip';
 
 function getMonogram(name: string): string {
@@ -25,7 +24,7 @@ export function CrewCard({
   actions?: ReactNode;
 }) {
   return (
-    <Reticle className="flex flex-col justify-between">
+    <div className="panel flex flex-col justify-between overflow-hidden">
       <div>
         <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-4 py-2 font-mono text-xs font-medium tracking-[0.1em] text-navy">
           <span className="inline-flex items-center gap-1.5">
@@ -33,12 +32,12 @@ export function CrewCard({
             <span>ESPYRO / CREW ID</span>
           </span>
           <div className="flex items-center gap-1.5">
-            {!member.isActive && <StatusChip tone="danger">Archived</StatusChip>}
+            {!member.isActive && <StatusChip tone="neutral">Archived</StatusChip>}
           </div>
         </div>
 
         <div className="grid grid-cols-[56px_1fr] items-center gap-3.5 p-4">
-          <div className="relative grid aspect-square place-items-center border border-chart bg-strip font-display text-base font-semibold text-navy">
+          <div className="relative grid aspect-square place-items-center rounded-[3px] border border-chart bg-strip font-display text-base font-semibold text-navy">
             <Corners className="inset-1 text-navy/60" />
             {getMonogram(member.fullName)}
           </div>
@@ -68,6 +67,6 @@ export function CrewCard({
         </dl>
       </div>
       {actions && <div className="flex flex-wrap items-end gap-2 border-t border-chart px-4 py-3">{actions}</div>}
-    </Reticle>
+    </div>
   );
 }

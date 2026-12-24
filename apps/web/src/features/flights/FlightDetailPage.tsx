@@ -2,14 +2,14 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { canManageDivision, formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
-import { AlertTriangle, Archive, Download, Upload } from 'lucide-react';
+import { Archive, Download, Upload } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
-import { Button } from '../../components/ui/Button';
+import { Button, buttonClass } from '../../components/ui/Button';
 import { DataPlate } from '../../components/ui/DataPlate';
-import { Skeleton } from '../../components/ui/Feedback';
+import { Banner, Skeleton } from '../../components/ui/Feedback';
 import { Input, Select } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
-import { StatusChip } from '../../components/ui/StatusChip';
+import { EnumChip } from '../../components/ui/StatusChip';
 import { ApiError, apiRequest, downloadFile } from '../../lib/api';
 import { uploadFileChunked } from '../../lib/chunkedUpload';
 import { useAuth } from '../auth/AuthContext';
@@ -203,7 +203,7 @@ export function FlightDetailPage() {
 
   const flight = flightQ.data?.flight;
   if (!flight) {
-    return <div className="rounded-[2px] border border-[#f5c2c2] bg-[#fdecec] p-6 text-sm text-[#9b1c1c]">Flight log tidak ditemukan.</div>;
+    return <Banner tone="err">Flight log tidak ditemukan.</Banner>;
   }
 
   function handleSubmit(e: FormEvent) {
@@ -228,12 +228,7 @@ export function FlightDetailPage() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <StatusChip tone={flight.status === 'IN_FLIGHT' ? 'warn' : 'ready'}>
-              {flight.status === 'IN_FLIGHT' ? 'In Flight' : 'Completed'}
-            </StatusChip>
-            <StatusChip tone={dataSource === 'MANUAL' ? 'neutral' : 'navy'}>
-              {dataSource === 'MANUAL' ? 'Manual' : `Log ${dataSource.replace('_PARSED', '')}`}
-            </StatusChip>
+            <EnumChip status={flight.status} />
             {rawLogKey && (
               <Button
                 variant="ghost"
@@ -269,12 +264,13 @@ export function FlightDetailPage() {
           { label: 'Motor (Snapshot)', value: flight.componentSnapshotJson.motorName },
           { label: 'Propeller (Snapshot)', value: flight.componentSnapshotJson.propellerName },
           { label: 'Pre-Takeoff Voltage', value: `${flight.voltagePreTakeoff.toFixed(2)} V` },
+          { label: 'Sumber Data', value: dataSource === 'MANUAL' ? 'Manual' : `Log ${dataSource.replace('_PARSED', '')}` },
           { label: 'Time on Air', value: formatDurationMmSs(airSec ? Number(airSec) : null) },
         ]}
       />
 
       {/* Chunked .bin / .tlog Upload */}
-      <section className="space-y-3 border border-chart bg-surface p-5">
+      <section className="panel space-y-3 p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-display text-base font-semibold text-ink">Upload DataFlash .bin / Telemetry .tlog</h2>
@@ -282,7 +278,7 @@ export function FlightDetailPage() {
               Otomatis dipecah per 15 MB (aman di bawah batas 100 MB Cloudflare Free Tier).
             </p>
           </div>
-          <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[3px] border border-navy bg-navy px-4 font-sans text-sm font-semibold whitespace-nowrap text-surface hover:bg-hangar">
+          <label className={`${buttonClass('secondary')} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy`}>
             <Upload className="h-4 w-4 shrink-0" strokeWidth={1.6} />
             <span>{uploadProgress !== null ? `Uploading ${uploadProgress}%` : 'Upload Log'}</span>
             <input type="file" accept=".bin,.tlog" className="sr-only" onChange={handleLogUpload} disabled={uploadProgress !== null} />
@@ -290,29 +286,19 @@ export function FlightDetailPage() {
         </div>
 
         {warnings.length > 0 && (
-          <div className="space-y-1.5 rounded-[2px] border border-[#f5c293] bg-[#fef3e6] px-4 py-3 text-sm text-[#9a3d0a]">
-            {warnings.map((w, idx) => (
-              <div key={idx} className="flex items-start gap-2">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
-                <span>{w}</span>
-              </div>
-            ))}
-          </div>
+          <Banner tone="warn">
+            <ul className="space-y-1">
+              {warnings.map((w, idx) => (
+                <li key={idx}>{w}</li>
+              ))}
+            </ul>
+          </Banner>
         )}
       </section>
 
-      <form onSubmit={handleSubmit} className="space-y-5 border border-chart bg-surface p-5 sm:p-6">
+      <form onSubmit={handleSubmit} className="panel space-y-5 p-5 sm:p-6">
         {feedback && (
-          <div
-            role={feedback.tone === 'err' ? 'alert' : 'status'}
-            className={`rounded-[2px] border px-3.5 py-2.5 text-sm ${
-              feedback.tone === 'err'
-                ? 'border-[#f5c2c2] bg-[#fdecec] text-[#9b1c1c]'
-                : 'border-[#9ad8b8] bg-[#e6f6ee] text-[#13653f]'
-            }`}
-          >
-            {feedback.text}
-          </div>
+          <Banner tone={feedback.tone}>{feedback.text}</Banner>
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -394,9 +380,9 @@ function MetricField({
         <label htmlFor={id} className="font-sans text-xs font-semibold text-body">
           {label}
         </label>
-        <StatusChip tone={state === 'MANUAL_OVERRIDE' ? 'warn' : state === 'AUTO_PARSED' ? 'navy' : 'neutral'}>
+        <span className={`text-xs ${state === 'MANUAL' ? 'text-muted' : 'font-semibold text-navy'}`}>
           {state === 'MANUAL_OVERRIDE' ? 'Override' : state === 'AUTO_PARSED' ? 'Auto' : 'Manual'}
-        </StatusChip>
+        </span>
       </div>
       <Input id={id} type="number" step={step} value={value} onChange={(e) => onChange(e.target.value)} hint={hint} className="font-mono" />
     </div>

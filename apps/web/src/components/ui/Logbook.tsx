@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { EmptyState, Skeleton } from './Feedback';
-import { Reticle } from './Reticle';
 
 export interface LogbookColumn {
   key: string;
@@ -30,7 +29,7 @@ export function Logbook({
     return (
       <div className="space-y-3">
         {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-16 w-full border border-chart" />
+          <Skeleton key={i} className="h-16 w-full" />
         ))}
       </div>
     );
@@ -43,7 +42,7 @@ export function Logbook({
   return (
     <>
       {/* Desktop Table */}
-      <div className="hidden overflow-hidden border border-chart bg-surface md:block">
+      <div className="panel hidden overflow-hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
@@ -69,15 +68,15 @@ export function Logbook({
         </div>
       </div>
 
-      {/* Mobile Native Card List (sharp Reticle cards, zero horizontal scroll) */}
+      {/* Mobile Native Card List (one panel per row, zero horizontal scroll) */}
       <div className="space-y-3 md:hidden">
         {rows.map((row) =>
           row.mobileCard ? (
-            <Reticle key={row.id} className="p-4">
+            <div key={row.id} className="panel p-4">
               {row.mobileCard}
-            </Reticle>
+            </div>
           ) : (
-            <Reticle key={row.id} className="space-y-2.5 p-4">
+            <div key={row.id} className="panel space-y-2.5 p-4">
               {row.cells.map((cell, idx) => (
                 <div key={columns[idx]?.key ?? idx} className="flex items-start justify-between gap-3">
                   <span className="shrink-0 font-mono text-xs font-medium text-muted uppercase">
@@ -86,7 +85,7 @@ export function Logbook({
                   <div className="min-w-0 text-right text-sm text-ink">{cell}</div>
                 </div>
               ))}
-            </Reticle>
+            </div>
           ),
         )}
       </div>
@@ -105,7 +104,7 @@ function FragmentRow({
 }) {
   return (
     <>
-      <tr className="border-b border-chart transition-colors duration-150 last:border-b-0 hover:bg-paper">
+      <tr className="border-b border-chart transition-colors duration-150 last:border-b-0 hover:bg-strip/50">
         {row.cells.map((cell, idx) => (
           <td
             key={columns[idx]?.key ?? idx}

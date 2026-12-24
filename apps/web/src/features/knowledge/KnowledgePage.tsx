@@ -1,6 +1,5 @@
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Selector } from '@astryxdesign/core/Selector';
-import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -8,11 +7,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { enumLabel, formatIndonesianDate, NOTE_STATUSES } from '@espyro/shared';
 import { Check, ExternalLink, FilePlus2, Plus } from 'lucide-react';
 import { PageHeader, Star } from '../../components/ui/AviationMotifs';
-import { Button } from '../../components/ui/Button';
-import { EmptyState, Skeleton } from '../../components/ui/Feedback';
+import { Button, buttonClass } from '../../components/ui/Button';
+import { Banner, EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { Input, Select } from '../../components/ui/Input';
 import { Reticle } from '../../components/ui/Reticle';
-import { NoteStatusChip, StatusChip } from '../../components/ui/StatusChip';
+import { EnumChip } from '../../components/ui/StatusChip';
+import { Tabs } from '../../components/ui/Tabs';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useBootstrap } from '../../offline/useBootstrap';
 import { useAuth } from '../auth/AuthContext';
@@ -31,7 +31,15 @@ interface NoteListItem {
   updatedAt: string;
 }
 
+const TABS = [
+  { id: 'notes', label: 'Research Notes' },
+  { id: 'references', label: 'Curated References' },
+] as const;
+
 const NOTE_GRID = 'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3';
+
+const TEMPLATE_KEY =
+  'key flex min-h-20 flex-col items-start justify-between gap-1.5 rounded-[3px] border border-chart bg-surface p-3.5 text-left hover:border-navy/50 hover:bg-strip';
 
 interface RefItem {
   id: string;
@@ -154,15 +162,11 @@ export function KnowledgePage() {
         }
       />
 
-      <TabList value={tab} onChange={(v) => setTab(v as typeof tab)} hasDivider>
-        <Tab value="notes" label="Research Notes" />
-        <Tab value="references" label="Curated References" />
-      </TabList>
-
+      <Tabs label="Bagian Knowledge" value={tab} onChange={setTab} items={TABS}>
       {tab === 'notes' && (
         <div className="space-y-5">
           {showTemplates && (
-            <section className="border border-navy/40 bg-surface">
+            <section className="panel page-enter overflow-hidden">
               <div className="flex items-center gap-2 border-b border-chart bg-strip px-5 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-navy uppercase">
                 <Star size={9} />
                 <span>Pilih Template Catatan Baru</span>
@@ -171,7 +175,7 @@ export function KnowledgePage() {
                 <button
                   type="button"
                   onClick={() => navigate('/knowledge/notes/new')}
-                  className="flex min-h-20 flex-col items-start justify-between border border-chart bg-paper p-3.5 text-left transition-colors duration-150 hover:border-navy/50 hover:bg-strip"
+                  className={TEMPLATE_KEY}
                 >
                   <span className="text-sm font-semibold text-ink">Mulai Kosong</span>
                   <span className="text-xs text-muted">Kanvas BlockNote kosong</span>
@@ -183,7 +187,7 @@ export function KnowledgePage() {
                       key={tpl.id}
                       type="button"
                       onClick={() => navigate(`/knowledge/notes/new?templateId=${tpl.id}`)}
-                      className="flex min-h-20 flex-col items-start justify-between border border-chart bg-surface p-3.5 text-left transition-colors duration-150 hover:border-navy/50 hover:bg-strip"
+                      className={TEMPLATE_KEY}
                     >
                       <span className="text-sm font-semibold text-ink">{tpl.name}</span>
                       <span className="text-xs text-muted">{tpl.description}</span>
@@ -250,7 +254,7 @@ export function KnowledgePage() {
           {notesQ.isLoading ? (
             <div className={NOTE_GRID}>
               {[1, 2, 3, 4, 5, 6].map((i) => (
-                <Skeleton key={i} className="h-44 border border-chart" />
+                <Skeleton key={i} className="h-44" />
               ))}
             </div>
           ) : notesQ.isError && !notesQ.data ? (
@@ -281,12 +285,12 @@ export function KnowledgePage() {
                   </div>
                   <ul className={NOTE_GRID}>
                     {items.map((n) => (
-                      <li key={n.id} className="transition-transform duration-200 ease-out hover:-translate-y-0.5">
-                        <Reticle className="h-full">
-                          <Link to={`/knowledge/notes/${n.id}`} className="flex h-full flex-col gap-4 p-5">
+                      <li key={n.id}>
+                        <Link to={`/knowledge/notes/${n.id}`} className="group block h-full rounded-[3px]">
+                          <Reticle className="flex h-full flex-col gap-3 p-5">
                             <span className="flex flex-wrap items-center justify-between gap-2">
-                              <StatusChip>{n.subteamName ?? 'Tanpa sub-tim'}</StatusChip>
-                              <NoteStatusChip status={n.status} />
+                              <span className="text-sm text-muted">{n.subteamName ?? 'Tanpa sub-tim'}</span>
+                              <EnumChip status={n.status} />
                             </span>
                             <h3 className="font-display text-base leading-snug font-semibold text-balance text-hangar group-hover:text-navy">
                               {n.title}
@@ -299,8 +303,8 @@ export function KnowledgePage() {
                                 Diperbarui {formatIndonesianDate(n.updatedAt)} · {n.lastEditorName} · v{n.version}
                               </span>
                             </span>
-                          </Link>
-                        </Reticle>
+                          </Reticle>
+                        </Link>
                       </li>
                     ))}
                   </ul>
@@ -314,11 +318,9 @@ export function KnowledgePage() {
       {tab === 'references' && (
         <div className="space-y-6">
           {showAddRef && isLeader && (
-            <form onSubmit={submitRef} className="grid grid-cols-1 gap-4 border border-chart bg-surface p-5 sm:grid-cols-2">
+            <form onSubmit={submitRef} className="panel page-enter grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
               {refErr && (
-                <div role="alert" className="rounded-[2px] border border-[#f5c2c2] bg-[#fdecec] px-3.5 py-2 text-sm text-[#9b1c1c] sm:col-span-2">
-                  {refErr}
-                </div>
+                <Banner tone="err" className="sm:col-span-2">{refErr}</Banner>
               )}
               <Input id="ref-title" label="Judul Referensi" required value={refTitle} onChange={(e) => setRefTitle(e.target.value)} />
               <Select id="ref-cat" label="Kategori" value={refCatId || categories[0]?.id || ''} onChange={(e) => setRefCatId(e.target.value)}>
@@ -345,13 +347,13 @@ export function KnowledgePage() {
             const catRefs = refs.filter((r) => r.categoryId === cat.id);
             if (catRefs.length === 0) return null;
             return (
-              <section key={cat.id} className="border border-chart bg-surface">
+              <section key={cat.id} className="panel overflow-hidden">
                 <div className="border-b border-chart bg-strip px-4 py-2.5">
                   <h2 className="flex items-center gap-2 font-display text-base font-semibold text-hangar">
                     <Star size={9} className="text-navy" />
                     <span>{cat.name}</span>
                   </h2>
-                  {cat.description && <p className="mt-0.5 text-xs text-[#29496b]">{cat.description}</p>}
+                  {cat.description && <p className="mt-0.5 text-xs text-body">{cat.description}</p>}
                 </div>
                 <div className="divide-y divide-chart">
                   {catRefs.map((ref) => (
@@ -370,7 +372,7 @@ export function KnowledgePage() {
                           {ref.sourceName && <span className="text-xs text-muted">{ref.sourceName}</span>}
                         </div>
                         {ref.internalNotes && (
-                          <p className="border-l-2 border-navy bg-paper px-3 py-2 text-sm leading-relaxed text-body">
+                          <p className="rounded-[3px] bg-strip px-3 py-2 text-sm leading-relaxed text-body">
                             {ref.internalNotes}
                           </p>
                         )}
@@ -378,13 +380,17 @@ export function KnowledgePage() {
                       <button
                         type="button"
                         onClick={() => toggleRead.mutate(ref.id)}
-                        className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[3px] border px-4 font-sans text-sm font-medium whitespace-nowrap transition-colors duration-150 ${
-                          ref.isRead
-                            ? 'border-[#9ad8b8] bg-[#e6f6ee] text-[#13653f]'
-                            : 'border-chart bg-surface text-body hover:border-navy/40 hover:bg-strip'
-                        }`}
+                        aria-pressed={ref.isRead}
+                        className={buttonClass('ghost')}
                       >
-                        <Check className={`h-4 w-4 shrink-0 ${ref.isRead ? 'text-[#13653f]' : 'text-muted'}`} strokeWidth={1.6} />
+                        <span
+                          aria-hidden="true"
+                          className={`grid size-5 place-items-center rounded-[3px] border transition-colors duration-200 ${
+                            ref.isRead ? 'border-ready bg-ready text-surface' : 'border-muted text-transparent'
+                          }`}
+                        >
+                          <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+                        </span>
                         <span>Sudah Dibaca</span>
                       </button>
                     </div>
@@ -395,6 +401,7 @@ export function KnowledgePage() {
           })}
         </div>
       )}
+      </Tabs>
     </div>
   );
 }

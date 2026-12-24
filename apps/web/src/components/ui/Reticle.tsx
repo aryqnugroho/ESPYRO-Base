@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Corners } from './AviationMotifs';
 
+// Panel with reticle corners. They lock on, and the panel lifts, when a parent `.group` link is hovered.
 export function Reticle({
   children,
   className = '',
@@ -10,9 +11,9 @@ export function Reticle({
 }) {
   return (
     <div
-      className={`group relative border border-chart bg-surface text-navy transition-colors duration-150 hover:border-navy/60 focus-within:border-navy/60 ${className}`}
+      className={`panel lift relative text-navy ${className}`}
     >
-      <Corners className="-m-1 text-navy opacity-0 transition-all duration-150 group-focus-within:m-0 group-focus-within:opacity-100 group-hover:m-0 group-hover:opacity-100" />
+      <Corners className="-m-1 text-navy opacity-0 transition-all duration-200 group-hover:m-0 group-hover:opacity-100 group-focus-visible:m-0 group-focus-visible:opacity-100" />
       {children}
     </div>
   );

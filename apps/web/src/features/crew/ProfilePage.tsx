@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { enumLabel, type AuthUserDTO } from '@espyro/shared';
 import { PageHeader, Star } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
+import { Banner } from '../../components/ui/Feedback';
 import { Input } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
 import { StudyProgramSelect } from '../../components/ui/StudyProgramSelect';
@@ -85,7 +86,7 @@ export function ProfilePage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Identity Summary */}
-        <aside className="self-start border border-chart bg-surface lg:col-span-4">
+        <aside className="panel self-start overflow-hidden lg:col-span-4">
           <div className="flex items-center gap-2 border-b border-chart bg-strip px-5 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-navy uppercase">
             <Star size={9} />
             <span>ESPYRO / CREW ID</span>
@@ -129,20 +130,11 @@ export function ProfilePage() {
         </aside>
 
         {/* Right Edit Form */}
-        <form onSubmit={handleSubmit} className="border border-chart bg-surface lg:col-span-8">
+        <form onSubmit={handleSubmit} className="panel lg:col-span-8">
           <h2 className="border-b border-chart px-5 py-3 font-display text-base font-semibold text-hangar">Akun</h2>
           <div className="space-y-5 p-5 sm:p-6">
             {message && (
-              <div
-                role={message.tone === 'err' ? 'alert' : 'status'}
-                className={`rounded-[2px] border px-3.5 py-2.5 text-sm ${
-                  message.tone === 'err'
-                    ? 'border-[#f5c2c2] bg-[#fdecec] text-[#9b1c1c]'
-                    : 'border-[#9ad8b8] bg-[#e6f6ee] text-[#13653f]'
-                }`}
-              >
-                {message.text}
-              </div>
+              <Banner tone={message.tone}>{message.text}</Banner>
             )}
 
           <Input

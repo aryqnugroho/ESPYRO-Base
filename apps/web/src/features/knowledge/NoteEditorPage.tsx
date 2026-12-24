@@ -9,10 +9,10 @@ import { canManageDivision, enumLabel, formatIndonesianDate } from '@espyro/shar
 import { Archive, ChevronDown, Download, HelpCircle, History, Paperclip, Plus, RotateCcw, Save, X } from 'lucide-react';
 import { Star } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
-import { EmptyState, Skeleton } from '../../components/ui/Feedback';
+import { Banner, EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { Input } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
-import { NoteStatusChip } from '../../components/ui/StatusChip';
+import { EnumChip } from '../../components/ui/StatusChip';
 import { ApiError, apiRequest, downloadFile, resolveFileUrl } from '../../lib/api';
 import { uploadFileChunked } from '../../lib/chunkedUpload';
 import { enqueueOutbox, isNetworkFailure } from '../../offline/syncEngine';
@@ -99,7 +99,7 @@ function PropertySelect(props: SelectHTMLAttributes<HTMLSelectElement>) {
     <span className="group relative -ml-2 block">
       <select
         {...props}
-        className="min-h-11 w-full appearance-none rounded-[2px] border border-transparent bg-transparent pr-8 pl-2 text-sm font-medium text-ink transition-colors duration-150 hover:border-chart hover:bg-paper focus-visible:border-navy md:min-h-9"
+        className="min-h-11 w-full appearance-none rounded-[3px] border border-transparent bg-transparent pr-8 pl-2 text-sm font-medium text-ink transition-colors duration-150 hover:border-chart hover:bg-paper focus-visible:border-navy md:min-h-9"
       />
       <ChevronDown
         className="pointer-events-none absolute top-1/2 right-2 h-4 w-4 -translate-y-1/2 text-muted group-hover:text-navy"
@@ -126,6 +126,8 @@ export function NoteEditorPage() {
   const [status, setStatus] = useState<NoteDTO['status']>('DRAFT');
   const [reviewNote, setReviewNote] = useState('');
   const guideRef = useRef<HTMLDialogElement>(null);
+  // Its content stays rendered after closing, so the box does not collapse while it fades out
+  const conflictRef = useRef<HTMLDialogElement>(null);
   const [showRevisions, setShowRevisions] = useState(false);
   const [conflictNote, setConflictNote] = useState<NoteDTO | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err' | 'warn'; text: string } | null>(null);
@@ -162,12 +164,7 @@ export function NoteEditorPage() {
   }
 
   useEffect(() => {
-    if (!conflictNote) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setConflictNote(null);
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    if (conflictNote && !conflictRef.current?.open) conflictRef.current?.showModal();
   }, [conflictNote]);
 
   useEffect(() => {
@@ -252,7 +249,7 @@ export function NoteEditorPage() {
       qc.invalidateQueries({ queryKey: ['note-revs', id] });
       setVersion(res.note.version);
       setStatus(res.note.status);
-      setConflictNote(null);
+      conflictRef.current?.close();
       if ('downgraded' in res && res.downgraded) {
         setFeedback({
           tone: 'warn',
@@ -406,22 +403,13 @@ export function NoteEditorPage() {
       </header>
 
       {feedback && (
-        <div
-          role={feedback.tone === 'err' ? 'alert' : 'status'}
-          className={`rounded-[2px] px-4 py-2.5 text-sm ${
-            feedback.tone === 'err'
-              ? 'bg-[#fdecec] text-[#9b1c1c]'
-              : feedback.tone === 'warn'
-                ? 'bg-[#fef3e6] text-[#9a3d0a]'
-                : 'bg-[#e6f6ee] text-[#13653f]'
-          }`}
-        >
+        <Banner tone={feedback.tone} className="shadow-rest">
           {feedback.text}
-        </div>
+        </Banner>
       )}
 
       {/* Unified Notion-Style Document Sheet with ESPYRO strip header */}
-      <article className="border border-chart bg-surface">
+      <article className="panel">
         <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-4 py-2 font-mono text-xs font-medium tracking-[0.1em] text-navy md:px-[72px]">
           <span className="inline-flex items-center gap-1.5 uppercase">
             <Star size={10} />
@@ -458,7 +446,7 @@ export function NoteEditorPage() {
           <dl className="grid grid-cols-1 gap-x-8 text-sm md:grid-cols-2">
             <Property label="Status">
               <span className="flex min-h-11 items-center md:min-h-9">
-                <NoteStatusChip status={status} />
+                <EnumChip status={status} />
               </span>
             </Property>
             <Property label="Divisi">
@@ -501,9 +489,9 @@ export function NoteEditorPage() {
           </dl>
 
           {status === 'NEEDS_REVIEW' && note?.leaderReviewNote && (
-            <div className="border border-[#f4cfa0] bg-[#fef3e6] px-4 py-3 text-sm leading-relaxed text-[#9a3d0a]">
+            <Banner tone="warn">
               <strong className="font-semibold">Perlu ditinjau:</strong> {note.leaderReviewNote}
-            </div>
+            </Banner>
           )}
         </div>
 
@@ -529,7 +517,7 @@ export function NoteEditorPage() {
               </label>
             </div>
             {(noteQ.data?.attachments ?? []).length > 0 ? (
-              <ul className="divide-y divide-chart overflow-hidden rounded-[2px] border border-chart bg-paper">
+              <ul className="divide-y divide-chart overflow-hidden rounded-[3px] border border-chart bg-paper">
                 {noteQ.data!.attachments.map((a) => (
                   <li key={a.id}>
                     <button
@@ -600,12 +588,12 @@ export function NoteEditorPage() {
 
       {/* Revision History Panel */}
       {!isNew && showRevisions && (
-        <section className="space-y-3 border border-chart bg-surface p-5">
+        <section className="panel page-enter space-y-3 p-5">
           <h2 className="font-display text-base font-semibold text-ink">Revision History</h2>
           {(revsQ.data?.items ?? []).length === 0 ? (
             <p className="text-sm text-muted">Belum ada snapshot revisi. Snapshot dibuat otomatis saat catatan Verified diedit.</p>
           ) : (
-            <div className="divide-y divide-chart overflow-hidden rounded-[2px] border border-chart">
+            <div className="divide-y divide-chart overflow-hidden rounded-[3px] border border-chart">
               {revsQ.data!.items.map((rev) => (
                 <div key={rev.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                   <div>
@@ -659,7 +647,7 @@ export function NoteEditorPage() {
         ref={guideRef}
         aria-labelledby="guide-title"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="espyro-dialog shadow-popover m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] flex-col border border-chart bg-surface p-0 text-body open:flex"
+        className="espyro-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] flex-col rounded-[3px] border border-chart bg-surface p-0 text-body shadow-overlay open:flex"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-chart bg-strip py-2 pr-2 pl-5">
           <h2 id="guide-title" className="flex items-center gap-2 font-display text-base font-semibold text-hangar">
@@ -670,15 +658,15 @@ export function NoteEditorPage() {
             type="button"
             onClick={() => guideRef.current?.close()}
             aria-label="Tutup panduan"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-chart bg-surface text-navy hover:border-navy hover:bg-paper"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center key rounded-[3px] border border-chart bg-surface text-navy hover:border-navy hover:bg-paper"
           >
             <X className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
           </button>
         </div>
         <div className="space-y-5 overflow-y-auto p-5 text-sm leading-relaxed">
           <div className="space-y-2">
-            <p>Ketik <code className="rounded-[2px] bg-strip px-1.5 py-0.5 font-mono text-navy">/</code> di baris kosong untuk membuka menu blok (Heading, Daftar, Tabel, Kode, Checklist).</p>
-            <p>Tekan <code className="rounded-[2px] bg-strip px-1.5 py-0.5 font-mono text-navy">Ctrl+V</code> untuk menempel screenshot diagram wiring atau grafik log langsung ke penyimpanan.</p>
+            <p>Ketik <code className="rounded-[3px] bg-strip px-1.5 py-0.5 font-mono text-navy">/</code> di baris kosong untuk membuka menu blok (Heading, Daftar, Tabel, Kode, Checklist).</p>
+            <p>Tekan <code className="rounded-[3px] bg-strip px-1.5 py-0.5 font-mono text-navy">Ctrl+V</code> untuk menempel screenshot diagram wiring atau grafik log langsung ke penyimpanan.</p>
           </div>
           <div className="space-y-2">
             <h3 className="font-display text-sm font-semibold text-hangar">Aturan Status Catatan</h3>
@@ -686,7 +674,7 @@ export function NoteEditorPage() {
               {STATUS_RULES.map(([st, text]) => (
                 <div key={st} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-start sm:gap-3">
                   <dt className="sm:w-32 sm:shrink-0">
-                    <NoteStatusChip status={st} />
+                    <EnumChip status={st} />
                   </dt>
                   <dd className="m-0">{text}</dd>
                 </div>
@@ -697,39 +685,38 @@ export function NoteEditorPage() {
       </dialog>
 
       {/* 409 Optimistic-Locking Conflict Modal */}
-      {conflictNote && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Konflik Versi Terdeteksi"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-hangar/40 p-4"
-        >
-          <div className="shadow-popover max-h-full w-full max-w-2xl overflow-y-auto border border-chart bg-surface p-6">
+      <dialog
+        ref={conflictRef}
+        aria-label="Konflik Versi Terdeteksi"
+        className="espyro-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto rounded-[3px] border border-chart bg-surface p-6 text-body shadow-overlay"
+      >
+        {conflictNote && (
+          <>
             <h2 className="font-display text-lg font-semibold text-ink">Konflik Versi Terdeteksi (409)</h2>
             <p className="mt-1 text-sm text-body">
               Catatan ini telah diperbarui oleh <strong>{conflictNote.lastEditorName}</strong> ke versi <strong>v{conflictNote.version}</strong>.
             </p>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-[2px] border border-chart bg-paper p-3">
+              <div className="rounded-[3px] border border-chart bg-paper p-3">
                 <div className="font-sans text-xs font-semibold text-muted">Perubahan Lokal Anda</div>
                 <div className="mt-1 text-sm font-semibold text-ink">{title}</div>
               </div>
-              <div className="rounded-[2px] border border-navy/35 bg-paper p-3">
+              <div className="rounded-[3px] border border-navy/35 bg-paper p-3">
                 <div className="font-sans text-xs font-semibold text-navy">Versi Server (v{conflictNote.version})</div>
                 <div className="mt-1 text-sm font-semibold text-ink">{conflictNote.title}</div>
               </div>
             </div>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
-              <Button variant="ghost" onClick={() => { setConflictNote(null); noteQ.refetch(); }}>
+              <Button variant="ghost" onClick={() => { conflictRef.current?.close(); noteQ.refetch(); }}>
                 Muat Versi Server
               </Button>
               <Button variant="primary" onClick={() => saveMut.mutate(conflictNote.version)}>
                 Timpa dengan Versi Lokal
               </Button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </dialog>
     </div>
   );
 }

@@ -28,7 +28,7 @@ export function PageBreadcrumb({
       <button
         type="button"
         onClick={handleBack}
-        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[2px] border border-chart bg-surface px-3 font-sans text-xs font-medium whitespace-nowrap text-navy transition-colors duration-150 hover:border-navy hover:bg-strip sm:min-h-11 sm:px-2.5"
+        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 key rounded-[3px] border border-chart bg-surface px-3 font-sans text-xs font-medium whitespace-nowrap text-navy hover:border-navy hover:bg-strip"
       >
         <ArrowLeft className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
         <span>Kembali</span>

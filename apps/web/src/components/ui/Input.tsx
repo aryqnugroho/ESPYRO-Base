@@ -19,7 +19,7 @@ export function Input({ label, error, hint, id, name, className = '', ...rest }:
       <input
         id={fieldId}
         name={name ?? fieldId}
-        className={`min-h-11 w-full rounded-[2px] border bg-surface px-3 text-base text-ink placeholder:text-muted/70 transition-colors duration-150 hover:border-navy/60 focus-visible:border-navy focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-navy disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted sm:text-sm ${
+        className={`min-h-11 w-full rounded-[3px] border bg-surface px-3 text-base text-ink inset-shadow-field placeholder:text-muted/70 transition-colors duration-150 hover:border-navy/60 focus-visible:border-navy focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-navy disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted sm:text-sm ${
           error ? 'border-danger focus-visible:border-danger focus-visible:outline-danger' : 'border-chart'
         } ${className}`}
         {...rest}
@@ -49,7 +49,7 @@ export function Select({ label, error, id, name, className = '', children, ...re
       <select
         id={fieldId}
         name={name ?? fieldId}
-        className={`min-h-11 w-full rounded-[2px] border bg-surface px-3 text-base text-ink transition-colors duration-150 hover:border-navy/60 focus-visible:border-navy focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-navy disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted sm:text-sm ${
+        className={`min-h-11 w-full select-chevron rounded-[3px] border bg-surface pl-3 text-base text-ink transition-colors duration-150 hover:border-navy/60 focus-visible:border-navy focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-navy disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted sm:text-sm ${
           error ? 'border-danger' : 'border-chart'
         } ${className}`}
         {...rest}

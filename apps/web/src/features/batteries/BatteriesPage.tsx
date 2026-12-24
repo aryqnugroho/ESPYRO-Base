@@ -2,13 +2,13 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { enumLabel } from '@espyro/shared';
-import { AlertTriangle, Plus, QrCode } from 'lucide-react';
+import { Plus, QrCode } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
-import { Button } from '../../components/ui/Button';
+import { Button, buttonClass } from '../../components/ui/Button';
+import { Banner } from '../../components/ui/Feedback';
 import { Input, Select } from '../../components/ui/Input';
 import { Logbook } from '../../components/ui/Logbook';
-import { StatusChip, type ChipTone } from '../../components/ui/StatusChip';
+import { EnumChip, StatusChip } from '../../components/ui/StatusChip';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import { QrScannerPanel } from './QrScannerPanel';
@@ -28,20 +28,6 @@ export interface BatteryItem {
   lastStateChangedAt: string;
   notes: string;
 }
-
-const CHARGE_TONE: Record<BatteryItem['chargeState'], ChipTone> = {
-  CHARGED: 'ready',
-  STORAGE: 'navy',
-  NEEDS_CHARGE: 'warn',
-  IN_FLIGHT: 'navy',
-};
-
-const HEALTH_TONE: Record<BatteryItem['healthStatus'], ChipTone> = {
-  HEALTHY: 'ready',
-  PRACTICE_ONLY: 'neutral',
-  NEEDS_CHECK: 'warn',
-  RETIRED: 'danger',
-};
 
 const PACK_FILTERS = {
   ALL: 'Semua',
@@ -142,12 +128,9 @@ export function BatteriesPage() {
       />
 
       {(overdueCount > 0 || needsChargeCount > 0 || needsCheckCount > 0) && (
-        <div className="flex flex-wrap items-center gap-2.5 bg-[#fef3e6] px-4 py-3 text-xs text-[#9a3d0a] border border-[#f4cfa0]">
-          <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-          <span className="font-sans font-semibold tabular-nums">
-            {overdueCount} Charged &gt;72h · {needsChargeCount} Needs Charge · {needsCheckCount} Needs Check
-          </span>
-        </div>
+        <Banner tone="warn" className="font-medium tabular-nums shadow-rest">
+          {overdueCount} Charged &gt;72 jam · {needsChargeCount} Needs Charge · {needsCheckCount} Needs Check
+        </Banner>
       )}
 
       {showScanner && (
@@ -158,11 +141,9 @@ export function BatteriesPage() {
       )}
 
       {showAdd && isLeader && (
-        <form onSubmit={handleAdd} className="grid grid-cols-1 items-end gap-4 border border-chart bg-surface p-5 sm:grid-cols-3">
+        <form onSubmit={handleAdd} className="panel page-enter grid grid-cols-1 items-end gap-4 p-5 sm:grid-cols-3">
           {formError && (
-            <div role="alert" className="rounded-[2px] border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2 text-sm text-[#b91c1c] sm:col-span-3">
-              {formError}
-            </div>
+            <Banner tone="err" className="sm:col-span-3">{formError}</Banner>
           )}
           <Input id="bat-code" label="Pack Code" required placeholder="LIION-LELA-02" value={packCode} onChange={(e) => setPackCode(e.target.value)} className="font-mono uppercase" />
           <Select id="bat-chem" label="Chemistry" value={chemistry} onChange={(e) => setChemistry(e.target.value as 'LI_ION' | 'LI_PO')}>
@@ -199,10 +180,16 @@ export function BatteriesPage() {
           { key: 'ir', header: 'Avg IR', align: 'right' },
           { key: 'act', header: 'Action', align: 'right' },
         ]}
-        empty={{
-          title: 'Tidak ada baterai sesuai filter',
-          description: 'Ubah filter di atas atau minta Leader menambahkan pack baterai baru ke registri.',
-        }}
+        empty={
+          allPacks.length === 0
+            ? {
+                title: 'Belum ada pack baterai',
+                description: isLeader
+                  ? 'Daftarkan pack pertama lewat Add Pack. Setelah itu siklus dan kondisinya tercatat di sini.'
+                  : 'Leader belum mendaftarkan pack baterai ke registri.',
+              }
+            : { title: 'Tidak ada pack di filter ini', description: 'Pilih filter lain di atas untuk melihat pack lainnya.' }
+        }
         rows={filtered.map((b) => ({
           id: b.id,
           cells: [
@@ -214,17 +201,17 @@ export function BatteriesPage() {
             </span>,
             <span key="cy" className="font-mono text-sm font-semibold text-ink tabular-nums">{b.totalCycles}</span>,
             <div key="st" className="flex flex-wrap items-center gap-1.5">
-              <StatusChip tone={CHARGE_TONE[b.chargeState]}>{enumLabel(b.chargeState)}</StatusChip>
+              <EnumChip status={b.chargeState} />
               {b.storageOverdue && <StatusChip tone="warn">&gt;72 jam</StatusChip>}
             </div>,
-            <StatusChip key="he" tone={HEALTH_TONE[b.healthStatus]}>{enumLabel(b.healthStatus)}</StatusChip>,
+            <EnumChip key="he" status={b.healthStatus} />,
             <span key="ir" className="font-mono text-sm text-body whitespace-nowrap tabular-nums">
               {b.avgIrMohm !== null ? `${b.avgIrMohm.toFixed(2)} mΩ` : '-'}
             </span>,
             <div key="a" className="flex justify-end">
               <Link
                 to={`/batteries/${b.id}/quick-log`}
-                className="inline-flex min-h-11 items-center rounded-[2px] border border-chart bg-surface px-3 font-sans text-xs font-semibold whitespace-nowrap text-navy hover:border-navy/40 hover:bg-strip"
+                className={buttonClass('ghost')}
               >
                 Quick Log
               </Link>
@@ -237,14 +224,14 @@ export function BatteriesPage() {
                   {b.packCode}
                 </Link>
                 <div className="flex flex-wrap justify-end gap-1.5">
-                  <StatusChip tone={CHARGE_TONE[b.chargeState]}>{enumLabel(b.chargeState)}</StatusChip>
+                  <EnumChip status={b.chargeState} />
                   {b.storageOverdue && <StatusChip tone="warn">&gt;72 jam</StatusChip>}
                 </div>
               </div>
               <div className="font-mono text-xs text-muted tabular-nums">
                 {b.chemistry.replace('_', '-')} · {b.cellConfig} · {b.ratedCapacityMah} mAh
               </div>
-              <div className="grid grid-cols-2 gap-2 rounded-[2px] border border-chart bg-paper p-2.5 text-center">
+              <div className="grid grid-cols-2 gap-2 rounded-[3px] border border-chart bg-paper p-2.5 text-center">
                 <div>
                   <div className="font-sans text-xs font-medium text-muted">Cycles</div>
                   <div className="font-mono text-sm font-semibold text-ink tabular-nums">{b.totalCycles}</div>
@@ -256,21 +243,19 @@ export function BatteriesPage() {
                   </div>
                 </div>
                 <div className="col-span-2 flex items-center justify-center border-t border-chart pt-2">
-                  <StatusChip tone={HEALTH_TONE[b.healthStatus]}>
-                    {enumLabel(b.healthStatus)}
-                  </StatusChip>
+                  <EnumChip status={b.healthStatus} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <Link
                   to={`/batteries/${b.id}`}
-                  className="inline-flex min-h-11 items-center justify-center rounded-[2px] border border-chart bg-surface px-3 font-sans text-sm font-medium whitespace-nowrap text-ink hover:border-navy/40 hover:bg-strip"
+                  className={buttonClass('ghost')}
                 >
                   Detail
                 </Link>
                 <Link
                   to={`/batteries/${b.id}/quick-log`}
-                  className="inline-flex min-h-11 items-center justify-center rounded-[2px] border border-navy bg-navy px-3 font-sans text-sm font-medium whitespace-nowrap text-surface hover:bg-hangar"
+                  className={buttonClass('secondary')}
                 >
                   Quick Log
                 </Link>

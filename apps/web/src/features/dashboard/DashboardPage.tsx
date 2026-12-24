@@ -11,7 +11,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { PlaneTakeoff, Plus } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
-import { NoteStatusChip, StatusChip } from '../../components/ui/StatusChip';
+import { EnumChip, StatusChip } from '../../components/ui/StatusChip';
 import { apiRequest } from '../../lib/api';
 import { useBootstrap } from '../../offline/useBootstrap';
 import { useAuth } from '../auth/AuthContext';
@@ -162,14 +162,14 @@ export function DashboardPage() {
           {/* Dark hangar scorecard: the one signature block of the page (DESIGN.md) */}
           <section
             aria-label="Ringkasan musim"
-            className="grid grid-cols-2 gap-px border border-[#294666] bg-[#294666] lg:grid-cols-4"
+            className="grid grid-cols-2 gap-px overflow-hidden rounded-[3px] border border-hangar bg-navy shadow-raised lg:grid-cols-4"
           >
             {stats.map((stat) => (
               <div key={stat.label} className="min-w-0 bg-hangar px-4 py-4 sm:px-5">
-                <div className="text-sm text-[#b9cde0]">{stat.label}</div>
+                <div className="text-sm text-haze">{stat.label}</div>
                 <div className="mt-1 font-mono text-[28px] leading-10 font-medium text-white tabular-nums sm:text-[32px]">
                   {dashQ.isLoading ? '-' : stat.value}
-                  {stat.unit && <span className="ml-1.5 text-xs text-[#8fa7bf]">{stat.unit}</span>}
+                  {stat.unit && <span className="ml-1.5 text-xs text-haze">{stat.unit}</span>}
                 </div>
               </div>
             ))}
@@ -188,7 +188,7 @@ export function DashboardPage() {
                         href={`/flights/${f.id}`}
                         label={<span className="block leading-snug">{f.missionTitle}</span>}
                         description={<span className="block">{`${f.flightCode} · menunggu input post-flight · ${f.componentSnapshotJson.airframeRegCode ?? f.componentSnapshotJson.airframeName}`}</span>}
-                        endContent={<StatusChip tone="warn">In Flight</StatusChip>}
+                        endContent={<EnumChip status="IN_FLIGHT" />}
                       />
                     ))}
                     {priorityBatteries.map((b) => (
@@ -220,9 +220,11 @@ export function DashboardPage() {
                         label={<span className="block leading-snug">{f.missionTitle}</span>}
                         description={<span className="block tabular-nums">{`${f.flightCode} · ${f.componentSnapshotJson.airframeRegCode ?? f.componentSnapshotJson.airframeName} · ${formatIndonesianDate(f.flightDate)}${f.maxRangeM !== null ? ` · ${(f.maxRangeM / 1000).toFixed(2)} km` : ''}`}</span>}
                         endContent={
-                          <StatusChip tone={f.status === 'IN_FLIGHT' ? 'warn' : 'ready'}>
-                            {f.status === 'IN_FLIGHT' ? 'In Flight' : formatDurationMmSs(f.timeOnAirSec)}
-                          </StatusChip>
+                          f.status === 'IN_FLIGHT' ? (
+                            <EnumChip status="IN_FLIGHT" />
+                          ) : (
+                            <span className="font-mono text-sm font-semibold text-ink tabular-nums">{formatDurationMmSs(f.timeOnAirSec)}</span>
+                          )
                         }
                       />
                     ))}
@@ -268,7 +270,7 @@ function Panel({
 }) {
   return (
     <Card padding={2}>
-      <div className="flex items-center justify-between gap-3 px-2">
+      <div className="flex items-center justify-between gap-3 px-3">
         <Heading level={3} accessibilityLevel={2}>
           {title}
         </Heading>
@@ -288,7 +290,7 @@ function Panel({
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="px-2 py-3 text-sm text-muted">{children}</p>;
+  return <p className="px-3 py-3 text-sm text-muted">{children}</p>;
 }
 
 function NoteList({
@@ -313,7 +315,7 @@ function NoteList({
               <span className="tabular-nums">
                 {n.divisionName} · {formatIndonesianDate(n.updatedAt)}
               </span>
-              {!hideStatus && <NoteStatusChip status={n.status} />}
+              {!hideStatus && <EnumChip status={n.status} />}
             </span>
           }
         />
