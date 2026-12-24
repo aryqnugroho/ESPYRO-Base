@@ -1,3 +1,4 @@
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -40,6 +41,15 @@ const HEALTH_TONE: Record<BatteryItem['healthStatus'], ChipTone> = {
   PRACTICE_ONLY: 'neutral',
   NEEDS_CHECK: 'warn',
   RETIRED: 'danger',
+};
+
+const PACK_FILTERS = {
+  ALL: 'Semua',
+  OVERDUE_72H: 'Lewat 72 jam',
+  CHARGED: 'Charged',
+  STORAGE: 'Storage',
+  NEEDS_CHARGE: 'Needs Charge',
+  IN_FLIGHT: 'In Flight',
 };
 
 export function BatteriesPage() {
@@ -170,21 +180,12 @@ export function BatteriesPage() {
         </form>
       )}
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {['ALL', 'OVERDUE_72H', 'CHARGED', 'STORAGE', 'NEEDS_CHARGE', 'IN_FLIGHT'].map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setFilter(key)}
-            className={`min-h-10 shrink-0 rounded-[2px] border px-3.5 font-sans text-xs font-semibold whitespace-nowrap transition-colors duration-150 ${
-              filter === key
-                ? 'border-navy bg-navy text-surface'
-                : 'border-chart bg-surface text-body hover:border-navy/40 hover:bg-strip'
-            }`}
-          >
-            {key.replaceAll('_', ' ')}
-          </button>
-        ))}
+      <div className="max-w-full overflow-x-auto [&>*]:min-w-max">
+        <SegmentedControl size="lg" label="Filter kondisi pack" value={filter} onChange={setFilter}>
+          {Object.entries(PACK_FILTERS).map(([value, label]) => (
+            <SegmentedControlItem key={value} value={value} label={label} />
+          ))}
+        </SegmentedControl>
       </div>
 
       <Logbook
@@ -243,18 +244,18 @@ export function BatteriesPage() {
               <div className="font-mono text-xs text-muted tabular-nums">
                 {b.chemistry.replace('_', '-')} · {b.cellConfig} · {b.ratedCapacityMah} mAh
               </div>
-              <div className="grid grid-cols-3 gap-2 rounded-[2px] border border-chart bg-paper p-2.5 text-center">
+              <div className="grid grid-cols-2 gap-2 rounded-[2px] border border-chart bg-paper p-2.5 text-center">
                 <div>
                   <div className="font-sans text-xs font-medium text-muted">Cycles</div>
                   <div className="font-mono text-sm font-semibold text-ink tabular-nums">{b.totalCycles}</div>
                 </div>
-                <div className="border-x border-chart px-1">
+                <div className="border-l border-chart px-1">
                   <div className="font-sans text-xs font-medium text-muted">IR</div>
                   <div className="font-mono text-sm font-semibold text-ink tabular-nums">
                     {b.avgIrMohm !== null ? `${b.avgIrMohm.toFixed(2)} mΩ` : '-'}
                   </div>
                 </div>
-                <div className="flex items-center justify-center">
+                <div className="col-span-2 flex items-center justify-center border-t border-chart pt-2">
                   <StatusChip tone={HEALTH_TONE[b.healthStatus]}>
                     {enumLabel(b.healthStatus)}
                   </StatusChip>

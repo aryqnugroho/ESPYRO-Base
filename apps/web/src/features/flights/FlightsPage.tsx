@@ -1,10 +1,11 @@
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Selector } from '@astryxdesign/core/Selector';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
 import { PlaneTakeoff } from 'lucide-react';
 import { PageHeader, Star } from '../../components/ui/AviationMotifs';
-import { Select } from '../../components/ui/Input';
 import { Logbook } from '../../components/ui/Logbook';
 import { StatusChip } from '../../components/ui/StatusChip';
 import { apiRequest } from '../../lib/api';
@@ -115,20 +116,30 @@ export function FlightsPage() {
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:max-w-md">
-        <Select id="fl-filter-status" label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="">Semua Status</option>
-          <option value="IN_FLIGHT">In Flight</option>
-          <option value="COMPLETED">Completed</option>
-        </Select>
-        <Select id="fl-filter-div" label="Divisi" value={divisionFilter} onChange={(e) => setDivisionFilter(e.target.value)}>
-          <option value="">Semua Divisi</option>
-          {(bootQ.data?.divisions ?? []).filter((d) => d.isActive).map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </Select>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-full overflow-x-auto [&>*]:min-w-max">
+          <SegmentedControl
+            size="lg"
+            label="Filter status"
+            value={statusFilter || 'all'}
+            onChange={(v) => setStatusFilter(v === 'all' ? '' : v)}
+          >
+            <SegmentedControlItem value="all" label="Semua Status" />
+            <SegmentedControlItem value="IN_FLIGHT" label="In Flight" />
+            <SegmentedControlItem value="COMPLETED" label="Completed" />
+          </SegmentedControl>
+        </div>
+        <Selector
+          label="Filter divisi"
+          isLabelHidden
+          width={180}
+          options={[
+            { value: 'all', label: 'Semua Divisi' },
+            ...(bootQ.data?.divisions ?? []).filter((d) => d.isActive).map((d) => ({ value: d.id, label: d.name })),
+          ]}
+          value={divisionFilter || 'all'}
+          onChange={(v) => setDivisionFilter(!v || v === 'all' ? '' : v)}
+        />
       </div>
 
       <Logbook

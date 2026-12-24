@@ -1,3 +1,7 @@
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Selector } from '@astryxdesign/core/Selector';
+import { Tab, TabList } from '@astryxdesign/core/TabList';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -150,25 +154,10 @@ export function KnowledgePage() {
         }
       />
 
-      <div role="tablist" className="flex overflow-x-auto border-b border-chart">
-        {(['notes', 'references'] as const).map((t) => (
-          <button
-            key={t}
-            role="tab"
-            type="button"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-5 font-sans text-sm whitespace-nowrap transition-colors duration-150 ${
-              tab === t
-                ? 'border-navy bg-strip font-semibold text-navy'
-                : 'border-transparent font-medium text-muted hover:bg-surface hover:text-ink'
-            }`}
-          >
-            {tab === t && <Star size={8} className="text-[#886d00]" />}
-            <span>{t === 'notes' ? 'Research Notes' : 'Curated References'}</span>
-          </button>
-        ))}
-      </div>
+      <TabList value={tab} onChange={(v) => setTab(v as typeof tab)} hasDivider>
+        <Tab value="notes" label="Research Notes" />
+        <Tab value="references" label="Curated References" />
+      </TabList>
 
       {tab === 'notes' && (
         <div className="space-y-5">
@@ -204,42 +193,57 @@ export function KnowledgePage() {
             </section>
           )}
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
-            <div className="col-span-2 lg:col-span-1">
-              <Input
-                id="kb-search"
-                type="search"
-                label="Cari Catatan"
-                placeholder="Ketik judul catatan..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <Select id="kb-div" label="Divisi" value={divisionFilter} onChange={(e) => setDivisionFilter(e.target.value)}>
-              <option value="">Semua Divisi</option>
-              {(bootQ.data?.divisions ?? []).filter((d) => d.isActive).map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </Select>
-            <Select id="kb-sub" label="Sub-tim" value={subteamFilter} onChange={(e) => setSubteamFilter(e.target.value)}>
-              <option value="">Semua Sub-tim</option>
-              {(bootQ.data?.subteams ?? []).filter((s) => s.isActive).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-            <div className="col-span-2 lg:col-span-1">
-              <Select id="kb-status" label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-                <option value="">Semua Status</option>
-                {NOTE_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {enumLabel(st)}
-                  </option>
-                ))}
-              </Select>
+          {/* Astryx library template: search, then category toggles and secondary filters */}
+          <div className="space-y-3">
+            <TextInput
+              type="search"
+              label="Cari Catatan"
+              isLabelHidden
+              placeholder="Cari judul catatan..."
+              startIcon="search"
+              hasClear
+              width="100%"
+              value={search}
+              onChange={setSearch}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="max-w-full overflow-x-auto [&>*]:min-w-max">
+                <SegmentedControl
+                  size="lg"
+                  label="Filter divisi"
+                  value={divisionFilter || 'all'}
+                  onChange={(v) => setDivisionFilter(v === 'all' ? '' : v)}
+                >
+                  <SegmentedControlItem value="all" label="Semua Divisi" />
+                  {(bootQ.data?.divisions ?? []).filter((d) => d.isActive).map((d) => (
+                    <SegmentedControlItem key={d.id} value={d.id} label={d.name} />
+                  ))}
+                </SegmentedControl>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Selector
+                  label="Filter sub-tim"
+                  isLabelHidden
+                  width={170}
+                  options={[
+                    { value: 'all', label: 'Semua Sub-tim' },
+                    ...(bootQ.data?.subteams ?? []).filter((t) => t.isActive).map((t) => ({ value: t.id, label: t.name })),
+                  ]}
+                  value={subteamFilter || 'all'}
+                  onChange={(v) => setSubteamFilter(!v || v === 'all' ? '' : v)}
+                />
+                <Selector
+                  label="Filter status"
+                  isLabelHidden
+                  width={170}
+                  options={[
+                    { value: 'all', label: 'Semua Status' },
+                    ...NOTE_STATUSES.map((st) => ({ value: st, label: enumLabel(st) })),
+                  ]}
+                  value={statusFilter || 'all'}
+                  onChange={(v) => setStatusFilter(!v || v === 'all' ? '' : v)}
+                />
+              </div>
             </div>
           </div>
 
