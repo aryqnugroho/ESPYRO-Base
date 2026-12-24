@@ -22,7 +22,7 @@ Do not swap or re-open these locked decisions without explicit user approval:
 - **Monorepo:** `pnpm` workspaces
   - `packages/shared` — Shared Zod schemas, TS types, enums, helpers
   - `apps/api` — Hono REST API on **Node.js 22 LTS** + Drizzle ORM + PostgreSQL 16 + MinIO (`@aws-sdk/client-s3`)
-  - `apps/web` — React 19 + TypeScript 5.7+ + Vite + Tailwind CSS v4 (`@tailwindcss/vite`) + TanStack Query v5 + Dexie.js + `vite-plugin-pwa` + React Router v7 + **BlockNote**
+  - `apps/web` — React 19 + TypeScript 5.7+ + Vite + Tailwind CSS v4 (`@tailwindcss/vite`) + TanStack Query v5 + Dexie.js + `vite-plugin-pwa` + React Router v7 + **BlockNote** + **Astryx** (`@astryxdesign/core`, pinned; theme in `src/styles/espyroTheme.ts`)
   - `services/log-parser` — Python 3 + `pymavlink` on-demand CLI subprocess (`parse_log.py`)
 - **Deployment Proxy:** Docker Compose with **Nginx** (static SPA + `/api` reverse proxy), API + Python worker, PostgreSQL 16-alpine, MinIO, Cloudflare Tunnel Free Tier (`cloudflared`), and Tailscale admin access.
 

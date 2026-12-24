@@ -27,9 +27,9 @@
       "section": { "displayName": "Section", "purpose": "Dashboard and settings section headings." },
       "title": { "displayName": "Title", "purpose": "Card titles and modal headers." },
       "body": { "displayName": "Body", "purpose": "Sentence-case Inter UI controls and editorial prose." },
-      "label": { "displayName": "Label", "purpose": "IBM Plex Mono strip headers, module codes, and status tags." },
+      "label": { "displayName": "Label", "purpose": "IBM Plex Mono strip headers and identifiers." },
       "telemetry": { "displayName": "Telemetry", "purpose": "KPI figures, voltages, cycles, and durations." },
-      "telemetry-lg": { "displayName": "Telemetry Large", "purpose": "Dashboard Hangar 4-channel Instrument numerals (36px)." }
+      "telemetry-lg": { "displayName": "Telemetry Large", "purpose": "Dashboard scorecard numerals (32px)." }
     },
     "shadows": [
       { "name": "sheet", "value": "0 10px 32px rgba(10, 30, 51, 0.09)", "purpose": "Centered Login/Register framed sheet only." },
@@ -67,22 +67,22 @@
   ],
   "narrative": {
     "northStar": "ESPYRO Ground Control Workspace",
-    "overview": "Synced directly with espyro-website-main: sharp aviation geometry (0px cards, 3px buttons, 2px inputs), #eaf0f6 chart strips, Hangar #0a1e33 contrast anchors (Login hero & Dashboard 4-channel Telemetry Strip), Star/Feathers/Corners/Contours motifs, and snappy 150-260ms operational motion.",
+    "overview": "Synced directly with espyro-website-main: sharp aviation geometry (0px cards, 3px buttons, 2px inputs), #eaf0f6 chart strips, Hangar #0a1e33 contrast anchors (Login hero & Dashboard scorecard Strip), Star/Feathers/Corners/Contours motifs, and snappy 150-260ms operational motion.",
     "keyCharacteristics": [
       "Dial ENERGY 2 / RHYTHM 2 / MOTION 2.",
       "Top navbar stays visible while scrolling, with nav-mark.png + nav-word-navy.png and the active Star marker underneath.",
       "Status is a tonal pill with a shape per tone, never color alone.",
-      "Dashboard features dark Hangar 4-channel Instrument strip with 6-tick calibrated gauges.",
-      "PageHeader bands pair subtle Contours, Star module code, Sora title, and Feathers underline.",
+      "Dashboard features a dark Hangar scorecard row without gauges, then a main column and a side rail.",
+      "PageHeader is unboxed: Sora title, Feathers accent, description, actions, hairline underneath.",
       "Notion-style Note Editor sheet remains unified and overflow-visible with #eaf0f6 document strip."
     ],
     "rules": [
-      { "name": "Hangar Contrast Discipline", "body": "Reserve #0a1e33 for Login/Register identity panel and Dashboard Telemetry Strip. Keep all working tables, forms, editors, and mobile drawers Light Mode.", "section": "colors" },
+      { "name": "Hangar Contrast Discipline", "body": "Reserve #0a1e33 for Login/Register identity panel and Dashboard scorecard. Keep all working tables, forms, editors, and mobile drawers Light Mode.", "section": "colors" },
       { "name": "Sharp Aviation Geometry", "body": "Cards/panels 0px, buttons 3px, inputs 2px, hairline #c9d4e0 borders. Only status and category chips are pills.", "section": "geometry" },
       { "name": "Signature Motifs", "body": "Use Star, Feathers, Corners/Reticle, and subtle Contours from AviationMotifs.tsx so every page shares ESPYRO identity.", "section": "motifs" }
     ],
     "dos": [
-      "Use calibrated 6-tick gauge bars inside Instrument tiles.",
+      "Build lists, cards, filters and buttons with Astryx components themed in espyroTheme.ts.",
       "Use Reticle corners snap on interactive CrewCard and Logbook mobile cards.",
       "Respect prefers-reduced-motion and WCAG AA contrast on every Hangar and Strip surface."
     ],

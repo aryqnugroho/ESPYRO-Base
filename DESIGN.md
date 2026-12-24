@@ -129,9 +129,11 @@ components:
 
 **Dial:** `ENERGY 2 / RHYTHM 2 / MOTION 2`
 
-ESPYRO Base is the internal operational companion to `espyro-website-main` (`https://espyro.vercel.app/`). It inherits the exact visual DNA of the landing page: Aviation Navy (`#16497b`), Hangar Deep (`#0a1e33`), Signal Yellow (`#f2c900`), Chart Strip (`#eaf0f6`), sharp hairline borders (`#c9d4e0`), signature aviation motifs (`Star`, `Feathers`, `Corners`, `Contours`, 6-tick `Instrument` gauge), and snappy operational transitions (`150ms` to `260ms`).
+ESPYRO Base is the internal operational companion to `espyro-website-main` (`https://espyro.vercel.app/`). It inherits the exact visual DNA of the landing page: Aviation Navy (`#16497b`), Hangar Deep (`#0a1e33`), Signal Yellow (`#f2c900`), Chart Strip (`#eaf0f6`), sharp hairline borders (`#c9d4e0`), signature aviation motifs (`Star`, `Feathers`, `Corners`, `Contours`), and snappy operational transitions (`150ms` to `260ms`).
 
-All working surfaces (tables, forms, registries, BlockNote document editor, and mobile drawer) stay **strictly Light Mode** for outdoor airfield legibility. Hangar Deep (`#0a1e33`) is applied deliberately as a high-contrast anchor on the Login/Register identity panel and the Dashboard 4-channel Telemetry Strip.
+All working surfaces (tables, forms, registries, BlockNote document editor, and mobile drawer) stay **strictly Light Mode** for outdoor airfield legibility. Hangar Deep (`#0a1e33`) is applied deliberately as a high-contrast anchor on the Login/Register identity panel and the Dashboard scorecard.
+
+**Component library:** Astryx (`@astryxdesign/core`, pinned, beta). Its tokens are overridden in `apps/web/src/styles/espyroTheme.ts`, so change colors, radius, control height or button look there, not on a page. Page layouts start from Astryx templates (`astryx template --list`) with their demo data removed.
 
 ## Color Tokens
 
@@ -153,12 +155,12 @@ All working surfaces (tables, forms, registries, BlockNote document editor, and 
 - **Body & UI Controls:** `Inter` (sentence-case) for navigation links, buttons, form labels, and BlockNote research prose (`65–75ch`).
 - **Status text:** `Inter` `12px` `600`, Title Case (`Needs Review`), through `enumLabel` in `packages/shared`. Never show a raw enum or uppercase mono.
 - **Note body headings:** `Sora` at `24px`, `20px` and `17px` for levels 1 to 3, below the `28px` note title.
-- **Telemetry & Module Codes:** `IBM Plex Mono` (`tabular-nums`) for strip headers (`ESPYRO / CREW ID`, `GCS / OPERATIONS HOME`), channel tags (`CH 01`), flight codes, voltages, cycles, durations, NRP, and `@username`. Always preserve `normal-case` for SI units (`mΩ`, `mAh`, `mm:ss`).
+- **Telemetry & Module Codes:** `IBM Plex Mono` (`tabular-nums`) for strip headers (`ESPYRO / CREW ID`), flight codes, voltages, cycles, durations, NRP, and `@username`. Always preserve `normal-case` for SI units (`mΩ`, `mAh`, `mm:ss`).
 
 ## Geometry, Container & Elevation
 
 - **Container:** `max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8` (Note Editor sheet uses `max-w-[880px]` for optimal reading comfort).
-- **Sharp Aviation Radii:** Cards/tables/panels `0px`, buttons `3px` (`rounded-[3px]`), inputs/selects `2px` (`rounded-[2px]`). The one round shape is the status and category pill.
+- **Sharp Aviation Radii:** Tables and native panels `0px`, Astryx cards `3px`, buttons `3px` (`rounded-[3px]`), inputs/selects `2px` (`rounded-[2px]`). The one round shape is the status and category pill.
 - **Flat-by-Default Elevation:** Resting panels use `1px solid #c9d4e0` borders and tonal contrast (`#f5f7fa` / `#ffffff` / `#eaf0f6` / `#0a1e33`), never blurred card shadows. Shadows (`shadow-sheet`, `shadow-popover`) appear strictly on floating overlays and the centered auth sheet.
 - **Glass Dose Cap (R-10):** blur on two surfaces only: the sticky top navbar and the backdrop of an open `<dialog>`.
 
@@ -171,20 +173,21 @@ All working surfaces (tables, forms, registries, BlockNote document editor, and 
   - PENS attribution: lightweight `pens-compact.png` (`162×150` transparent PNG)
 - **Shared SVG Motifs (`AviationMotifs.tsx`):**
   - `Star`: 4-point compass spark marking active navbar link (`#886d00`, `4.96:1` on white), strip headers, and list anchors.
-  - `Feathers`: `61×9` 3-slash wing bar accent below `PageHeader` titles and hero headers.
+  - `Feathers`: `61×9` 3-slash wing bar accent below `PageHeader` titles and hero headers. It is the header's only ornament.
   - `Corners` / `Reticle`: 4 L-shaped corner brackets snapping inward on hover/focus-within (`150ms`).
-  - `Contours`: Low-opacity (`0.06` to `0.12`) topographic contours on `PageHeader`, Login Hangar panel, and `EmptyState`.
+  - `Contours`: Low-opacity (`0.06` to `0.12`) topographic contours on the Login Hangar panel and `EmptyState`.
 
 ## Core Components
 
 - **Top Navbar (`AppShell`):** `64px` desktop / `56px` mobile bar (`bg-white/95 backdrop-blur-md`) that stays visible on every page while scrolling. The sync `StatusStrip` lives inside the same sticky header, above the bar, so it never covers the navigation. `--strip-h` holds its height (`0rem` or `2.25rem`); any other sticky element adds it to its own `top`. Keep `overflow-x: clip` on `html` and `body`: `hidden` creates a scroll container and breaks sticky. Also: active link marked with bold navy + `<Star/>` underneath, live sync button, account popover (`EL` + `pensCompact`), and Light-Mode mobile drawer (`role="dialog"`, `aria-modal="true"`, `Escape`). The drawer scrolls as one panel with its header pinned, so Logout stays reachable on short and landscape screens. `main` and the drawer add `env(safe-area-inset-bottom)` to their bottom padding.
-- **`PageHeader`:** Compact `#eaf0f6` header band with subtle `Contours`, optional `PageBreadcrumb` (`Kembali` + breadcrumb), `<Star/>` + mono module code, `Sora` title + `<Feathers/>`, description, and actions slot.
-- **`Instrument` (4-Channel Telemetry):** Dark Hangar (`#0a1e33`) matrix cells (`gap-px bg-[#294666]`) displaying `CH 01` to `CH 04`, `tabular-nums` values (`24px` mobile / `36px` desktop), unit, label, and calibrated 6-tick gauge bar.
+- **`PageHeader`:** no band and no module code: optional `PageBreadcrumb`, `Sora` title (`28px`, `32px` from `sm`) + `<Feathers/>`, description, actions on the right, and a hairline underneath.
+- **Dashboard scorecard:** four Hangar Deep cells (`gap-px bg-[#294666]`), sentence-case label, mono `tabular-nums` value and unit. No gauge: there is no target to measure against. Below it, a main column (attention, recent flights) and a side rail (review queue, recent notes) of Astryx `Card` + `List`.
+- **Filter bars:** Astryx `SegmentedControl` (`size="lg"`) for the main category, `Selector` for secondary filters, `TextInput` for search. Form fields stay native (`ui/Input`), because Astryx has no number or date input.
 - **`StatusChip` / `NoteStatusChip`:** One pill for status and category labels: the same size and padding everywhere, a soft tonal fill, darker ink and a 1px tonal border. Status adds a `12px` SVG mark. Each tone has its own shape, so status never depends on color alone: filled check circle (`ready`), triangle (`warn`), cross (`danger`), half-filled circle (`navy`), dashed circle (`neutral`). Note statuses map to `Draft` neutral, `In Progress` navy, `Verified` ready, `Needs Review` warn. Plain labels such as `Mechanical` or `Leader` carry no mark.
-- **`Button`:** all sizes are `44px` high with `16px` side padding. `primary` (Signal) is the one main action of a group, `ghost` (outline) the second, `subtle` (text only, fill on hover) the rest. `secondary` (navy) and `danger` stay for their existing uses. `buttonClass()` gives the same look to a file input label.
+- **`Button`:** renders Astryx `Button`; all sizes are `44px` high with `16px` side padding. `primary` (Signal) is the one main action of a group, `ghost` (outline) the second, `subtle` (text only, fill on hover) the rest. `secondary` (navy) and `danger` stay for their existing uses. `buttonClass()` gives the same look to a file input label.
 - **Knowledge note list:** cards grouped by division under an `h2` with a count, in 1, 2 (`md`) or 3 (`xl`) columns. A card is one link: sub-team pill and status pill, the title as focal point, then original author with creation date and last editor with update date and version (PRD metadata). Hover lifts it `2px` and snaps the `Reticle` corners in. No excerpt.
 - **`CrewCard`:** `Reticle` wrapper + `#eaf0f6` header strip (`ESPYRO / CREW ID` + `<Star/>`) + framed `56px` square monogram with `<Corners/>` + metadata grid.
-- **`Logbook` & `DataPlate`:** Sharp `0px` `#eaf0f6` header strip, clean hover rows, and automatic **Mobile Card List** reflow below `768px`.
+- **`Logbook` & `DataPlate`:** `Logbook` keeps its sharp `#eaf0f6` header strip, hover rows and **Mobile Card List** below `768px`; `DataPlate` is an Astryx `MetadataList` in columns inside a `Card`.
 - **Notion-Style `NoteEditorPage`:** Unified `#ffffff` document sheet (`max-w-[880px]`, sharp `0px`) crowned by `#eaf0f6` strip header (`KNOWLEDGE / RESEARCH NOTE`), borderless title that wraps and grows, aligned label/value properties, a `Perlu ditinjau` banner with the review note, and `overflow: visible` BlockNote editor.
   - *Desktop:* `72px` gutter with the add/drag side menu centered on the first line of a block. The breadcrumb and Save row sticks below the navbar.
   - *Mobile:* `16px` gutter, no side menu. A fixed bar above the bottom navigation holds `Tambah Blok` and Save (`44px` each). Tables use `14px` text and scroll sideways inside their own wrapper when they have four or more columns.
@@ -198,14 +201,14 @@ All working surfaces (tables, forms, registries, BlockNote document editor, and 
 - **Route enter (`.page-enter`):** `opacity 0 -> 1`, `translateY(6px -> 0)`, `220ms cubic-bezier(.22, 1, .36, 1)`.
 - **Reticle hover/focus snap:** `Corners` inset & opacity transition `150ms`. Note cards also lift `2px` over `200ms`.
 - **Dialog:** fades and rises `8px` over `180ms ease-out` while the backdrop blurs to `4px`, on open and on close.
-- **Interactive feedback:** Buttons `active:scale-[0.985]` `150ms`; expandable chevron/plus `rotate-45` `180ms`; `Instrument` gauge bar fill `450ms ease-out`.
+- **Interactive feedback:** Buttons `active:scale-[0.985]` `150ms`; expandable chevron/plus `rotate-45` `180ms`.
 - **Reduced motion:** All transitions and shimmers halt cleanly under `@media (prefers-reduced-motion: reduce)`.
 - **Excluded marketing overhead:** No `lenis` smooth-scroll hijacking, no `three.js` 3D canvases, and no slow `800ms` scroll reveals.
 
 ## Do's and Don'ts
 
 - **Do** reuse `AviationMotifs` (`Star`, `Feathers`, `Corners`, `Contours`, `PageHeader`) so every operational page unmistakably belongs to ESPYRO.
-- **Do** reserve Hangar Deep (`#0a1e33`) for high-contrast anchor zones (Login hero & Dashboard Telemetry Strip) and keep working tables/forms/editors Light Mode.
+- **Do** reserve Hangar Deep (`#0a1e33`) for high-contrast anchor zones (Login hero & Dashboard scorecard) and keep working tables/forms/editors Light Mode.
 - **Do** keep UI copy free of em dashes (`—`), literal markdown backticks, and buzzwords; keep SI units (`mΩ`) `normal-case`.
 - **Do** maintain `min-h-11` (`44px`) touch targets, `cursor: pointer`, visible `:focus-visible`, and zero horizontal scroll at `390px`.
 - **Don't** fall back to generic rounded-xl SaaS cards, blanket drop shadows, glass soup, or unstyled empty states.
