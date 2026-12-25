@@ -28,6 +28,17 @@ describe('chartGround', () => {
     expect(new Set(settingsStops).size).toBe(4);
   });
 
+  it('keeps adjacent primary navbar transitions smooth without screen-wide jumps', () => {
+    const navOrder = ['/', '/flights', '/batteries', '/knowledge', '/crew', '/settings'];
+    for (let i = 1; i < navOrder.length; i++) {
+      const [x1, y1] = GROUND_STOPS[groundStopForPath(navOrder[i - 1]!)]!;
+      const [x2, y2] = GROUND_STOPS[groundStopForPath(navOrder[i]!)]!;
+      const dist = Math.hypot(x2 - x1, y2 - y1);
+      expect(dist).toBeGreaterThanOrEqual(0.16);
+      expect(dist).toBeLessThanOrEqual(0.5);
+    }
+  });
+
   it('wraps negative and overflowing stop indices cleanly', () => {
     expect(groundStyle(GROUND_STOPS.length)).toEqual(groundStyle(0));
     expect(groundStyle(-1)).toEqual(groundStyle(GROUND_STOPS.length - 1));

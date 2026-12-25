@@ -121,7 +121,7 @@
       url("./chart-stars.svg") center calc(0.5 * var(--tile)) / calc(3 * var(--tile)),
       url("./chart-ground.svg") center calc(0.5 * var(--tile)) / var(--tile);
     translate: calc(var(--ground-x, 0) * var(--tile)) calc(var(--ground-y, 0) * var(--tile));
-    transition: translate 520ms var(--ease-out);
+    transition: translate 560ms var(--ease-out);
   }
   @media (min-width: 768px) {
     .chart-ground {
@@ -245,10 +245,41 @@
 .page-enter {
   animation: espyro-page-in 360ms var(--ease-out) backwards;
 }
-/* Same duration and curve on both sides, so whatever does not change (navbar, ground) never dips */
-::view-transition-old(root),
-::view-transition-new(root) {
+/* Keep background ground and navbars live outside the root snapshot so stars glide immediately
+   without double-contour ghosting and sliding navbar marks animate cleanly on desktop and mobile. */
+:root {
+  view-transition-name: none;
+}
+.page-view {
+  view-transition-name: espyro-page;
+}
+.header-view {
+  view-transition-name: espyro-header;
+}
+.mobile-nav-view {
+  view-transition-name: espyro-mobile-nav;
+}
+::view-transition-group(espyro-page) {
+  animation: none;
+  z-index: 1;
+}
+::view-transition-old(espyro-page),
+::view-transition-new(espyro-page) {
   animation-duration: 220ms;
+  height: auto;
+}
+::view-transition-group(espyro-header),
+::view-transition-group(espyro-mobile-nav) {
+  animation: none;
+  z-index: 2;
+}
+::view-transition-old(espyro-header),
+::view-transition-old(espyro-mobile-nav) {
+  display: none;
+}
+::view-transition-new(espyro-header),
+::view-transition-new(espyro-mobile-nav) {
+  animation: none;
 }
 /* The screenshot layer must not swallow the next tap */
 ::view-transition {

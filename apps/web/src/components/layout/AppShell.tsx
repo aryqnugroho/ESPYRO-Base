@@ -63,6 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const menuRef = useRef<HTMLDivElement | null>(null);
   const drawerRef = useRef<HTMLDialogElement>(null);
   const navRef = useSlidingMark<HTMLElement>(location.pathname, 'a', 'svg');
+  const mobileNavRef = useSlidingMark<HTMLElement>(location.pathname, 'a', '[data-mobile-mark]');
   const { state: syncState, pendingCount, syncNow } = useSyncStatus();
 
   const tabShift = tabState.pathname === location.pathname ? tabState.index : 0;
@@ -130,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       } as CSSProperties}
     >
       {/* Solid on purpose: a translucent, blurred bar smears whatever scrolls under it. One sticky block, so the offline strip pushes the navbar down instead of covering it */}
-      <header className="sticky top-0 z-30 border-b border-chart bg-surface shadow-rest">
+      <header className="header-view sticky top-0 z-30 border-b border-chart bg-surface shadow-rest">
         <StatusStrip state={syncState} pendingCount={pendingCount} onSync={syncNow} />
         <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 md:h-16 lg:px-8">
           {/* Left: Pre-trimmed horizontal Brand() lockup from espyro-website-main */}
@@ -313,14 +314,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-12 lg:px-8">
+      <main className="page-view mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-12 lg:px-8">
         <GroundShiftContext.Provider value={setTabIndex}>{children}</GroundShiftContext.Provider>
       </main>
 
-      {/* Mobile Bottom Quick Nav */}
+      {/* Mobile Bottom Quick Nav with sliding active rail + ESPYRO Star */}
       <nav
+        ref={mobileNavRef}
         aria-label="Mobile Quick Navigation"
-        className="fixed right-0 bottom-0 left-0 z-20 grid grid-cols-4 border-t border-chart bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="mobile-nav-view fixed right-0 bottom-0 left-0 z-20 grid grid-cols-4 border-t border-chart bg-surface pb-[env(safe-area-inset-bottom)] shadow-rest md:hidden"
       >
         {mobileQuickItems.map((item) => {
           const Icon = item.icon;
@@ -330,15 +332,37 @@ export function AppShell({ children }: { children: ReactNode }) {
               to={item.to}
               end={item.to === '/'}
               className={({ isActive }) =>
-                `flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 px-1 font-sans text-xs whitespace-nowrap transition-colors duration-150 ${
+                `relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 pt-2 pb-1 font-sans text-xs whitespace-nowrap transition-[color,background-color,transform] duration-200 active:scale-[0.95] ${
                   isActive
-                    ? 'border-navy bg-strip font-semibold text-navy'
-                    : 'border-transparent font-medium text-muted'
+                    ? 'bg-strip font-semibold text-navy'
+                    : 'font-medium text-muted hover:text-hangar'
                 }`
               }
             >
-              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-              <span>{item.mobileLabel ?? item.label}</span>
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <span
+                      data-mobile-mark
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 right-2.5 left-2.5 h-[2.5px] bg-navy"
+                    >
+                      <Star
+                        size={7}
+                        className="absolute top-[3px] left-1/2 -translate-x-1/2 text-signal-ink"
+                      />
+                    </span>
+                  )}
+                  <Icon
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ease-[var(--ease-out)] ${
+                      isActive ? '-translate-y-px scale-105 text-navy' : ''
+                    }`}
+                    strokeWidth={isActive ? 2 : 1.6}
+                    aria-hidden="true"
+                  />
+                  <span>{item.mobileLabel ?? item.label}</span>
+                </>
+              )}
             </NavLink>
           );
         })}

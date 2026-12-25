@@ -23,6 +23,7 @@ export function useSlidingMark<E extends HTMLElement>(
 
     const from = prev.getBoundingClientRect();
     const to = next.getBoundingClientRect();
+    if (!from.width || !to.width) return;
     const dx = from.left + from.width / 2 - (to.left + to.width / 2);
     const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
     next.querySelector(markSelector)?.animate(
