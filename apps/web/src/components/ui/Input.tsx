@@ -12,15 +12,15 @@ export function Input({ label, error, hint, id, name, className = '', ...rest }:
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={fieldId} className="font-sans text-xs font-semibold text-body">
+        <label htmlFor={fieldId} className="font-sans text-[13px] font-medium text-body">
           {label}
         </label>
       )}
       <input
         id={fieldId}
         name={name ?? fieldId}
-        className={`min-h-11 w-full rounded-[3px] border bg-surface px-3 text-base text-ink inset-shadow-field placeholder:text-muted/70 transition-colors duration-150 hover:border-navy/60 focus-visible:border-navy focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-navy disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted sm:text-sm ${
-          error ? 'border-danger focus-visible:border-danger focus-visible:outline-danger' : 'border-chart'
+        className={`min-h-12 w-full rounded-field border bg-surface px-3.5 text-base text-ink inset-shadow-field placeholder:text-muted/70 transition-colors duration-150 hover:border-navy focus-visible:border-navy focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-navy disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted sm:text-sm ${
+          error ? 'border-danger focus-visible:border-danger focus-visible:outline-danger' : 'border-field'
         } ${className}`}
         {...rest}
       />
@@ -42,15 +42,15 @@ export function Select({ label, error, id, name, className = '', children, ...re
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={fieldId} className="font-sans text-xs font-semibold text-body">
+        <label htmlFor={fieldId} className="font-sans text-[13px] font-medium text-body">
           {label}
         </label>
       )}
       <select
         id={fieldId}
         name={name ?? fieldId}
-        className={`min-h-11 w-full select-chevron rounded-[3px] border bg-surface pl-3 text-base text-ink transition-colors duration-150 hover:border-navy/60 focus-visible:border-navy focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-navy disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted sm:text-sm ${
-          error ? 'border-danger' : 'border-chart'
+        className={`min-h-12 w-full select-chevron rounded-field border bg-surface pl-3.5 text-base text-ink transition-colors duration-150 hover:border-navy focus-visible:border-navy focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-navy disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted sm:text-sm ${
+          error ? 'border-danger' : 'border-field'
         } ${className}`}
         {...rest}
       >

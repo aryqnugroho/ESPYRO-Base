@@ -19,7 +19,7 @@ export function DataPlate({
       <MetadataList columns="multi" label={{ position: 'top' }}>
         {rows.map((row) => (
           <MetadataListItem key={row.label} label={row.label}>
-            <span className="font-mono text-sm font-semibold text-ink tabular-nums">{row.value}</span>
+            <span className="text-base font-semibold text-ink tabular-nums">{row.value}</span>
           </MetadataListItem>
         ))}
       </MetadataList>

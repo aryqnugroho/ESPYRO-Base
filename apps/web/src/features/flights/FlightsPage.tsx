@@ -6,9 +6,10 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
 import { PlaneTakeoff } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
-import { buttonClass } from '../../components/ui/Button';
+import { Button, buttonClass } from '../../components/ui/Button';
 import { Logbook } from '../../components/ui/Logbook';
 import { EnumChip } from '../../components/ui/StatusChip';
+import { Tile } from '../../components/ui/Tile';
 import { apiRequest } from '../../lib/api';
 import { useBootstrap } from '../../offline/useBootstrap';
 
@@ -87,32 +88,34 @@ export function FlightsPage() {
       />
 
       {activeFlights.length > 0 && (
-        <section className="space-y-2.5">
-          <h2 className="font-display text-lg font-semibold text-ink">Sedang Terbang</h2>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <section aria-labelledby="in-flight-title">
+          <h2 id="in-flight-title" className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">
+            Sedang Terbang
+          </h2>
+          <div className={`mt-3 grid grid-cols-1 gap-4 ${activeFlights.length > 1 ? 'md:grid-cols-2' : ''}`}>
             {activeFlights.map((f) => (
-              <div
-                key={f.id}
-                className="panel flex items-center justify-between gap-3 p-4"
-              >
-                <div className="min-w-0">
-                  <div className="mb-1 flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-navy">{f.flightCode}</span>
-                    <EnumChip status="IN_FLIGHT" />
-                  </div>
-                  <div className="truncate font-display text-base font-semibold text-ink">{f.missionTitle}</div>
-                  <div className="truncate font-mono text-xs text-muted tabular-nums">
-                    {f.componentSnapshotJson.airframeRegCode ?? f.componentSnapshotJson.airframeName} ·{' '}
-                    {f.componentSnapshotJson.batteryCode} · {f.voltagePreTakeoff.toFixed(2)} V
-                  </div>
+              <Tile key={f.id} tone="navy" contours>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-[13px] font-medium text-haze">{f.flightCode}</span>
+                  <EnumChip status="IN_FLIGHT" />
                 </div>
-                <Link
-                  to={`/flights/${f.id}`}
-                  className={buttonClass('primary')}
-                >
-                  Complete
-                </Link>
-              </div>
+                <h3 className="mt-4 font-display text-xl leading-snug font-semibold tracking-[-0.02em] text-balance text-surface">
+                  {f.missionTitle}
+                </h3>
+                <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-6">
+                  <p className="text-sm leading-relaxed text-haze tabular-nums">
+                    <span className="font-mono text-[13px]">
+                      {f.componentSnapshotJson.airframeRegCode ?? f.componentSnapshotJson.airframeName}
+                    </span>
+                    {' · '}
+                    <span className="font-mono text-[13px]">{f.componentSnapshotJson.batteryCode}</span>
+                    {` · ${f.voltagePreTakeoff.toFixed(2)} V`}
+                  </p>
+                  <Link to={`/flights/${f.id}`} className={buttonClass('primary')}>
+                    Complete
+                  </Link>
+                </div>
+              </Tile>
             ))}
           </div>
         </section>
@@ -156,18 +159,30 @@ export function FlightsPage() {
           { key: 'src', header: 'Source' },
           { key: 'drop', header: 'Dropping' },
         ]}
-        empty={{
-          title: 'Belum ada flight log',
-          description: 'Mulai sesi Pre-Flight pertama untuk mencatat checklist, baterai, dan hasil terbang.',
-          action: (
-            <Link
-              to="/flights/preflight"
-              className={buttonClass('primary')}
-            >
-              Start Pre-Flight
-            </Link>
-          ),
-        }}
+        empty={
+          flightsQ.isError
+            ? {
+                title: 'Flight log gagal dimuat',
+                description: 'Periksa koneksi ke server, lalu coba lagi.',
+                action: (
+                  <Button variant="ghost" onClick={() => void flightsQ.refetch()}>
+                    Coba Lagi
+                  </Button>
+                ),
+              }
+            : {
+                title: 'Belum ada flight log',
+                description: 'Mulai sesi Pre-Flight pertama untuk mencatat checklist, baterai, dan hasil terbang.',
+                action: (
+                  <Link
+                    to="/flights/preflight"
+                    className={buttonClass('primary')}
+                  >
+                    Start Pre-Flight
+                  </Link>
+                ),
+              }
+        }
         rows={items.map((f) => {
           const sourceEl =
             f.status === 'IN_FLIGHT' ? (
@@ -180,7 +195,7 @@ export function FlightsPage() {
             );
           const droppingEl =
             f.droppingResult === 'NONE' ? (
-              <span className="font-mono text-sm text-muted">-</span>
+              <span className="text-muted">-</span>
             ) : (
               <EnumChip status={f.droppingResult} />
             );
@@ -193,17 +208,17 @@ export function FlightsPage() {
               </Link>,
               <div key="m" className="min-w-0">
                 <div className="font-medium text-ink">{f.missionTitle}</div>
-                <div className="font-mono text-xs text-muted tabular-nums">{formatIndonesianDate(f.flightDate)}</div>
+                <div className="text-[13px] text-muted tabular-nums">{formatIndonesianDate(f.flightDate)}</div>
               </div>,
               <div key="h" className="font-mono text-xs text-body">
                 <div>{f.componentSnapshotJson.airframeRegCode ?? f.componentSnapshotJson.airframeName}</div>
                 <div className="text-muted">{f.componentSnapshotJson.batteryCode}</div>
               </div>,
-              <span key="a" className="font-mono text-sm whitespace-nowrap tabular-nums">{formatDurationMmSs(f.timeOnAirSec)}</span>,
-              <span key="r" className="font-mono text-sm whitespace-nowrap tabular-nums">
+              <span key="a" className="font-medium whitespace-nowrap tabular-nums">{formatDurationMmSs(f.timeOnAirSec)}</span>,
+              <span key="r" className="font-medium whitespace-nowrap tabular-nums">
                 {f.maxRangeM !== null ? `${(f.maxRangeM / 1000).toFixed(2)} km` : '-'}
               </span>,
-              <span key="mah" className="font-mono text-sm whitespace-nowrap tabular-nums">{f.powerConsumedMah ?? '-'}</span>,
+              <span key="mah" className="font-medium whitespace-nowrap tabular-nums">{f.powerConsumedMah ?? '-'}</span>,
               sourceEl,
               droppingEl,
             ],
@@ -217,29 +232,29 @@ export function FlightsPage() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-base font-semibold text-ink">{f.missionTitle}</div>
-                  <div className="mt-0.5 font-mono text-xs text-muted tabular-nums">
+                  <div className="font-display text-base leading-snug font-semibold text-hangar">{f.missionTitle}</div>
+                  <div className="mt-0.5 text-[13px] leading-5 text-muted tabular-nums">
                     {formatIndonesianDate(f.flightDate)} ·{' '}
                     {f.componentSnapshotJson.airframeRegCode ?? f.componentSnapshotJson.airframeName} ·{' '}
                     {f.componentSnapshotJson.batteryCode}
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2 rounded-[3px] border border-chart bg-paper p-2.5 text-center">
+                <div className="grid grid-cols-3 gap-2 rounded-field bg-paper px-4 py-3">
                   <div>
-                    <div className="font-sans text-xs font-medium text-muted">Air</div>
-                    <div className="font-mono text-sm font-semibold text-ink tabular-nums">
+                    <div className="text-[13px] text-muted">Air</div>
+                    <div className="font-semibold text-ink tabular-nums">
                       {formatDurationMmSs(f.timeOnAirSec)}
                     </div>
                   </div>
-                  <div className="border-x border-chart px-1">
-                    <div className="font-sans text-xs font-medium text-muted">Range</div>
-                    <div className="font-mono text-sm font-semibold text-ink tabular-nums">
+                  <div>
+                    <div className="text-[13px] text-muted">Range</div>
+                    <div className="font-semibold text-ink tabular-nums">
                       {f.maxRangeM !== null ? `${(f.maxRangeM / 1000).toFixed(1)}k` : '-'}
                     </div>
                   </div>
                   <div>
-                    <div className="font-sans text-xs font-medium text-muted">mAh</div>
-                    <div className="font-mono text-sm font-semibold text-ink tabular-nums">
+                    <div className="text-[13px] text-muted">mAh</div>
+                    <div className="font-semibold text-ink tabular-nums">
                       {f.powerConsumedMah ?? '-'}
                     </div>
                   </div>

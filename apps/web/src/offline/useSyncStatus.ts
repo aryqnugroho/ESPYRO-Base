@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { liveQuery } from 'dexie';
 import type { SyncState } from '../components/ui/StatusStrip';
 import { flushOutbox, getPendingOutboxCount } from './syncEngine';
 
@@ -9,11 +10,6 @@ export function useSyncStatus() {
   const [syncing, setSyncing] = useState(false);
   const syncingRef = useRef(false);
   const [pendingCount, setPendingCount] = useState(0);
-
-  const refreshPending = useCallback(async () => {
-    const count = await getPendingOutboxCount().catch(() => 0);
-    setPendingCount(count);
-  }, []);
 
   const syncNow = useCallback(async () => {
     if (syncingRef.current) return;
@@ -32,14 +28,18 @@ export function useSyncStatus() {
     } catch {
       setOnline(false);
     } finally {
-      await refreshPending();
       syncingRef.current = false;
       setSyncing(false);
     }
-  }, [qc, refreshPending]);
+  }, [qc]);
+
+  // Counts a draft the moment it is queued, also while offline
+  useEffect(() => {
+    const sub = liveQuery(() => getPendingOutboxCount()).subscribe({ next: setPendingCount, error: () => setPendingCount(0) });
+    return () => sub.unsubscribe();
+  }, []);
 
   useEffect(() => {
-    void refreshPending();
     const onOnline = () => {
       setOnline(true);
       void syncNow();
@@ -50,7 +50,6 @@ export function useSyncStatus() {
 
     const interval = window.setInterval(() => {
       if (document.hidden || !navigator.onLine) return;
-      void refreshPending();
       void fetch('/api/v1/health')
         .then((r) => setOnline(r.ok))
         .catch(() => setOnline(false));
@@ -61,8 +60,8 @@ export function useSyncStatus() {
       window.removeEventListener('offline', onOffline);
       window.clearInterval(interval);
     };
-  }, [refreshPending, syncNow]);
+  }, [syncNow]);
 
   const state: SyncState = syncing ? 'syncing' : online ? 'online' : 'offline';
-  return { state, online, pendingCount, syncNow, refreshPending };
+  return { state, online, pendingCount, syncNow };
 }

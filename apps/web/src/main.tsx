@@ -19,6 +19,8 @@ const queryClient = new QueryClient({
       staleTime: 30_000,
       retry: 1,
     },
+    // The default pauses mutations while offline, so our outbox fallback would never run
+    mutations: { networkMode: 'always' },
   },
 });
 

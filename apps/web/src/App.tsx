@@ -31,13 +31,13 @@ const SettingsPage = lazyPage(() => import('./features/settings/SettingsPage'), 
 function ShellSkeleton() {
   return (
     <div className="chart-ground min-h-screen">
-      <div className="border-b border-chart bg-surface shadow-rest">
+      <div className="rounded-b-panel bg-surface shadow-rest">
         <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between px-4 sm:px-6 md:h-16 lg:px-8">
           <img src={BRAND_ASSETS.navMark} alt="" width={46} height={32} fetchPriority="high" className="h-7 w-auto md:h-8" />
-          <Skeleton className="h-9 w-24" />
+          <Skeleton className="h-10 w-24 rounded-full" />
         </div>
       </div>
-      <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 md:py-7 lg:px-8">
+      <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 md:py-8 lg:px-8">
         <PageSkeleton />
       </div>
     </div>

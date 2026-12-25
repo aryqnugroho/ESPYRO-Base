@@ -14,6 +14,7 @@ import { Input, Select } from '../../components/ui/Input';
 import { Logbook } from '../../components/ui/Logbook';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
 import { EnumChip, StatusChip } from '../../components/ui/StatusChip';
+import { Tile } from '../../components/ui/Tile';
 import { ApiError, apiRequest } from '../../lib/api';
 import { enqueueOutbox, isNetworkFailure } from '../../offline/syncEngine';
 import { useAuth } from '../auth/AuthContext';
@@ -206,22 +207,36 @@ export function BatteryDetailPage() {
       />
 
       {/* DataPlate + Printable Monochrome QR Sticker (self-start avoids empty stretch) */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 lg:col-span-2">
+          <Tile
+            tone="hangar"
+            contours
+            label="Total Cycles"
+            figure={battery.totalCycles}
+            unit="cycles"
+            large
+            className="min-h-44"
+          />
+          <Tile
+            tone="haze"
+            label="Avg IR (Latest)"
+            figure={battery.avgIrMohm !== null ? battery.avgIrMohm.toFixed(2) : '-'}
+            unit={battery.avgIrMohm !== null ? 'mΩ / cell' : undefined}
+            className="min-h-44"
+          />
           <DataPlate
+            className="col-span-2"
             rows={[
-              { label: 'Pack Code', value: battery.packCode },
               { label: 'Chemistry / Config', value: `${battery.chemistry.replace('_', '-')} · ${battery.cellConfig}` },
               { label: 'Rated Capacity', value: `${battery.ratedCapacityMah} mAh` },
-              { label: 'Total Cycles', value: `${battery.totalCycles} cycles` },
-              { label: 'Avg IR (Latest)', value: battery.avgIrMohm !== null ? `${battery.avgIrMohm.toFixed(2)} mΩ / cell` : '-' },
               { label: 'Purchase / Build', value: battery.purchaseDate ?? '-' },
               { label: 'Last State Change', value: formatIndonesianDate(battery.lastStateChangedAt) },
             ]}
           />
         </div>
 
-        <div className="panel flex flex-col gap-4 self-start p-4">
+        <div className="panel flex flex-col gap-4 self-start p-5">
           <div className="print-qr-label flex items-center gap-4 rounded-[3px] border border-chart bg-surface p-3">
             <QRCodeSVG value={qrUrl} size={96} level="M" className="shrink-0" />
             <div className="min-w-0 space-y-1.5">
@@ -245,9 +260,9 @@ export function BatteryDetailPage() {
       </div>
 
       {/* Quick Charge / Storage / IR Log (Scheme A) */}
-      <section ref={quickLogRef} className="space-y-3">
-        <h2 className="font-display text-lg font-semibold text-ink">Quick Log (Charge / Storage / IR)</h2>
-        <form onSubmit={handleLogSubmit} className="panel space-y-4 p-5">
+      <section ref={quickLogRef} className="scroll-mt-24 space-y-3 pt-4">
+        <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Quick Log (Charge / Storage / IR)</h2>
+        <form onSubmit={handleLogSubmit} className="panel space-y-4 p-5 sm:p-6">
           {feedback && (
             <Banner tone={feedback.tone}>{feedback.text}</Banner>
           )}
@@ -272,7 +287,6 @@ export function BatteryDetailPage() {
               placeholder="25.20"
               value={voltageEnd}
               onChange={(e) => setVoltageEnd(e.target.value)}
-              className="font-mono"
             />
             <Input
               id="ql-mah"
@@ -281,7 +295,6 @@ export function BatteryDetailPage() {
               placeholder="8200"
               value={rechargedMah}
               onChange={(e) => setRechargedMah(e.target.value)}
-              className="font-mono"
             />
           </div>
 
@@ -292,7 +305,6 @@ export function BatteryDetailPage() {
               placeholder="4.19, 4.19, 4.20, 4.19"
               value={cellVoltagesRaw}
               onChange={(e) => setCellVoltagesRaw(e.target.value)}
-              className="font-mono"
             />
             <Input
               id="ql-ir"
@@ -300,7 +312,6 @@ export function BatteryDetailPage() {
               placeholder="4.2, 4.5, 4.3, 4.4"
               value={irRaw}
               onChange={(e) => setIrRaw(e.target.value)}
-              className="font-mono"
             />
           </div>
 
@@ -312,12 +323,11 @@ export function BatteryDetailPage() {
             onChange={(e) => setNotes(e.target.value)}
           />
 
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[3px] border border-chart bg-paper px-3.5 py-2.5">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3.5 rounded-field bg-paper px-4 py-3.5">
             <input
               type="checkbox"
               checked={manualCycle}
               onChange={(e) => setManualCycle(e.target.checked)}
-              
             />
             <div>
               <div className="font-sans text-sm font-semibold text-ink">
@@ -335,13 +345,13 @@ export function BatteryDetailPage() {
         </form>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="font-display text-lg font-semibold text-ink">Voltage & IR Trend</h2>
+      <section className="space-y-3 pt-4">
+        <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Voltage & IR Trend</h2>
         <BatteryTrendChart points={detailQ.data?.irTrend ?? []} />
       </section>
 
-      <section className="space-y-3">
-        <h2 className="font-display text-lg font-semibold text-ink">Unified Timeline</h2>
+      <section className="space-y-3 pt-4">
+        <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Unified Timeline</h2>
         <Logbook
           columns={[
             { key: 'date', header: 'Date' },
@@ -361,29 +371,29 @@ export function BatteryDetailPage() {
             return {
               id: t.id,
               cells: [
-                <span key="d" className="font-mono text-xs whitespace-nowrap text-body tabular-nums">
+                <span key="d" className="whitespace-nowrap text-body tabular-nums">
                   {formatIndonesianDate(t.createdAt)}
                 </span>,
                 <div key="a" className="space-y-1">
                   <div className="font-semibold">{enumLabel(t.actionType)}</div>
                   {t.flightCode && (
-                    <div className="text-xs text-body">
+                    <div className="text-[13px] text-body">
                       <span className="font-mono font-semibold text-navy">{t.flightCode}</span> · {t.missionTitle}
                     </div>
                   )}
-                  {showNote && <div className="text-xs text-muted">{t.notes}</div>}
+                  {showNote && <div className="text-[13px] text-muted">{t.notes}</div>}
                 </div>,
                 <span
                   key="cy"
-                  className={`font-mono text-sm font-semibold tabular-nums ${t.cycleIncrement > 0 ? 'text-navy' : 'text-muted'}`}
+                  className={`font-semibold tabular-nums ${t.cycleIncrement > 0 ? 'text-navy' : 'text-muted'}`}
                 >
                   +{t.cycleIncrement}
                 </span>,
-                <span key="v" className="font-mono text-sm whitespace-nowrap tabular-nums">
+                <span key="v" className="whitespace-nowrap tabular-nums">
                   {t.voltageEnd !== null ? `${t.voltageEnd.toFixed(2)} V` : '-'}
                   {t.rechargedMah !== null ? ` · ${t.rechargedMah} mAh` : ''}
                 </span>,
-                <span key="ir" className="font-mono text-sm whitespace-nowrap tabular-nums">
+                <span key="ir" className="whitespace-nowrap tabular-nums">
                   {t.avgIrMohm !== null ? `${t.avgIrMohm.toFixed(2)} mΩ` : '-'}
                 </span>,
                 <span key="by" className="text-sm text-body">{t.loggedByName}</span>,
@@ -392,7 +402,7 @@ export function BatteryDetailPage() {
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold">{enumLabel(t.actionType)}</span>
-                    <span className={`font-mono text-sm font-semibold tabular-nums ${t.cycleIncrement > 0 ? 'text-navy' : 'text-muted'}`}>
+                    <span className={`font-semibold tabular-nums ${t.cycleIncrement > 0 ? 'text-navy' : 'text-muted'}`}>
                       +{t.cycleIncrement} cyc
                     </span>
                   </div>
@@ -401,8 +411,8 @@ export function BatteryDetailPage() {
                       <span className="font-mono font-semibold text-navy">{t.flightCode}</span> · {t.missionTitle}
                     </div>
                   )}
-                  {showNote && <div className="text-xs text-muted">{t.notes}</div>}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-chart pt-2 font-mono text-xs text-body tabular-nums">
+                  {showNote && <div className="text-[13px] text-muted">{t.notes}</div>}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-chart/60 pt-2.5 text-[13px] text-body tabular-nums">
                     <span>
                       {t.voltageEnd !== null ? `${t.voltageEnd.toFixed(2)} V` : '-'}
                       {t.avgIrMohm !== null ? ` · ${t.avgIrMohm.toFixed(2)} mΩ` : ''}

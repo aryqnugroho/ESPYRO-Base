@@ -17,8 +17,8 @@ Companion public showcase: `https://espyro.vercel.app/`
 ### Prinsip Desain & Teknologi Utama
 
 - **Zero-Hardcode Modularity:** Divisi, sub-tim, tag musim, airframe, motor, propeller, pre-flight checklist, template catatan, dan referensi eksternal seluruhnya tersimpan di PostgreSQL dan dapat dikelola langsung melalui UI tanpa mengubah kode. Seed awal berisi divisi Fixed Wing dan LELA, serta sub-tim Mechanical, Electrical, Programming, dan Official.
-- **Sistem Desain "ESPYRO Ground Control Workspace" (`ENERGY 2 / RHYTHM 2 / MOTION 3`):** Satu keluarga visual dengan landing page referensi `espyro-website-main` dengan fungsi *internal hub* utuh — *strictly Light Mode* pada kanvas kerja (`#f5f7fa` / `#ffffff` / `#eaf0f6`) dengan **aksen kontras Hangar (`#0a1e33`)** terukur pada panel identitas Login/Register dan ringkasan musim di Dashboard. Menggunakan **sudut tegas `3px`**, **shadow navy berlapis** (tombol, panel, kartu terangkat, overlay), **label status** pada warna pita dengan tanda berwarna per status, **latar peta kontur**, hairline `1px solid #c9d4e0`, motif bersama `AviationMotifs.tsx` (`Star`, `Feathers`, `Corners`, `Contours`, `PageHeader`), **compact sticky top navbar** (`h-14 md:h-16`, `max-w-[1280px]`, solid tanpa blur), navigasi **Smart Back + Breadcrumb** (`PageBreadcrumb`), **skeleton** berbentuk sama dengan isi halaman, gerak singkat `120ms` sampai `360ms` untuk perpindahan halaman, tab, tombol, kartu, dan dialog (menghormati `prefers-reduced-motion`), tipografi `Sora` + `Inter`, serta `IBM Plex Mono` (`tabular-nums`) untuk telemetri dan kode.
-- **Penempatan Logo Presisi (Trimmed Brand Assets):** Top Navbar memakai pasangan asset hasil trim **`nav-mark.png`** + **`nav-word-navy.png`** (disinkronkan dari `espyro-website-main/public/brand/`) dengan indikator bintang `<Star/>` di bawah tautan aktif dan avatar inisial (`bg-hangar text-signal`). Panel Hangar Login & Register memakai **`nav-mark-white.png`** + **`nav-word-white.png`** (`fetchPriority="high"`) serta **`pens-compact.png`** (`57 KB` transparan). Seluruh 8 file PNG original di `apps/web/public/assets/brand/` tetap dipertahankan utuh (termasuk **`espyro-logo-full-original-black.png`** untuk stiker QR baterai).
+- **Sistem Desain "ESPYRO Ground Control Workspace" (`ENERGY 3 / RHYTHM 3 / MOTION 2`):** Tata letak **bento membulat** dengan warna ESPYRO yang sama seperti landing page: tile warna rata (`#f2c900`, `#0a1e33`, `#16497b`, `#b9cde0`), angka besar `Sora`, tombol pil, dan **sudut tercoak** berisi tombol panah bulat pada kartu yang bisa dibuka. Tabel, formulir, dan editor selalu di panel putih agar terbaca di bawah matahari. Latar polos `#f5f7fa` dengan **bintang kuning ESPYRO**; garis kontur hanya menjadi hiasan di dalam tile. Navigasi desktop berupa pil, sedangkan di HP berupa bar gelap mengambang dengan tombol `+` untuk Pre-Flight, catatan baru, dan scan baterai. Dilengkapi **Smart Back + Breadcrumb** (`PageBreadcrumb`), **skeleton** berbentuk sama dengan isi halaman, dan gerak singkat `120ms` sampai `560ms` yang menghormati `prefers-reduced-motion`. Huruf: `Sora` + `Inter`, dengan `IBM Plex Mono` hanya untuk kode. Aturan lengkap ada di `DESIGN.md`.
+- **Penempatan Logo Presisi (Trimmed Brand Assets):** Top Navbar memakai pasangan asset hasil trim **`nav-mark.png`** + **`nav-word-navy.png`** (disinkronkan dari `espyro-website-main/public/brand/`) dengan bintang kuning `<Star/>` pada tautan aktif dan avatar inisial (`bg-hangar text-signal`). Panel Hangar Login & Register memakai **`nav-mark-white.png`** + **`nav-word-white.png`** (`fetchPriority="high"`) serta **`pens-compact.png`** (`57 KB` transparan). Seluruh 8 file PNG original di `apps/web/public/assets/brand/` tetap dipertahankan utuh (termasuk **`espyro-logo-full-original-black.png`** untuk stiker QR baterai).
 - **Username-Based Local Auth:** Login dan pendaftaran via link undangan cukup memakai **`username` + `password`** (tanpa wajib email). Kolom `email` bersifat opsional/nullable pada database.
 - **Offline-First PWA & Calm Sync UX:** Banner sinkronisasi atas (`StatusStrip`) **tersembunyi saat online & tersinkron** dan hanya muncul ketika offline, sedang sync, atau terdapat draf pending. Status `Online`/tombol sync tenang tersedia di kanan top navbar (desktop) dan menu sheet (mobile). Formulir lapangan masuk antrean outbox idempoten (`client_uuid`).
 - **Mobile-First Card Reflow (`390×844`):** Seluruh tabel `Logbook` otomatis berubah menjadi daftar kartu vertikal di bawah `768px` (nol scroll horizontal), dengan semua chip & tombol satu baris (`whitespace-nowrap`), touch target minimal `44px`, dan bottom quick-nav yang menghormati safe-area.
@@ -67,52 +67,52 @@ ESPYRO-BASE/
 Seluruh tangkapan layar berikut diambil dari server preview lokal (`1440×900`, `fullPage: true`) pada database salinan. Akun dan wahana bernama "Uji" di gambar hanya data uji dan tidak ikut dalam seed.
 
 ### 1. Login (`/login`)
-Halaman autentikasi terbingkai tajam (`max-w-[920px]`): panel kiri **Hangar `#0a1e33`** dengan `Contours`, **`nav-mark-white.png`** + **`nav-word-white.png`**, `Feathers`, dan `pens-compact.png`; panel kanan formulir Light Mode **`Username` + `Password`**.
+Kartu membulat dengan panel **Hangar `#0a1e33`** di kiri berisi logo putih, **bintang kuning ESPYRO** besar, dan garis kontur, serta formulir **`Username` + `Password`** di panel putih kanan.
 
 ![Halaman Login ESPYRO Base](docs/screenshots/01-login.png)
 
 ### 2. Register via Invite (`/register`)
-Halaman pendaftaran anggota baru via token undangan dengan pasangan panel Hangar `#0a1e33` dan formulir Light Mode tanpa pilihan divisi, dengan Prodi berupa dropdown.
+Halaman pendaftaran anggota baru via token undangan dengan panel yang sama seperti Login dan formulir tanpa pilihan divisi, dengan Prodi berupa dropdown.
 
 ![Halaman Register ESPYRO Base](docs/screenshots/02-register.png)
 
 ### 3. Operations Home Dashboard (`/`)
-Sticky top navbar (`nav-mark.png` + `nav-word-navy.png`, indikator aktif `<Star/>`, avatar inisial), **ringkasan musim Hangar** berisi empat angka, lalu `Perlu Perhatian` dan `Penerbangan Terakhir` di kiri serta `Menunggu Review` dan `Catatan Terbaru` di kanan.
+Tile kuning menyapa pengguna dan merangkum apa yang perlu ditangani hari ini. Di sampingnya ada total waktu terbang dengan grafik batang penerbangan terakhir, disusul tile penerbangan selesai, jarak terjauh, dan catatan terverifikasi. Di bawahnya ada `Perlu Perhatian` dan `Penerbangan Terakhir` di kiri serta `Menunggu Review` dan `Catatan Terbaru` di kanan.
 
 ![Dashboard Operations Home](docs/screenshots/03-dashboard.png)
 
 ### 4. Flight Logs (`/flights`)
-Daftar log penerbangan dengan header tabel `#eaf0f6`, sorotan sesi aktif `In Flight`, filter status/divisi, snapshot komponen historis, durasi terbang (`mm:ss`), jangkauan maksimum, konsumsi `mAh`, dan label sumber data.
+Daftar log penerbangan dengan tile navy untuk sesi yang sedang terbang, filter status/divisi, snapshot komponen historis, durasi terbang (`mm:ss`), jangkauan maksimum, konsumsi `mAh`, dan label sumber data.
 
 ![Halaman Flight Logs](docs/screenshots/04-flights.png)
 
 ### 5. Pre-Flight Session (`/flights/preflight`)
-Formulir tahap 1 sebelum terbang dengan `PageBreadcrumb` dan checklist sticky yang menampilkan progres. Bila belum ada airframe atau baterai, halaman ini mengarahkan Leader untuk mendaftarkannya.
+Formulir tahap 1 sebelum terbang dengan `PageBreadcrumb` dan checklist sticky dengan angka progres besar. Bila belum ada airframe atau baterai, halaman ini mengarahkan Leader untuk mendaftarkannya.
 
 ![Halaman Pre-Flight Session](docs/screenshots/05-preflight.png)
 
 ### 6. Flight Detail & Post-Flight (`/flights/:id`)
-`DataPlate` snapshot komponen imutabel, panel upload chunked `.bin`/`.tlog` (per 15 MB), peringatan akurasi, seluruh metrik numerik (`AUTO`/`OVERRIDE`/`MANUAL`), dan bagian **Dropping Accuracy** murni manual.
+Tile waktu terbang dan tegangan, `DataPlate` snapshot komponen imutabel, panel upload chunked `.bin`/`.tlog` (per 15 MB), peringatan akurasi, seluruh metrik numerik (`AUTO`/`OVERRIDE`/`MANUAL`), dan bagian **Dropping Accuracy** murni manual.
 
 ![Halaman Detail Flight Log](docs/screenshots/06-flight-detail.png)
 
 ### 7. Battery Registry (`/batteries`)
-Registri pack Li-Ion & Li-Po dengan ringkasan peringatan (`Charged >72h`, `Needs Charge`, `Needs Check`), tombol **Scan QR** dan **Add Pack** (Leader), filter status, siklus Skema A, dan rata-rata IR (`mΩ`).
+Registri pack Li-Ion & Li-Po dalam bentuk kartu, dengan tile ringkasan pack yang perlu ditangani (`Charged >72h`, `Needs Charge`, `Needs Check`), tombol **Scan QR** dan **Add Pack** (Leader), filter status, siklus Skema A, dan rata-rata IR (`mΩ`).
 
 ![Halaman Battery Registry](docs/screenshots/07-batteries.png)
 
 ### 8. Battery Detail, QR Label & Quick Log (`/batteries/:id`)
-`DataPlate` spesifikasi pack, stiker QR monokrom ringkas dengan logo hitam hasil trim, form Quick Log Skema A (checkbox `Bench Test / Manual Cycle (+1)` default mati), grafik tren tegangan dan IR, serta unified timeline.
+Tile total siklus dan IR, `DataPlate` spesifikasi pack, stiker QR monokrom ringkas dengan logo hitam hasil trim, form Quick Log Skema A (checkbox `Bench Test / Manual Cycle (+1)` default mati), grafik tren tegangan dan IR, serta unified timeline.
 
 ![Halaman Detail Baterai](docs/screenshots/08-battery-detail.png)
 
 ### 9. Knowledge Base (`/knowledge`)
-Tab `Research Notes` / `Curated References` dengan penanda yang bergeser, pemilih 4 template catatan baru, catatan riset dalam bentuk kartu yang dikelompokkan per divisi, serta direktori referensi eksternal dengan tombol `Sudah Dibaca`.
+Tab `Research Notes` / `Curated References` dengan penanda yang bergeser, pemilih 4 template catatan baru, catatan riset dalam kartu bersudut tercoak yang dikelompokkan per divisi, serta direktori referensi eksternal dengan tombol `Sudah Dibaca`.
 
 ![Halaman Knowledge Base](docs/screenshots/09-knowledge.png)
 
 ### 10. Note Editor — BlockNote (`/knowledge/notes/:id`)
-Editor blok **BlockNote** bertema Light Mode dengan strip header `#eaf0f6` (`Knowledge / Research Note`), judul panjang yang membungkus, tombol `Tambah Blok` dan Save tetap di mobile, `/` slash command, `Ctrl+V` tempel gambar, modal `Panduan Menulis` (`Escape`), kontrol review dan arsip untuk Leader dan Division Leader terkait, serta riwayat revisi.
+Editor blok **BlockNote** bertema Light Mode di lembar putih, dengan judul besar yang membungkus, blok properti, tombol `Tambah Blok` dan Save tetap di mobile, `/` slash command, `Ctrl+V` tempel gambar, modal `Panduan Menulis` (`Escape`), kontrol review dan arsip untuk Leader dan Division Leader terkait, serta riwayat revisi.
 
 ![Halaman Editor Catatan BlockNote](docs/screenshots/10-note-editor.png)
 
@@ -127,7 +127,7 @@ Empat tab (`Taxonomy`, `Hangar & Propulsion`, `Checklists`, `Templates`) berisi 
 ![Halaman Modular Settings](docs/screenshots/12-settings.png)
 
 ### 13. Profile (`/profile`)
-Kartu identitas `ESPYRO / CREW ID` dan form untuk memperbarui nama, prodi, angkatan, dan password.
+Tile identitas berwarna Hangar dan form untuk memperbarui nama, prodi, angkatan, dan password.
 
 ![Halaman Profile](docs/screenshots/13-profile.png)
 
@@ -135,7 +135,7 @@ Kartu identitas `ESPYRO / CREW ID` dan form untuk memperbarui nama, prodi, angka
 
 ## Tampilan Mobile Preview (`390×844`)
 
-Seluruh layar mobile bebas horizontal scroll (`scrollWidth = 390 <= 390`), menggunakan compact header (`56px`), laci navigasi (`<dialog>`, `Escape`), bottom quick-nav (`Home`, `Flights`, `Battery`, `Notes`), dan daftar kartu vertikal untuk menggantikan tabel desktop.
+Seluruh layar mobile bebas horizontal scroll (`scrollWidth = 390 <= 390`), menggunakan compact header (`56px`), laci navigasi (`<dialog>`, `Escape`), bar navigasi gelap mengambang (`Home`, `Flights`, `Battery`, `Notes`) dengan tombol `+` di tengah untuk Pre-Flight, scan QR, dan catatan baru, dan daftar kartu vertikal untuk menggantikan tabel desktop.
 
 | Login | Dashboard | Flight Logs (Cards) |
 | :---: | :---: | :---: |

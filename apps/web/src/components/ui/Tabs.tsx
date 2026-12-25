@@ -23,7 +23,7 @@ export function Tabs<T extends string>({
 
   return (
     <div ref={root} className="space-y-6">
-      <TabList role="tablist" aria-label={label} value={value} onChange={(v) => onChange(v as T)} hasDivider>
+      <TabList role="tablist" aria-label={label} value={value} onChange={(v) => onChange(v as T)}>
         {items.map((t) => (
           <Tab key={t.id} value={t.id} label={t.label} panelId={panelId} />
         ))}

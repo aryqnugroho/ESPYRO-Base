@@ -166,7 +166,7 @@ Dedicated `/settings` workspace ensuring zero code edits for ongoing operations:
 
 ## 5. Design System & Visual Guidelines
 
-ESPYRO Base is **strictly Light Mode** to guarantee readability under direct outdoor sunlight. It adapts the exact tokens and aviation-chart aesthetic of `espyro.vercel.app` while removing marketing-only overhead (`lenis`, `three`/`Aircraft3D`, and `.rv` scroll-reveal animations) for instant operational responsiveness.
+ESPYRO Base is **strictly Light Mode** to guarantee readability under direct outdoor sunlight. It keeps the exact color tokens of `espyro.vercel.app` in a rounded bento layout of its own (see `DESIGN.md`), without marketing-only overhead (`lenis`, `three`/`Aircraft3D`, and `.rv` scroll-reveal animations) for instant operational responsiveness.
 
 ### 5.1 Design Tokens (Tailwind CSS v4 `@theme`)
 
@@ -182,7 +182,7 @@ ESPYRO Base is **strictly Light Mode** to guarantee readability under direct out
   --color-ready: #1c7a50;      /* Online status, Verified, Healthy battery */
 
   /* Extended Operational & Semantic Tokens */
-  --color-strip: #eaf0f6;      /* Table headers, PageIntro, StatusStrip surface */
+  --color-strip: #eaf0f6;      /* Light tiles, chips, navigation pill, StatusStrip surface */
   --color-muted: #4a6684;      /* Secondary labels, timestamps, dt keys */
   --color-body: #273e55;       /* Reading prose in Knowledge Base */
   --color-warn: #c2510c;       /* Needs Review, Needs Charge, Storage >3d warning */
@@ -197,15 +197,15 @@ ESPYRO Base is **strictly Light Mode** to guarantee readability under direct out
 
 ### 5.2 Geometry, Motifs & Component Language
 
-* **Sharp Aviation Geometry:** `3px` corners on every surface, crisp `1px solid var(--color-chart)` borders, and layered navy shadows by elevation level. `DESIGN.md` holds the levels and wins on visual detail.
-* **Touch & Typography Standards:** Minimum `min-h-11` (44px) height on all interactive buttons, links, and form inputs; enforce `font-mono tabular-nums text-[12px] tracking-[.12em]` for section codes (`01 / FLIGHT LOG`), telemetry metrics, voltages, cycles, and table headers.
-* **Brand Motifs & Icons:** Use `lucide-react` (`strokeWidth={1.5}`) paired with three lightweight inline SVG motifs from the landing page: **`Star`** (4-point star), **`Feathers`** (3 angled bars), and **`Corners`** (reticle corner brackets on hover).
+* **Rounded Bento Geometry:** flat color tiles (`28px`), white panels (`22px`), fields (`14px`) and pill buttons, with layered navy shadows by elevation level. `DESIGN.md` holds the values and wins on visual detail.
+* **Touch & Typography Standards:** Minimum `min-h-11` (44px) height on all interactive buttons, links, and form inputs. Large figures use `Sora`; numbers in tables use `Inter` with `tabular-nums`; `font-mono` is only for codes a person copies or matches (flight and pack codes, NRP, `@username`).
+* **Brand Motifs & Icons:** Use `lucide-react` with inline SVG motifs: **`Star`** (the yellow 4-point star), **`Contours`** (topographic lines inside color tiles) and **`Feathers`** (auth panel). A card that opens something has a notched corner with a round arrow.
 * **Adapted Component Patterns:**
   * `StatusStrip` -> Top PWA online/offline & sync bar.
-  * `Instrument` -> KPI telemetry tiles on Dashboard & Flight Log detail.
+  * `Tile` -> Color tiles with a large figure on Dashboard, Batteries & Flight Log detail.
   * `Logbook` -> Expandable tabular logs for Flight Logs & Battery History.
   * `DataPlate` -> Key-value technical spec sheets for Batteries & Airframes.
-  * `CrewCard` -> Member directory cards (`ESPYRO / CREW ID`).
+  * `CrewCard` -> Member directory cards.
 
 ### 5.3 Brand Assets & File Organization
 
@@ -276,7 +276,7 @@ ESPYRO-BASE/
 │       └── src/
 │           ├── config/             # brandAssets.ts, api.ts
 │           ├── offline/            # db.ts (Dexie), syncEngine.ts, useSyncStatus.ts
-│           ├── components/         # ui/ (StatusStrip, Instrument, DataPlate, Reticle, Logbook, CrewCard)
+│           ├── components/         # ui/ (StatusStrip, Tile, DataPlate, Logbook, CrewCard)
 │           ├── features/           # auth, dashboard, knowledge-base, flights, batteries, settings
 │           └── styles/index.css    # Tailwind v4 @theme tokens
 ```
@@ -396,7 +396,7 @@ Execute milestones sequentially, verifying TypeScript compilation (`pnpm typeche
 
 | Milestone | Scope & Acceptance Criteria |
 | :--- | :--- |
-| **M1: Monorepo, Asset Migration, Design System & Auth** | Initialize `pnpm` monorepo; **move the 8 existing brand PNG files from the project root into `apps/web/public/assets/brand/` per Section 5.3** and configure `brandAssets.ts` + favicon; set up Docker Compose (`postgres`, `minio`), Drizzle schema + seed script (the real team Leader, divisions, sub-teams, tags, checklists, templates; no sample airframes or batteries), Tailwind v4 `@theme` design tokens + base UI components (`StatusStrip`, `DataPlate`, `Instrument`, `Reticle`, `CrewCard`), Login, Invite Link generation, and Member Registration. |
+| **M1: Monorepo, Asset Migration, Design System & Auth** | Initialize `pnpm` monorepo; **move the 8 existing brand PNG files from the project root into `apps/web/public/assets/brand/` per Section 5.3** and configure `brandAssets.ts` + favicon; set up Docker Compose (`postgres`, `minio`), Drizzle schema + seed script (the real team Leader, divisions, sub-teams, tags, checklists, templates; no sample airframes or batteries), Tailwind v4 `@theme` design tokens + base UI components (`StatusStrip`, `DataPlate`, `Tile`, `CrewCard`), Login, Invite Link generation, and Member Registration. |
 | **M2: Modular Settings & Asset Catalog** | Build Leader Settings UI for Divisions, Sub-teams, Tags, Airframes (with default Motor/Prop), Motors, Propellers, Pre-Flight Checklists, and Note Templates. Verify zero hardcoded dropdown lists across the frontend. |
 | **M3: Battery Log & QR Workflow** | Build Battery Registry, `DataPlate` detail view, QR code generation + mobile camera scanner, Charge/IR logging (Scheme A rules), unified timeline, and >3-day full-charge alerts. |
 | **M4: Modular Flight Log & `pymavlink` Parser** | Build Pre-Flight Session -> Post-Flight workflow, chunked upload endpoints (<100 MB Cloudflare-safe) to MinIO, `parse_log.py` CLI worker integration, editable form fields with `AUTO_PARSED` / `MANUAL_OVERRIDE` indicators, manual Dropping selector, and atomic Battery Cycle `+1` transaction. |

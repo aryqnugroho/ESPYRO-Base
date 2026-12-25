@@ -7,7 +7,6 @@ import { SideMenuController, useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import { canManageDivision, enumLabel, formatIndonesianDate } from '@espyro/shared';
 import { Archive, ChevronDown, Download, HelpCircle, History, Paperclip, Plus, RotateCcw, Save, X } from 'lucide-react';
-import { Star } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { Banner, EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { Loading } from '../../components/ui/Skeletons';
@@ -89,7 +88,7 @@ const STATUS_RULES = [
 function Property({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start gap-3">
-      <dt className="w-20 shrink-0 py-2.5 text-xs leading-6 font-medium text-muted md:py-1.5">{label}</dt>
+      <dt className="w-20 shrink-0 py-2.5 text-[13px] leading-6 text-muted">{label}</dt>
       <dd className="m-0 min-w-0 flex-1">{children}</dd>
     </div>
   );
@@ -100,7 +99,7 @@ function PropertySelect(props: SelectHTMLAttributes<HTMLSelectElement>) {
     <span className="group relative -ml-2 block">
       <select
         {...props}
-        className="min-h-11 w-full appearance-none rounded-[3px] border border-transparent bg-transparent pr-8 pl-2 text-sm font-medium text-ink transition-colors duration-150 hover:border-chart hover:bg-paper focus-visible:border-navy md:min-h-9"
+        className="min-h-11 w-full appearance-none rounded-field border border-transparent bg-transparent pr-8 pl-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface focus-visible:border-navy"
       />
       <ChevronDown
         className="pointer-events-none absolute top-1/2 right-2 h-4 w-4 -translate-y-1/2 text-muted group-hover:text-navy"
@@ -334,7 +333,6 @@ export function NoteEditorPage() {
       <Loading className="mx-auto max-w-[880px] space-y-4">
         <Skeleton className="h-9 w-56" />
         <div className="panel overflow-hidden">
-          <div className="h-9 border-b border-chart bg-strip" />
           <div className="space-y-4 px-4 py-8 md:px-[72px]">
             <Skeleton className="h-8 w-4/5" />
             <Skeleton className="h-4 w-1/2" />
@@ -375,7 +373,7 @@ export function NoteEditorPage() {
   return (
     <div className="content-enter mx-auto max-w-[880px] space-y-4 pb-16 md:pb-0">
       {/* Breadcrumb and actions. Sticks below the navbar on desktop so Save stays in reach in long notes. */}
-      <header className="flex flex-col gap-3 md:sticky md:top-[calc(4rem+var(--strip-h,0rem))] md:z-20 md:-mt-3 md:mb-3 md:flex-row md:items-center md:justify-between md:rounded-[3px] md:border md:border-chart md:bg-surface md:px-3 md:py-2 md:shadow-rest">
+      <header className="flex flex-col gap-3 md:sticky md:top-[calc(4rem+var(--strip-h,0rem))] md:z-20 md:-mt-3 md:mb-3 md:flex-row md:items-center md:justify-between md:rounded-full md:bg-surface md:p-1.5 md:shadow-raised">
         <PageBreadcrumb
           fallbackTo="/knowledge"
           items={[
@@ -388,7 +386,7 @@ export function NoteEditorPage() {
             variant="ghost"
             aria-haspopup="dialog"
             onClick={() => guideRef.current?.showModal()}
-            className="flex-1 md:min-h-9 md:flex-none md:px-3 md:text-xs"
+            className="flex-auto md:flex-none"
             icon={<HelpCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
           >
             Panduan Menulis
@@ -397,7 +395,7 @@ export function NoteEditorPage() {
             <Button
               variant="ghost"
               onClick={() => setShowRevisions((v) => !v)}
-              className="flex-1 md:min-h-9 md:flex-none md:px-3 md:text-xs"
+              className="flex-auto md:flex-none"
               icon={<History className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
             >
               Revisions
@@ -407,7 +405,7 @@ export function NoteEditorPage() {
             variant="primary"
             loading={saveMut.isPending}
             onClick={() => saveMut.mutate(undefined)}
-            className="max-md:hidden md:min-h-9 md:px-3.5 md:text-xs"
+            className="max-md:hidden"
             icon={<Save className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
           >
             {isNew ? 'Create Draft' : 'Save Note'}
@@ -416,25 +414,17 @@ export function NoteEditorPage() {
       </header>
 
       {feedback && (
-        <Banner tone={feedback.tone} className="shadow-rest">
+        <Banner tone={feedback.tone}>
           {feedback.text}
         </Banner>
       )}
 
-      {/* Unified Notion-Style Document Sheet with ESPYRO strip header */}
       <article className="panel">
-        <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-4 py-2 font-mono text-xs font-medium tracking-[0.1em] text-navy md:px-[72px]">
-          <span className="inline-flex items-center gap-1.5 uppercase">
-            <Star size={10} />
-            <span>Knowledge / Research Note</span>
-          </span>
-          {!isNew && <span className="tabular-nums">v{version}</span>}
-        </div>
-
         {/* Document Header & Inline Properties (aligned 72px desktop / 16px mobile with BlockNote gutter) */}
-        <div className="space-y-4 border-b border-chart px-4 pt-6 pb-4 md:px-[72px] md:pt-8">
+        <div className="space-y-5 px-4 pt-6 pb-2 md:px-[72px] md:pt-10">
           {/* The hidden copy sizes the grid cell, so the textarea grows with the title at any width */}
-          <div className="grid font-display text-2xl leading-tight font-bold tracking-[-0.02em] text-ink md:text-[28px]">
+          <h1 className="sr-only">{pageCrumbTitle}</h1>
+          <div className="grid min-h-11 font-display text-[26px] leading-[1.15] font-semibold tracking-[-0.03em] text-hangar md:text-4xl">
             <span aria-hidden="true" className="invisible col-start-1 row-start-1 min-w-0 break-words whitespace-pre-wrap">
               {`${title || 'Judul catatan...'} `}
             </span>
@@ -456,10 +446,11 @@ export function NoteEditorPage() {
             />
           </div>
 
-          <dl className="grid grid-cols-1 gap-x-8 text-sm md:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-x-8 rounded-field bg-paper px-4 py-2 text-sm md:grid-cols-2">
             <Property label="Status">
-              <span className="flex min-h-11 items-center md:min-h-9">
+              <span className="flex min-h-11 items-center gap-2">
                 <EnumChip status={status} />
+                {!isNew && <span className="text-[13px] text-muted tabular-nums">v{version}</span>}
               </span>
             </Property>
             <Property label="Divisi">
@@ -488,12 +479,12 @@ export function NoteEditorPage() {
             {note && (
               <>
                 <Property label="Penulis awal">
-                  <p className="py-2.5 leading-6 text-body md:py-1.5">
+                  <p className="py-2.5 leading-6 text-body">
                     {note.authorName}, <span className="whitespace-nowrap">{formatIndonesianDate(note.createdAt)}</span>
                   </p>
                 </Property>
                 <Property label="Diperbarui">
-                  <p className="py-2.5 leading-6 text-body md:py-1.5">
+                  <p className="py-2.5 leading-6 text-body">
                     {note.lastEditorName}, <span className="whitespace-nowrap">{formatIndonesianDate(note.updatedAt)}</span>
                   </p>
                 </Property>
@@ -521,7 +512,7 @@ export function NoteEditorPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-base font-semibold text-hangar">Lampiran</h2>
-                <p className="text-xs text-muted">PDF, CAD/STL, atau .param</p>
+                <p className="text-[13px] text-muted">PDF, CAD/STL, atau .param</p>
               </div>
               <label className={`${buttonClass('ghost')} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy`}>
                 <Paperclip className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
@@ -530,7 +521,7 @@ export function NoteEditorPage() {
               </label>
             </div>
             {(noteQ.data?.attachments ?? []).length > 0 ? (
-              <ul className="divide-y divide-chart overflow-hidden rounded-[3px] border border-chart bg-paper">
+              <ul className="divide-y divide-chart overflow-hidden rounded-field bg-paper">
                 {noteQ.data!.attachments.map((a) => (
                   <li key={a.id}>
                     <button
@@ -544,7 +535,7 @@ export function NoteEditorPage() {
                     >
                       <Download className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                       <span className="min-w-0 flex-1 font-medium break-words">{a.fileName}</span>
-                      <span className="shrink-0 font-mono text-xs text-muted tabular-nums">
+                      <span className="shrink-0 text-[13px] text-muted tabular-nums">
                         {(a.fileSizeBytes / 1024).toFixed(1)} KB
                       </span>
                     </button>
@@ -561,7 +552,7 @@ export function NoteEditorPage() {
 
         {/* Review workflow inside Document Footer */}
         {canReview && (
-          <section className="space-y-4 border-t border-chart bg-paper/50 px-4 py-6 md:px-[72px]">
+          <section className="space-y-4 border-t border-chart px-4 py-6 md:px-[72px]">
             <h2 className="font-display text-base font-semibold text-hangar">Review dan Status</h2>
             <Input
               id="review-note"
@@ -602,19 +593,19 @@ export function NoteEditorPage() {
       {/* Revision History Panel */}
       {!isNew && showRevisions && (
         <section className="panel page-enter space-y-3 p-5">
-          <h2 className="font-display text-base font-semibold text-ink">Revision History</h2>
+          <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Revision History</h2>
           {(revsQ.data?.items ?? []).length === 0 ? (
             <p className="text-sm text-muted">Belum ada snapshot revisi. Snapshot dibuat otomatis saat catatan Verified diedit.</p>
           ) : (
-            <div className="divide-y divide-chart overflow-hidden rounded-[3px] border border-chart">
+            <div className="divide-y divide-chart overflow-hidden rounded-field bg-paper">
               {revsQ.data!.items.map((rev) => (
-                <div key={rev.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                <div key={rev.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div>
                     <div className="text-sm font-medium text-ink">
-                      <span className="mr-2 font-mono text-xs text-navy">v{rev.version}</span>
+                      <span className="mr-2 text-[13px] text-navy tabular-nums">v{rev.version}</span>
                       {rev.title}
                     </div>
-                    <div className="font-mono text-xs text-muted">
+                    <div className="text-[13px] text-muted">
                       {enumLabel(rev.previousStatus)} · {rev.editedByName} · {formatIndonesianDate(rev.createdAt)}
                     </div>
                   </div>
@@ -634,8 +625,8 @@ export function NoteEditorPage() {
         </section>
       )}
 
-      {/* Mobile toolbar, sits right above the bottom navigation */}
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-20 mb-0 grid grid-cols-2 gap-2 border-t border-chart bg-surface px-4 py-2 md:hidden">
+      {/* Mobile toolbar, floats right above the bottom navigation */}
+      <div className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 mx-auto mb-0 grid max-w-md grid-cols-2 gap-1.5 rounded-full bg-surface p-1.5 shadow-overlay md:hidden">
         <Button
           variant="ghost"
           // Keeps focus, and with it the cursor position, inside the editor
@@ -660,32 +651,31 @@ export function NoteEditorPage() {
         ref={guideRef}
         aria-labelledby="guide-title"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="espyro-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] flex-col rounded-[3px] border border-chart bg-surface p-0 text-body shadow-overlay open:flex"
+        className="espyro-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] flex-col rounded-tile bg-surface p-0 text-body shadow-overlay open:flex"
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-chart bg-strip py-2 pr-2 pl-5">
-          <h2 id="guide-title" className="flex items-center gap-2 font-display text-base font-semibold text-hangar">
-            <Star size={10} className="text-navy" />
-            <span>Panduan Menulis</span>
+        <div className="flex shrink-0 items-center justify-between gap-3 px-6 pt-5 pb-2">
+          <h2 id="guide-title" className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">
+            Panduan Menulis
           </h2>
           <button
             type="button"
             onClick={() => guideRef.current?.close()}
             aria-label="Tutup panduan"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center key rounded-[3px] border border-chart bg-surface text-navy hover:border-navy hover:bg-paper"
+            className="key grid size-11 shrink-0 place-items-center rounded-full bg-strip text-hangar"
           >
-            <X className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+            <X className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           </button>
         </div>
-        <div className="space-y-5 overflow-y-auto p-5 text-sm leading-relaxed">
+        <div className="space-y-5 overflow-y-auto px-6 pt-2 pb-6 text-sm leading-relaxed">
           <div className="space-y-2">
-            <p>Ketik <code className="rounded-[3px] bg-strip px-1.5 py-0.5 font-mono text-navy">/</code> di baris kosong untuk membuka menu blok (Heading, Daftar, Tabel, Kode, Checklist).</p>
-            <p>Tekan <code className="rounded-[3px] bg-strip px-1.5 py-0.5 font-mono text-navy">Ctrl+V</code> untuk menempel screenshot diagram wiring atau grafik log langsung ke penyimpanan.</p>
+            <p>Ketik <code className="rounded-mark bg-strip px-1.5 py-0.5 font-mono text-navy">/</code> di baris kosong untuk membuka menu blok (Heading, Daftar, Tabel, Kode, Checklist).</p>
+            <p>Tekan <code className="rounded-mark bg-strip px-1.5 py-0.5 font-mono text-navy">Ctrl+V</code> untuk menempel screenshot diagram wiring atau grafik log langsung ke penyimpanan.</p>
           </div>
           <div className="space-y-2">
-            <h3 className="font-display text-sm font-semibold text-hangar">Aturan Status Catatan</h3>
-            <dl className="divide-y divide-chart border border-chart">
+            <h3 className="font-display text-base font-semibold text-hangar">Aturan Status Catatan</h3>
+            <dl className="divide-y divide-chart rounded-field bg-paper px-4">
               {STATUS_RULES.map(([st, text]) => (
-                <div key={st} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-start sm:gap-3">
+                <div key={st} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:gap-3">
                   <dt className="sm:w-32 sm:shrink-0">
                     <EnumChip status={st} />
                   </dt>
@@ -701,21 +691,21 @@ export function NoteEditorPage() {
       <dialog
         ref={conflictRef}
         aria-label="Konflik Versi Terdeteksi"
-        className="espyro-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto rounded-[3px] border border-chart bg-surface p-6 text-body shadow-overlay"
+        className="espyro-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto rounded-tile bg-surface p-6 text-body shadow-overlay"
       >
         {conflictNote && (
           <>
-            <h2 className="font-display text-lg font-semibold text-ink">Konflik Versi Terdeteksi (409)</h2>
+            <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Konflik Versi Terdeteksi (409)</h2>
             <p className="mt-1 text-sm text-body">
               Catatan ini telah diperbarui oleh <strong>{conflictNote.lastEditorName}</strong> ke versi <strong>v{conflictNote.version}</strong>.
             </p>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-[3px] border border-chart bg-paper p-3">
-                <div className="font-sans text-xs font-semibold text-muted">Perubahan Lokal Anda</div>
+              <div className="rounded-field bg-paper p-4">
+                <div className="text-[13px] font-medium text-body">Perubahan Lokal Anda</div>
                 <div className="mt-1 text-sm font-semibold text-ink">{title}</div>
               </div>
-              <div className="rounded-[3px] border border-navy/35 bg-paper p-3">
-                <div className="font-sans text-xs font-semibold text-navy">Versi Server (v{conflictNote.version})</div>
+              <div className="rounded-field bg-strip p-4">
+                <div className="text-[13px] font-medium text-navy">Versi Server (v{conflictNote.version})</div>
                 <div className="mt-1 text-sm font-semibold text-ink">{conflictNote.title}</div>
               </div>
             </div>

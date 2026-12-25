@@ -11,28 +11,43 @@ const TONE_COLOR: Record<ChipTone, string> = {
   neutral: 'text-muted',
 };
 
-// Each tone has its own silhouette, so status stays readable in glare and without color vision.
+// Each tone has its own glyph, so status stays readable in glare and without color vision.
 const TONE_MARK: Record<ChipTone, ReactNode> = {
-  ready: <><circle cx="6" cy="6" r="6" fill="currentColor" /><path d="m3.2 6.2 2 2 3.6-4" /></>,
-  warn: <><path d="M6 0 12 11.5H0Z" fill="currentColor" /><path d="M6 4v3.6M6 8.8v1.4" /></>,
-  danger: <><path d="M0 0h12v12H0Z" fill="currentColor" /><path d="m3.4 3.4 5.2 5.2m0-5.2L3.4 8.6" /></>,
-  navy: <path d="M2 0 12 6 2 12Z" fill="currentColor" stroke="none" />,
-  neutral: <circle cx="6" cy="6" r="4.75" className="stroke-current" />,
+  ready: <path d="m5.6 9.3 2.3 2.3 4.6-5" />,
+  warn: <path d="M9 4.8v5M9 12.4v.4" />,
+  danger: <path d="m6 6 6 6m0-6-6 6" />,
+  navy: <path d="M7 5.4 12.6 9 7 12.6Z" fill="currentColor" stroke="none" className="text-surface" />,
+  neutral: null,
 };
 
-export function ToneMark({ tone, size = 11 }: { tone: ChipTone; size?: number }) {
+export function ToneMark({ tone, size = 16 }: { tone: ChipTone; size?: number }) {
   return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 12 12" fill="none" strokeWidth="1.5" className={`shrink-0 stroke-surface ${TONE_COLOR[tone]}`}>
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 18 18"
+      fill="none"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`shrink-0 stroke-surface ${TONE_COLOR[tone]}`}
+    >
+      {tone === 'neutral' ? (
+        <circle cx="9" cy="9" r="6.5" className="stroke-current" />
+      ) : (
+        <circle cx="9" cy="9" r="9" fill="currentColor" stroke="none" />
+      )}
       {TONE_MARK[tone]}
     </svg>
   );
 }
 
-// Strip label: the app's own type on the strip tint, in a hairline frame. Only the mark carries color.
+// Strip pill in the app's own type; only the mark carries color.
 // Only for state that can change; categories are plain text.
 export function StatusChip({ tone = 'neutral', children }: { tone?: ChipTone; children: ReactNode }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border border-chart bg-strip px-2 py-0.5 font-sans text-xs leading-5 font-semibold tracking-normal whitespace-nowrap text-hangar normal-case tabular-nums">
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-strip py-1 pr-3 pl-1.5 font-sans text-xs leading-5 font-semibold tracking-normal whitespace-nowrap text-hangar normal-case tabular-nums">
       <ToneMark tone={tone} />
       {children}
     </span>

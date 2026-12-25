@@ -25,10 +25,10 @@ export interface ActionIconItem {
 }
 
 const HIGHLIGHT_TONE: Record<ActionIconTone, string> = {
-  default: 'border-navy/35 bg-strip',
-  warn: 'border-warn/40 bg-warn/12',
-  ready: 'border-ready/40 bg-ready/12',
-  danger: 'border-danger/40 bg-danger/12',
+  default: 'bg-strip',
+  warn: 'bg-warn/12',
+  ready: 'bg-ready/12',
+  danger: 'bg-danger/12',
 };
 
 const BUTTON_TONE: Record<ActionIconTone, string> = {
@@ -125,12 +125,12 @@ export function ActionIconGroup({ items, label = 'Aksi baris' }: { items: Action
         onMouseLeave={clearActive}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
-        className="relative inline-flex items-center rounded-[3px] border border-chart bg-surface p-0.5 shadow-key"
+        className="relative inline-flex items-center rounded-full bg-paper p-0.5"
       >
         <span
           data-action-highlight
           aria-hidden="true"
-          className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-[2px] border transition-[transform,width,opacity,background-color,border-color] duration-200 ${HIGHLIGHT_TONE[activeTone]} ${
+          className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-full transition-[transform,width,opacity,background-color] duration-200 ${HIGHLIGHT_TONE[activeTone]} ${
             activeItem ? 'opacity-100' : 'opacity-0'
           }`}
           style={{
@@ -162,7 +162,7 @@ export function ActionIconGroup({ items, label = 'Aksi baris' }: { items: Action
                 clearActive();
                 item.onClick();
               }}
-              className={`relative z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] transition-[color,transform] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy active:scale-95 disabled:opacity-45 ${BUTTON_TONE[tone]}`}
+              className={`relative z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[color,transform] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy active:scale-95 disabled:opacity-45 ${BUTTON_TONE[tone]}`}
               style={{ transitionTimingFunction: 'var(--ease-out)' }}
             >
               <span
@@ -184,7 +184,7 @@ export function ActionIconGroup({ items, label = 'Aksi baris' }: { items: Action
             id={tooltipId}
             role="tooltip"
             aria-hidden={!activeItem}
-            className={`pointer-events-none fixed top-0 left-0 z-[60] rounded-[3px] border border-navy/60 bg-hangar px-2.5 py-1 font-sans text-xs font-medium whitespace-nowrap text-white shadow-overlay transition-[transform,opacity] duration-150 ${
+            className={`pointer-events-none fixed top-0 left-0 z-[60] rounded-mark bg-hangar px-3 py-1.5 font-sans text-xs font-medium whitespace-nowrap text-white shadow-overlay transition-[transform,opacity] duration-150 ${
               activeItem && tooltipCoords ? 'opacity-100' : 'opacity-0'
             }`}
             style={{
@@ -199,8 +199,8 @@ export function ActionIconGroup({ items, label = 'Aksi baris' }: { items: Action
             {activeItem?.label ?? ''}
             <span
               aria-hidden="true"
-              className={`absolute left-1/2 h-1.5 w-1.5 rotate-45 border-navy/60 bg-hangar ${
-                tooltipCoords?.flipped ? '-top-[4px] border-t border-l' : '-bottom-[4px] border-r border-b'
+              className={`absolute left-1/2 h-1.5 w-1.5 rotate-45 bg-hangar ${
+                tooltipCoords?.flipped ? '-top-[3px]' : '-bottom-[3px]'
               }`}
               style={{ transform: `translateX(calc(-50% + ${tooltipCoords?.caretOffset ?? 0}px))` }}
             />
