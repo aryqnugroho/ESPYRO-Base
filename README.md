@@ -5,6 +5,8 @@ ESPYRO — UAV Research Team, Politeknik Elektronika Negeri Surabaya (PENS)
 
 Companion public showcase: `https://espyro.vercel.app/`
 
+**Mau langsung menjalankan?** Lihat [tutorial dari awal dan akun bawaan](#tutorial-menjalankan-website-dari-awal).
+
 ---
 
 ## Tentang Proyek
@@ -18,7 +20,7 @@ Companion public showcase: `https://espyro.vercel.app/`
 
 - **Zero-Hardcode Modularity:** Divisi, sub-tim, tag musim, airframe, motor, propeller, pre-flight checklist, template catatan, dan referensi eksternal seluruhnya tersimpan di PostgreSQL dan dapat dikelola langsung melalui UI tanpa mengubah kode. Seed awal berisi divisi Fixed Wing dan LELA, serta sub-tim Mechanical, Electrical, Programming, dan Official.
 - **Sistem Desain "ESPYRO Ground Control Workspace" (`ENERGY 3 / RHYTHM 3 / MOTION 2`):** Tata letak **bento membulat** dengan warna ESPYRO yang sama seperti landing page: tile warna rata (`#f2c900`, `#0a1e33`, `#16497b`, `#b9cde0`), angka besar `Sora`, tombol pil, dan **sudut tercoak** berisi tombol panah bulat pada kartu yang bisa dibuka. Tabel, formulir, dan editor selalu di panel putih agar terbaca di bawah matahari. Latar polos `#f5f7fa` dengan **bintang kuning ESPYRO**; garis kontur hanya menjadi hiasan di dalam tile. Navigasi desktop berupa pil, sedangkan di HP berupa bar gelap mengambang dengan tombol `+` untuk Pre-Flight, catatan baru, dan scan baterai. Dilengkapi **Smart Back + Breadcrumb** (`PageBreadcrumb`), **skeleton** berbentuk sama dengan isi halaman, dan gerak singkat `120ms` sampai `560ms` yang menghormati `prefers-reduced-motion`. Huruf: `Sora` + `Inter`, dengan `IBM Plex Mono` hanya untuk kode. Aturan lengkap ada di `DESIGN.md`.
-- **Penempatan Logo Presisi (Trimmed Brand Assets):** Top Navbar memakai pasangan asset hasil trim **`nav-mark.png`** + **`nav-word-navy.png`** (disinkronkan dari `espyro-website-main/public/brand/`) dengan bintang kuning `<Star/>` pada tautan aktif dan avatar inisial (`bg-hangar text-signal`). Panel Hangar Login & Register memakai **`nav-mark-white.png`** + **`nav-word-white.png`** (`fetchPriority="high"`) serta **`pens-compact.png`** (`57 KB` transparan). Seluruh 8 file PNG original di `apps/web/public/assets/brand/` tetap dipertahankan utuh (termasuk **`espyro-logo-full-original-black.png`** untuk stiker QR baterai).
+- **Penempatan Logo Presisi (Trimmed Brand Assets):** Top Navbar memakai pasangan asset hasil trim **`nav-mark.png`** + **`nav-word-navy.png`** (diambil dari landing page tim) dengan bintang kuning `<Star/>` pada tautan aktif dan avatar inisial (`bg-hangar text-signal`). Panel Hangar Login & Register memakai **`nav-mark-white.png`** + **`nav-word-white.png`** (`fetchPriority="high"`) serta **`pens-compact.png`** (`57 KB` transparan). Seluruh 8 file PNG original di `apps/web/public/assets/brand/` tetap dipertahankan utuh (termasuk **`espyro-logo-full-original-black.png`** untuk stiker QR baterai).
 - **Username-Based Local Auth:** Login dan pendaftaran via link undangan cukup memakai **`username` + `password`** (tanpa wajib email). Kolom `email` bersifat opsional/nullable pada database.
 - **Offline-First PWA & Calm Sync UX:** Banner sinkronisasi atas (`StatusStrip`) **tersembunyi saat online & tersinkron** dan hanya muncul ketika offline, sedang sync, atau terdapat draf pending. Status `Online`/tombol sync tenang tersedia di kanan top navbar (desktop) dan menu sheet (mobile). Formulir lapangan masuk antrean outbox idempoten (`client_uuid`).
 - **Mobile-First Card Reflow (`390×844`):** Seluruh tabel `Logbook` otomatis berubah menjadi daftar kartu vertikal di bawah `768px` (nol scroll horizontal), dengan semua chip & tombol satu baris (`whitespace-nowrap`), touch target minimal `44px`, dan bottom quick-nav yang menghormati safe-area.
@@ -57,7 +59,7 @@ ESPYRO-BASE/
 ├── services/log-parser/      # Worker CLI Python pymavlink + unit tests
 ├── apps/api/                 # Hono REST API, Drizzle migrations, seed & PGlite tests
 └── apps/web/                 # React 19 + Tailwind v4 PWA & brand assets
-    └── public/assets/brand/  # 8 PNG asli + 5 aset nav/PENS ringkas dari espyro-website-main
+    └── public/assets/brand/  # 8 PNG asli + 5 aset nav/PENS ringkas dari landing page
 ```
 
 ---
@@ -149,143 +151,164 @@ Seluruh layar mobile bebas horizontal scroll (`scrollWidth = 390 <= 390`), mengg
 
 ## Tutorial Menjalankan Website dari Awal
 
-### Prasyarat Umum
+Ada tiga cara. Untuk mencoba pertama kali, pakai **Cara 1**: tidak butuh Docker, PostgreSQL, atau file `.env`.
 
-- **Git**
-- **Untuk Mode Docker (Production / Lab PC):** Docker Engine + Docker Compose v2
-- **Untuk Mode Development Lokal:** **Node.js 22 LTS** (atau lebih baru), **pnpm 10+**, **Python 3.10+** (opsional untuk worker `pymavlink`), serta PostgreSQL 16 & MinIO (atau Docker untuk keduanya)
+| Cara | Untuk apa | Yang dibutuhkan | Alamat |
+| :--- | :--- | :--- | :--- |
+| **1. Coba cepat** | Mencoba semua fitur di laptop | Git, Node.js, pnpm | `http://localhost:5173` |
+| **2. Docker Compose** | Lab PC atau server tim | Git, Docker Engine, Docker Compose v2 | `http://localhost:8080` |
+| **3. Development** | Mengembangkan dengan PostgreSQL asli | Git, Node.js, pnpm, Docker | `http://localhost:5173` |
+
+### Akun bawaan
+
+| Username | Password | Role |
+| :--- | :--- | :--- |
+| `aryanugroho` | `12345678` | Leader |
+
+Akun ini dibuat otomatis saat database masih kosong. Untuk memakai nilai lain, ubah `SEED_LEADER_USERNAME` dan `SEED_LEADER_PASSWORD` di `.env` sebelum seed pertama. **Ganti password di halaman Profile (`/profile`) sebelum aplikasi dibuka ke internet.** Seed ulang tidak mengubah password yang sudah ada.
+
+Akun lain dibuat dari menu **Crew** (`/crew`): Leader membuat akun Division Leader untuk tiap divisi dan link undangan untuk anggota.
+
+### Persiapan (semua cara)
+
+1. Pasang [Git](https://git-scm.com/downloads).
+2. Untuk Cara 1 dan 3, pasang [Node.js](https://nodejs.org/) 22 LTS atau lebih baru, lalu pnpm:
+   ```bash
+   npm install -g pnpm@10
+   ```
+3. Ambil kode:
+   ```bash
+   git clone https://github.com/aryqnugroho/ESPYRO-Base.git
+   cd ESPYRO-Base
+   ```
+
+Semua perintah di bawah dijalankan dari folder `ESPYRO-Base`.
 
 ---
 
-### Metode A: Menjalankan dengan Docker Compose (Direkomendasikan untuk Lab PC / Server)
+### Cara 1: Coba cepat tanpa Docker
 
-1. **Salin file environment:**
-   - **Windows PowerShell:**
-     ```powershell
-     Copy-Item .env.example .env
-     ```
-   - **Linux / macOS:**
-     ```bash
-     cp .env.example .env
-     ```
+Database memakai **PGlite** yang tersimpan di `apps/api/tmp/`. Migrasi dan seed berjalan otomatis.
 
-2. **Edit `.env`** dan ganti seluruh nilai rahasia sebelum dipakai bersama tim:
+1. Pasang dependensi dan build package bersama (cukup sekali):
+   ```bash
+   pnpm install
+   pnpm --filter @espyro/shared build
+   ```
+2. Terminal 1, jalankan API (`http://localhost:3001`):
+   ```bash
+   pnpm dev:api:local
+   ```
+   Tunggu sampai muncul `LOCAL PREVIEW API (PGlite) listening`.
+3. Terminal 2, jalankan web:
+   ```bash
+   pnpm dev:web
+   ```
+4. Buka `http://localhost:5173` dan masuk dengan akun bawaan.
+
+Untuk mengulang dari awal, hentikan API lalu hapus folder `apps/api/tmp/pglite` dan `apps/api/tmp/local-storage`. Semua data lokal ikut hilang.
+
+---
+
+### Cara 2: Docker Compose (Lab PC atau server)
+
+1. Salin file environment:
+   - Windows PowerShell: `Copy-Item .env.example .env`
+   - Linux atau macOS: `cp .env.example .env`
+2. Edit `.env` dan ganti nilai rahasia sebelum dipakai bersama tim:
    - `POSTGRES_PASSWORD`
-   - `JWT_ACCESS_SECRET` dan `JWT_REFRESH_SECRET` (string acak minimal 32 karakter)
+   - `JWT_ACCESS_SECRET` (string acak minimal 32 karakter)
    - `S3_ACCESS_KEY` dan `S3_SECRET_KEY` (kredensial MinIO)
-   - `SEED_LEADER_USERNAME` dan `SEED_LEADER_PASSWORD` (akun Leader pertama; nama, NRP, prodi, dan angkatannya ada di `apps/api/src/db/seed.ts`)
-   - `CORS_ORIGIN` (contoh lokal: `http://localhost:8080`, atau domain tunnel Anda)
-   - `COOKIE_SECURE` (`false` untuk HTTP lokal, `true` saat memakai HTTPS Cloudflare Tunnel)
-
-3. **Build dan jalankan seluruh layanan (`postgres`, `minio`, `api`, `web`):**
+   - `SEED_LEADER_PASSWORD`
+   - `CORS_ORIGIN` menjadi `http://localhost:8080` atau domain tunnel Anda
+   - `COOKIE_SECURE` tetap `false` untuk HTTP lokal, `true` untuk HTTPS
+3. Build dan jalankan `postgres`, `minio`, `api`, dan `web`:
    ```bash
    docker compose up -d --build
    ```
-   Jika ingin langsung mengaktifkan Cloudflare Tunnel (`CLOUDFLARE_TUNNEL_TOKEN` sudah diisi di `.env`):
+   Untuk sekaligus mengaktifkan Cloudflare Tunnel (isi `CLOUDFLARE_TUNNEL_TOKEN` di `.env`):
    ```bash
    docker compose --profile tunnel up -d --build
    ```
-
-4. **Jalankan migrasi database Drizzle & seed data awal:**
+4. Jalankan migrasi dan seed (wajib pada pemasangan pertama):
    ```bash
    docker compose exec api pnpm --filter @espyro/api db:migrate
    docker compose exec api pnpm --filter @espyro/api db:seed
    ```
-   Seed juga mengunggah gambar dan model catatan Knowledge ke MinIO, jadi layanan `minio` harus sudah berjalan. Saat memperbarui server lama, jalankan `db:migrate` sebelum `db:seed`.
-
-5. **Buka aplikasi:**
-   - **Web App:** `http://localhost:8080`
-   - **API Health Check:** `http://localhost:8080/api/v1/health`
-   - **MinIO Console (admin/Tailscale):** `http://localhost:9001`
-
-6. **Login pertama kali:**
-   - Gunakan `SEED_LEADER_USERNAME` dan `SEED_LEADER_PASSWORD` dari `.env` (nilai bawaannya ada di `.env.example`).
-   - **Ganti password lewat Profile (`/profile`) sebelum Cloudflare Tunnel dibuka.** Password bawaan pendek dan tercatat di repository. Seed ulang tidak pernah mengubah password.
-   - Di menu **Crew** (`/crew`), buat akun Division Leader untuk tiap divisi, lalu link undangan untuk anggota.
+   Seed juga mengunggah gambar dan model catatan Knowledge ke MinIO. Saat memperbarui server lama, jalankan `db:migrate` sebelum `db:seed`.
+5. Buka aplikasi dan masuk dengan akun bawaan:
+   - Web: `http://localhost:8080`
+   - Cek kesehatan API: `http://localhost:8080/api/v1/health`
+   - MinIO Console (hanya untuk admin atau lewat Tailscale): `http://localhost:9001`
 
 ---
 
-### Metode B: Menjalankan di Lingkungan Development Lokal (Node.js + pnpm)
+### Cara 3: Development dengan PostgreSQL dan MinIO
 
-1. **Aktifkan `pnpm` dan instal dependensi:**
-   ```powershell
-   npm install -g pnpm@10
+1. Pasang dependensi dan build package bersama:
+   ```bash
    pnpm install
-   ```
-
-2. **Build package bersama (`@espyro/shared`):**
-   ```powershell
    pnpm --filter @espyro/shared build
    ```
+2. Jalankan database dan storage saja:
+   ```bash
+   docker compose up -d postgres minio
+   ```
+3. Salin file environment **ke folder `apps/api`**, karena API dan seed membacanya dari sana:
+   - Windows PowerShell: `Copy-Item .env.example apps/api/.env`
+   - Linux atau macOS: `cp .env.example apps/api/.env`
 
-3. **Siapkan PostgreSQL 16 & MinIO:**
-   - Jalankan PostgreSQL & MinIO melalui Docker (hanya databasenya):
-     ```powershell
-     docker compose up -d postgres minio
-     ```
-   - Salin `.env.example` ke `.env`, lalu sesuaikan `DATABASE_URL` dan `S3_ENDPOINT`.
-
-4. **Jalankan migrasi database & seed:**
-   ```powershell
+   Di Windows, ubah `PYTHON_BIN=python3` menjadi `PYTHON_BIN=python`.
+4. Jalankan migrasi dan seed:
+   ```bash
    pnpm db:migrate
    pnpm db:seed
    ```
-
-5. **Jalankan server API dan frontend Web (2 terminal terpisah):**
-   - Terminal 1 (API di `http://localhost:3001`):
-     ```powershell
-     pnpm dev:api
-     ```
-   - Terminal 2 (Web Vite di `http://localhost:5173`, otomatis mem-proxy `/api` ke `3001`):
-     ```powershell
-     pnpm dev:web
-     ```
-
-6. **(Opsional) Pasang worker Python `pymavlink` lokal:**
-   ```powershell
-   python -m venv services/log-parser/.venv
-   services/log-parser/.venv/Scripts/python.exe -m pip install -r services/log-parser/requirements.txt
+5. Jalankan API dan web di dua terminal:
+   ```bash
+   pnpm dev:api
    ```
-   Arahkan `PYTHON_BIN` di `.env` ke path executable Python di dalam `.venv`.
+   ```bash
+   pnpm dev:web
+   ```
+6. Buka `http://localhost:5173`. Web meneruskan `/api` ke port `3001`.
 
 ---
 
-### Metode C: Preview Lokal Cepat Tanpa Docker / PostgreSQL (`pnpm dev:api:local`)
+### Parser log penerbangan (opsional, Cara 1 dan 3)
 
-Jika Anda hanya ingin mengevaluasi UI/UX dan seluruh alur fitur di laptop tanpa memasang Docker Desktop atau PostgreSQL terlebih dahulu, gunakan mode preview lokal berbasis **PGlite** persisten (`apps/api/tmp/pglite`, otomatis masuk `.gitignore` dan **tidak mengubah jalur produksi PostgreSQL**):
+Untuk membaca file `.bin` dan `.tlog`, pasang Python 3.10 atau lebih baru, lalu:
 
-1. Instal dependensi & build package bersama (cukup sekali):
-   ```powershell
-   pnpm install
-   pnpm --filter @espyro/shared build
-   ```
-2. Jalankan 2 terminal terpisah:
-   - Terminal 1 (API PGlite lokal, migrasi dan seed otomatis):
-     ```powershell
-     pnpm dev:api:local
-     ```
-   - Terminal 2 (Frontend Vite di `http://localhost:5173`):
-     ```powershell
-     pnpm dev:web
-     ```
-3. Login dengan `SEED_LEADER_USERNAME` dan `SEED_LEADER_PASSWORD` dari `.env.example`.
-4. Data yang Anda buat/ubah tersimpan di `apps/api/tmp/pglite` (file upload lokal di `apps/api/tmp/local-storage`). Hentikan server lalu hapus folder `apps/api/tmp/pglite` untuk kembali ke isi seed awal. Semua data lokal ikut hilang.
+- Windows PowerShell:
+  ```powershell
+  python -m venv services/log-parser/.venv
+  services/log-parser/.venv/Scripts/python.exe -m pip install -r services/log-parser/requirements.txt
+  ```
+- Linux atau macOS:
+  ```bash
+  python3 -m venv services/log-parser/.venv
+  services/log-parser/.venv/bin/python -m pip install -r services/log-parser/requirements.txt
+  ```
+
+Isi `PYTHON_BIN` di file `.env` dengan path **lengkap** executable Python di dalam `.venv`. Cara 1 membaca `.env` di folder utama, Cara 3 membaca `apps/api/.env`. Pada Cara 2 parser sudah terpasang di image.
+
+### Masalah yang sering muncul
+
+| Gejala | Penyebab dan solusi |
+| :--- | :--- |
+| `Cannot find package '@espyro/shared'` | Jalankan `pnpm --filter @espyro/shared build`. |
+| Port `3001` sudah dipakai | API lain masih berjalan. Hentikan dulu. |
+| `DATABASE_URL is required to run seed.` | File `apps/api/.env` belum dibuat (Cara 3, langkah 3). |
+| Login gagal setelah password diubah di `.env` | Seed tidak mengubah password akun yang sudah ada. Pakai password lama. |
 
 ---
 
-### Menjalankan Pengujian & Build Produksi
+### Pengujian dan build produksi
 
-```powershell
-# Typecheck seluruh workspace (packages/shared, apps/api, apps/web)
+```bash
 pnpm typecheck
-
-# Jalankan seluruh automated tests (Vitest + PGlite + fake-indexeddb)
 pnpm test
-
-# Jalankan unit test Python log parser
 python -m unittest discover -s services/log-parser/tests -v
-
-# Build produksi (termasuk PWA service worker dist/sw.js & manifest.webmanifest)
 pnpm build
 ```
 
@@ -293,7 +316,8 @@ pnpm build
 
 ## Hasil Verifikasi Terakhir (25 Des 2026)
 
-- **Otomatis:** typecheck 3 package, build web beserta service worker, dan 28 tes Vitest (`api` 21, `shared` 5, `web` 2) lolos. Detektor `impeccable detect src` menemukan 0 anti-pattern.
-- **Role:** diuji lewat API dan browser untuk Leader, Division Leader, dan Member, termasuk penolakan `403` di divisi lain.
-- **Tampilan:** semua halaman pada lebar `1440px` dan `390px` tanpa scroll horizontal dan tanpa error console.
-- **Gerak dan keyboard:** tab, bintang navbar, tombol, kartu, laci, dan modal konflik diuji, termasuk `Escape`, fokus yang kembali ke tombol asal, dan `prefers-reduced-motion`.
+- **Otomatis:** typecheck 3 package, build web beserta service worker, 40 tes Vitest (`api` 27, `web` 8, `shared` 5), dan 4 tes Python parser log lolos.
+- **Browser:** alur utama diklik langsung, termasuk pre-flight sampai flight selesai, quick log baterai, catatan, undangan, Settings, dan antrean offline.
+- **Role:** tampilan Leader, Division Leader, dan Member diperiksa sesuai hak akses.
+- **Tampilan:** halaman pada lebar `1440px`, `768px`, dan `390px` tanpa scroll horizontal.
+- **Belum diuji:** HP sungguhan, scan QR dengan kamera asli, upload log `.bin`/`.tlog` lewat UI, dan Cara 2 (Docker).
