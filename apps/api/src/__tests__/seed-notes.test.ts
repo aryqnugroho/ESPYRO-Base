@@ -164,7 +164,7 @@ describe('Migration 0003 and the real Leader account', () => {
       role: 'LEADER',
       divisionId: null,
     });
-    expect(verifyPassword('Pertama123', all[0]!.passwordHash)).toBe(true);
+    expect(await verifyPassword('Pertama123', all[0]!.passwordHash)).toBe(true);
     expect((await db.select().from(schema.refreshTokens))[0]!.revokedAt).not.toBeNull();
 
     const notes = await db.select().from(researchNotes);

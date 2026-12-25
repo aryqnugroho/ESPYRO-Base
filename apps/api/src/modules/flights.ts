@@ -12,7 +12,7 @@ import {
   propellers,
   users,
 } from '../db/schema.js';
-import { jsonError } from '../lib/errors.js';
+import { jsonError, getPgErrorCode } from '../lib/errors.js';
 import type { AppVariables } from '../middleware/auth.js';
 import type { ObjectStorage } from '../services/storage.js';
 
@@ -92,72 +92,85 @@ export function createFlightRoutes(
       }
     }
 
-    const result = await db.transaction(async (tx) => {
-      const [af] = await tx
-        .select()
-        .from(airframes)
-        .where(and(eq(airframes.id, input.airframeId), isNull(airframes.archivedAt)))
-        .limit(1);
-      if (!af) return { error: 'Airframe tidak ditemukan.' as const };
+    let result: { error?: string; flight?: typeof flightLogs.$inferSelect } | null = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        result = await db.transaction(async (tx) => {
+          const [af] = await tx
+            .select()
+            .from(airframes)
+            .where(and(eq(airframes.id, input.airframeId), isNull(airframes.archivedAt)))
+            .limit(1);
+          if (!af) return { error: 'Airframe tidak ditemukan.' as const };
 
-      const [pack] = await tx
-        .select()
-        .from(batteries)
-        .where(and(eq(batteries.id, input.batteryId), isNull(batteries.archivedAt)))
-        .limit(1);
-      if (!pack) return { error: 'Baterai tidak ditemukan.' as const };
+          const [pack] = await tx
+            .select()
+            .from(batteries)
+            .where(and(eq(batteries.id, input.batteryId), isNull(batteries.archivedAt)))
+            .limit(1);
+          if (!pack) return { error: 'Baterai tidak ditemukan.' as const };
 
-      const motorId = input.motorId ?? af.defaultMotorId;
-      const propId = input.propellerId ?? af.defaultPropellerId;
-      const [motor] = motorId ? await tx.select().from(motors).where(eq(motors.id, motorId)).limit(1) : [];
-      const [prop] = propId ? await tx.select().from(propellers).where(eq(propellers.id, propId)).limit(1) : [];
+          const motorId = input.motorId ?? af.defaultMotorId;
+          const propId = input.propellerId ?? af.defaultPropellerId;
+          const [motor] = motorId ? await tx.select().from(motors).where(eq(motors.id, motorId)).limit(1) : [];
+          const [prop] = propId ? await tx.select().from(propellers).where(eq(propellers.id, propId)).limit(1) : [];
 
-      // Highest number, not the row count: deleted flights would make the count reuse a code.
-      const [last] = await tx
-        .select({ seq: sql<number>`coalesce(max(split_part(${flightLogs.flightCode}, '-', 3)::int), 0)` })
-        .from(flightLogs);
-      const seq = last!.seq + 1;
-      const year = input.flightDate.slice(0, 4) || String(new Date().getFullYear());
-      const flightCode = `FL-${year}-${String(seq).padStart(3, '0')}`;
+          // Highest number, not the row count: deleted flights would make the count reuse a code.
+          const [last] = await tx
+            .select({ seq: sql<number>`coalesce(max(split_part(${flightLogs.flightCode}, '-', 3)::int), 0)` })
+            .from(flightLogs);
+          const seq = last!.seq + 1;
+          const year = input.flightDate.slice(0, 4) || String(new Date().getFullYear());
+          const flightCode = `FL-${year}-${String(seq).padStart(3, '0')}`;
 
-      const now = new Date();
-      const [created] = await tx
-        .insert(flightLogs)
-        .values({
-          clientUuid: input.clientUuid ?? null,
-          flightCode,
-          status: 'IN_FLIGHT',
-          divisionId: af.divisionId,
-          airframeId: af.id,
-          batteryId: pack.id,
-          pilotOrLoggerId: authUser.id,
-          missionTitle: input.missionTitle,
-          flightDate: input.flightDate,
-          componentSnapshotJson: {
-            airframeRegCode: af.regCode,
-            airframeName: af.name,
-            batteryCode: pack.packCode,
-            motorName: motor?.name ?? '-',
-            propellerName: prop?.name ?? '-',
-          },
-          preflightChecklistJson: input.preflightChecklist,
-          voltagePreTakeoff: String(input.voltagePreTakeoff),
-          flightNotes: input.flightNotes,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .returning();
+          const now = new Date();
+          const [created] = await tx
+            .insert(flightLogs)
+            .values({
+              clientUuid: input.clientUuid ?? null,
+              flightCode,
+              status: 'IN_FLIGHT',
+              divisionId: af.divisionId,
+              airframeId: af.id,
+              batteryId: pack.id,
+              pilotOrLoggerId: authUser.id,
+              missionTitle: input.missionTitle,
+              flightDate: input.flightDate,
+              componentSnapshotJson: {
+                airframeRegCode: af.regCode,
+                airframeName: af.name,
+                batteryCode: pack.packCode,
+                motorName: motor?.name ?? '-',
+                propellerName: prop?.name ?? '-',
+              },
+              preflightChecklistJson: input.preflightChecklist,
+              voltagePreTakeoff: String(input.voltagePreTakeoff),
+              flightNotes: input.flightNotes,
+              createdAt: now,
+              updatedAt: now,
+            })
+            .returning();
 
-      await tx
-        .update(batteries)
-        .set({ chargeState: 'IN_FLIGHT', lastStateChangedAt: now, updatedAt: now })
-        .where(eq(batteries.id, pack.id));
+          await tx
+            .update(batteries)
+            .set({ chargeState: 'IN_FLIGHT', lastStateChangedAt: now, updatedAt: now })
+            .where(eq(batteries.id, pack.id));
 
-      return { flight: created! };
-    });
+          return { flight: created! };
+        });
+        break;
+      } catch (err) {
+        if (getPgErrorCode(err) !== '23505') throw err;
+        if (input.clientUuid) {
+          const [existing] = await db.select().from(flightLogs).where(eq(flightLogs.clientUuid, input.clientUuid)).limit(1);
+          if (existing) return c.json({ ok: true, idempotent: true, flight: serializeFlight(existing) });
+        }
+        if (attempt === 2) throw err;
+      }
+    }
 
-    if ('error' in result) return jsonError(c, 404, result.error ?? 'Data tidak ditemukan.');
-    return c.json({ ok: true, idempotent: false, flight: serializeFlight(result.flight) }, 201);
+    if (!result || 'error' in result) return jsonError(c, 404, result?.error ?? 'Data tidak ditemukan.');
+    return c.json({ ok: true, idempotent: false, flight: serializeFlight(result.flight!) }, 201);
   });
 
   // Stage 2: Post-Flight Completion -> atomic Scheme A battery cycle +1 & NEEDS_CHARGE
@@ -171,20 +184,8 @@ export function createFlightRoutes(
     const authUser = c.get('authUser');
 
     const result = await db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(flightLogs)
-        .where(and(eq(flightLogs.id, id), isNull(flightLogs.archivedAt)))
-        .limit(1);
-      if (!existing) return null;
-
-      // Idempotent guard: completing an already completed flight MUST NOT double-increment battery cycles
-      if (existing.status === 'COMPLETED') {
-        const [pack] = await tx.select().from(batteries).where(eq(batteries.id, existing.batteryId)).limit(1);
-        return { idempotent: true, flight: existing, battery: pack ?? null };
-      }
-
       const now = new Date();
+      // Atomic conditional transition prevents concurrent retries from double-incrementing battery cycles.
       const [updatedFlight] = await tx
         .update(flightLogs)
         .set({
@@ -203,15 +204,26 @@ export function createFlightRoutes(
           droppingNotes: input.droppingNotes ?? null,
           dataSource: input.dataSource,
           manualOverrideFields: input.manualOverrideFields,
-          rawLogStorageKey: input.rawLogStorageKey ?? existing.rawLogStorageKey,
-          rawLogFilename: input.rawLogFilename ?? existing.rawLogFilename,
-          rawLogSizeBytes: input.rawLogSizeBytes ?? existing.rawLogSizeBytes,
+          rawLogStorageKey: input.rawLogStorageKey ?? sql`${flightLogs.rawLogStorageKey}`,
+          rawLogFilename: input.rawLogFilename ?? sql`${flightLogs.rawLogFilename}`,
+          rawLogSizeBytes: input.rawLogSizeBytes ?? sql`${flightLogs.rawLogSizeBytes}`,
           parserWarningsJson: input.parserWarnings,
           flightNotes: input.flightNotes,
           updatedAt: now,
         })
-        .where(eq(flightLogs.id, id))
+        .where(and(eq(flightLogs.id, id), eq(flightLogs.status, 'IN_FLIGHT'), isNull(flightLogs.archivedAt)))
         .returning();
+
+      if (!updatedFlight) {
+        const [existing] = await tx
+          .select()
+          .from(flightLogs)
+          .where(and(eq(flightLogs.id, id), isNull(flightLogs.archivedAt)))
+          .limit(1);
+        if (!existing) return null;
+        const [pack] = await tx.select().from(batteries).where(eq(batteries.id, existing.batteryId)).limit(1);
+        return { idempotent: true, flight: existing, battery: pack ?? null };
+      }
 
       if (input.timeOnAirSec && input.timeOnAirSec > 0) {
         await tx
@@ -220,7 +232,7 @@ export function createFlightRoutes(
             totalFlightSeconds: sql`${airframes.totalFlightSeconds} + ${input.timeOnAirSec}`,
             updatedAt: now,
           })
-          .where(eq(airframes.id, existing.airframeId));
+          .where(eq(airframes.id, updatedFlight.airframeId));
       }
 
       const [updatedBattery] = await tx
@@ -231,21 +243,21 @@ export function createFlightRoutes(
           lastStateChangedAt: now,
           updatedAt: now,
         })
-        .where(eq(batteries.id, existing.batteryId))
+        .where(eq(batteries.id, updatedFlight.batteryId))
         .returning();
 
       await tx.insert(batteryLogs).values({
-        batteryId: existing.batteryId,
+        batteryId: updatedFlight.batteryId,
         loggedBy: authUser.id,
         actionType: 'FLIGHT_USAGE',
-        flightLogId: existing.id,
+        flightLogId: updatedFlight.id,
         cycleIncrement: 1,
         voltageEnd: input.voltagePostLanding != null ? String(input.voltagePostLanding) : null,
-        notes: `${existing.flightCode} · ${existing.missionTitle}`,
+        notes: `${updatedFlight.flightCode} · ${updatedFlight.missionTitle}`,
         createdAt: now,
       });
 
-      return { idempotent: false, flight: updatedFlight!, battery: updatedBattery! };
+      return { idempotent: false, flight: updatedFlight, battery: updatedBattery! };
     });
 
     if (!result) return jsonError(c, 404, 'Flight log tidak ditemukan.');

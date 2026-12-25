@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { isBatteryStorageOverdue } from '@espyro/shared';
 import type { AppDatabase } from '../db/client.js';
@@ -22,15 +22,74 @@ export function createDashboardRoutes(db: AppDatabase, requireAuth: MiddlewareHa
     const reviewConditions = [isNull(researchNotes.archivedAt), inArray(researchNotes.status, ['DRAFT', 'NEEDS_REVIEW'])];
     if (authUser.divisionId) reviewConditions.push(eq(researchNotes.divisionId, authUser.divisionId));
 
-    const [flightRows, noteRows, batteryRows, divRows, userRows, reviewRows] = await Promise.all([
-      db.select().from(flightLogs).where(and(...flightConditions)).orderBy(desc(flightLogs.createdAt)),
-      db.select().from(researchNotes).where(and(...noteConditions)).orderBy(desc(researchNotes.updatedAt)),
+    const flightSummaryCols = {
+      id: flightLogs.id,
+      flightCode: flightLogs.flightCode,
+      missionTitle: flightLogs.missionTitle,
+      flightDate: flightLogs.flightDate,
+      status: flightLogs.status,
+      timeOnAirSec: flightLogs.timeOnAirSec,
+      maxRangeM: flightLogs.maxRangeM,
+      droppingResult: flightLogs.droppingResult,
+      componentSnapshotJson: flightLogs.componentSnapshotJson,
+    };
+
+    const noteSummaryCols = {
+      id: researchNotes.id,
+      title: researchNotes.title,
+      status: researchNotes.status,
+      version: researchNotes.version,
+      divisionId: researchNotes.divisionId,
+      lastEditedBy: researchNotes.lastEditedBy,
+      updatedAt: researchNotes.updatedAt,
+    };
+
+    const [
+      flightAggRows,
+      recentFlightRows,
+      activeFlightRows,
+      verifiedAggRows,
+      recentNoteRows,
+      batteryRows,
+      divRows,
+      userRows,
+      reviewRows,
+    ] = await Promise.all([
+      db
+        .select({
+          totalFlights: sql<number>`count(*)::int`,
+          cumulativeTimeOnAirSec: sql<number>`coalesce(sum(${flightLogs.timeOnAirSec}), 0)::int`,
+          maxRangeM: sql<number>`coalesce(max(${flightLogs.maxRangeM}), 0)::float`,
+        })
+        .from(flightLogs)
+        .where(and(...flightConditions, eq(flightLogs.status, 'COMPLETED'))),
+      db
+        .select(flightSummaryCols)
+        .from(flightLogs)
+        .where(and(...flightConditions))
+        .orderBy(desc(flightLogs.createdAt))
+        .limit(5),
+      db
+        .select(flightSummaryCols)
+        .from(flightLogs)
+        .where(and(...flightConditions, eq(flightLogs.status, 'IN_FLIGHT')))
+        .orderBy(desc(flightLogs.createdAt)),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(researchNotes)
+        .where(and(...noteConditions, eq(researchNotes.status, 'VERIFIED'))),
+      db
+        .select(noteSummaryCols)
+        .from(researchNotes)
+        .where(and(...noteConditions))
+        .orderBy(desc(researchNotes.updatedAt))
+        .limit(5),
       db.select().from(batteries).where(isNull(batteries.archivedAt)).orderBy(asc(batteries.packCode)),
       db.select().from(divisions),
       db.select({ id: users.id, fullName: users.fullName }).from(users),
       authUser.role !== 'MEMBER'
         ? db
-            .select()
+            .select(noteSummaryCols)
             .from(researchNotes)
             .where(and(...reviewConditions))
             .orderBy(desc(researchNotes.updatedAt))
@@ -40,14 +99,19 @@ export function createDashboardRoutes(db: AppDatabase, requireAuth: MiddlewareHa
     const divMap = new Map(divRows.map((d) => [d.id, d.name]));
     const userMap = new Map(userRows.map((u) => [u.id, u.fullName]));
 
-    const completed = flightRows.filter((f) => f.status === 'COMPLETED');
-    const totalFlights = completed.length;
-    const cumulativeTimeOnAirSec = completed.reduce((sum, f) => sum + (f.timeOnAirSec ?? 0), 0);
-    const maxRangeM = completed.reduce((max, f) => {
-      const val = f.maxRangeM === null ? 0 : Number(f.maxRangeM);
-      return val > max ? val : max;
-    }, 0);
-    const verifiedNotesCount = noteRows.filter((n) => n.status === 'VERIFIED').length;
+    const agg = flightAggRows[0];
+    const totalFlights = Number(agg?.totalFlights ?? 0);
+    const cumulativeTimeOnAirSec = Number(agg?.cumulativeTimeOnAirSec ?? 0);
+    const maxRangeM = Number(agg?.maxRangeM ?? 0);
+    const verifiedNotesCount = Number(verifiedAggRows[0]?.count ?? 0);
+
+    // Ensure every active IN_FLIGHT session stays visible even if >5 newer flights exist.
+    const seenFlightIds = new Set<string>();
+    const combinedFlights = [...recentFlightRows, ...activeFlightRows].filter((f) => {
+      if (seenFlightIds.has(f.id)) return false;
+      seenFlightIds.add(f.id);
+      return true;
+    });
 
     const mapPack = (b: typeof batteries.$inferSelect) => ({
       id: b.id,
@@ -73,7 +137,7 @@ export function createDashboardRoutes(db: AppDatabase, requireAuth: MiddlewareHa
         storageOverdue: enrichedPacks.filter((b) => b.storageOverdue),
         needsCheck: enrichedPacks.filter((b) => b.healthStatus === 'NEEDS_CHECK'),
       },
-      recentFlights: flightRows.slice(0, 5).map((f) => ({
+      recentFlights: combinedFlights.map((f) => ({
         id: f.id,
         flightCode: f.flightCode,
         missionTitle: f.missionTitle,
@@ -84,7 +148,7 @@ export function createDashboardRoutes(db: AppDatabase, requireAuth: MiddlewareHa
         droppingResult: f.droppingResult,
         componentSnapshotJson: f.componentSnapshotJson,
       })),
-      recentNotes: noteRows.slice(0, 5).map((n) => ({
+      recentNotes: recentNoteRows.map((n) => ({
         id: n.id,
         title: n.title,
         status: n.status,

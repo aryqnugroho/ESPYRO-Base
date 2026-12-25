@@ -74,10 +74,37 @@ export function createApp(config: AppConfig) {
     return jsonError(c, 500, 'Terjadi kesalahan internal server.');
   });
 
-  async function issueSession(userId: string, role: UserRole) {
+  // shortcut: in-memory per-process login limiter; move to Cloudflare WAF or shared store if scaling past one API container.
+  const loginFailures = new Map<string, number[]>();
+  const LOGIN_WINDOW_MS = 5 * 60 * 1000;
+  const LOGIN_MAX_FAILS = 25;
+  const LOGIN_MAX_BUCKETS = 2000;
+
+  function pruneAttempts(key: string, now: number): number[] {
+    const kept = (loginFailures.get(key) ?? []).filter((ts) => now - ts < LOGIN_WINDOW_MS);
+    if (kept.length === 0) loginFailures.delete(key);
+    else loginFailures.set(key, kept);
+    return kept;
+  }
+
+  function recordLoginFailure(key: string, now: number) {
+    if (!loginFailures.has(key) && loginFailures.size >= LOGIN_MAX_BUCKETS) {
+      const oldest = loginFailures.keys().next().value;
+      if (oldest) loginFailures.delete(oldest);
+    }
+    const attempts = pruneAttempts(key, now);
+    attempts.push(now);
+    loginFailures.set(key, attempts);
+  }
+
+  async function issueSession(
+    userId: string,
+    role: UserRole,
+    executor: Pick<AppDatabase, 'insert'> = db,
+  ) {
     const rawRefresh = randomToken(32);
     const expiresAt = new Date(Date.now() + REFRESH_TTL_SEC * 1000);
-    await db.insert(refreshTokens).values({
+    await executor.insert(refreshTokens).values({
       userId,
       tokenHash: sha256Hex(rawRefresh),
       expiresAt,
@@ -108,13 +135,22 @@ export function createApp(config: AppConfig) {
       return jsonError(c, 400, parsed.error.issues[0]?.message ?? 'Data login tidak valid.');
     }
     const username = parsed.data.username.toLowerCase();
+    const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || c.req.header('x-real-ip') || 'local';
+    const rateKey = `${ip}:${username}`;
+    const now = Date.now();
+    if (pruneAttempts(rateKey, now).length >= LOGIN_MAX_FAILS) {
+      return jsonError(c, 429, 'Terlalu banyak percobaan login gagal. Coba lagi beberapa menit.');
+    }
+
     const [found] = await db.select().from(users).where(eq(users.username, username)).limit(1);
-    if (!found || !found.isActive || !verifyPassword(parsed.data.password, found.passwordHash)) {
+    if (!found || !found.isActive || !(await verifyPassword(parsed.data.password, found.passwordHash))) {
+      recordLoginFailure(rateKey, now);
       return jsonError(c, 401, 'Username atau password salah.');
     }
     const userDto = await loadActiveUserDTO(db, found.id);
     if (!userDto) return jsonError(c, 401, 'Akun tidak aktif.');
 
+    loginFailures.delete(rateKey);
     const { accessToken, rawRefresh } = await issueSession(userDto.id, userDto.role);
     writeRefreshCookie(c, rawRefresh);
     return c.json({ ok: true, accessToken, user: userDto });
@@ -125,32 +161,39 @@ export function createApp(config: AppConfig) {
     if (!rawRefresh) return jsonError(c, 401, 'Refresh session tidak ditemukan.');
 
     const hash = sha256Hex(rawRefresh);
-    const [tokenRow] = await db
-      .select()
-      .from(refreshTokens)
-      .where(and(eq(refreshTokens.tokenHash, hash), isNull(refreshTokens.revokedAt)))
-      .limit(1);
+    const rotated = await db.transaction(async (tx) => {
+      const [tokenRow] = await tx
+        .select()
+        .from(refreshTokens)
+        .where(and(eq(refreshTokens.tokenHash, hash), isNull(refreshTokens.revokedAt)))
+        .limit(1);
 
-    if (!tokenRow || tokenRow.expiresAt.getTime() <= Date.now()) {
+      if (!tokenRow || tokenRow.expiresAt.getTime() <= Date.now()) {
+        return { kind: 'invalid' as const };
+      }
+
+      const [revoked] = await tx
+        .update(refreshTokens)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(refreshTokens.id, tokenRow.id), isNull(refreshTokens.revokedAt)))
+        .returning({ id: refreshTokens.id });
+
+      if (!revoked) return { kind: 'invalid' as const };
+
+      const userDto = await loadActiveUserDTO(tx as unknown as AppDatabase, tokenRow.userId);
+      if (!userDto) return { kind: 'invalid' as const };
+
+      const session = await issueSession(userDto.id, userDto.role, tx);
+      return { kind: 'ok' as const, userDto, ...session };
+    });
+
+    if (rotated.kind !== 'ok') {
       deleteCookie(c, REFRESH_COOKIE_NAME, { path: '/api/v1/auth' });
-      return jsonError(c, 401, 'Refresh session kedaluwarsa.');
+      return jsonError(c, 401, 'Refresh session kedaluwarsa atau sudah digunakan.');
     }
 
-    const userDto = await loadActiveUserDTO(db, tokenRow.userId);
-    if (!userDto) {
-      deleteCookie(c, REFRESH_COOKIE_NAME, { path: '/api/v1/auth' });
-      return jsonError(c, 401, 'Akun tidak aktif.');
-    }
-
-    // Rotate refresh token on every refresh to limit replay risk
-    await db
-      .update(refreshTokens)
-      .set({ revokedAt: new Date() })
-      .where(eq(refreshTokens.id, tokenRow.id));
-
-    const { accessToken, rawRefresh: nextRefresh } = await issueSession(userDto.id, userDto.role);
-    writeRefreshCookie(c, nextRefresh);
-    return c.json({ ok: true, accessToken, user: userDto });
+    writeRefreshCookie(c, rotated.rawRefresh);
+    return c.json({ ok: true, accessToken: rotated.accessToken, user: rotated.userDto });
   });
 
   v1.post('/auth/logout', async (c) => {
@@ -209,7 +252,7 @@ export function createApp(config: AppConfig) {
           .values({
             username,
             email: null,
-            passwordHash: hashPassword(input.password),
+            passwordHash: await hashPassword(input.password),
             fullName: input.fullName,
             nrp: input.nrp,
             studyProgram: input.studyProgram,
@@ -369,10 +412,10 @@ export function createApp(config: AppConfig) {
     if (input.batchYear !== undefined) updates.batchYear = input.batchYear;
     if (input.newPassword && input.currentPassword) {
       const [existing] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, authUser.id)).limit(1);
-      if (!existing || !verifyPassword(input.currentPassword, existing.passwordHash)) {
+      if (!existing || !(await verifyPassword(input.currentPassword, existing.passwordHash))) {
         return jsonError(c, 400, 'Password saat ini salah.');
       }
-      updates.passwordHash = hashPassword(input.newPassword);
+      updates.passwordHash = await hashPassword(input.newPassword);
     }
 
     await db.update(users).set(updates).where(eq(users.id, authUser.id));
@@ -412,7 +455,7 @@ export function createApp(config: AppConfig) {
         await vacateDivision(tx, profile.divisionId);
         const [created] = await tx
           .insert(users)
-          .values({ ...profile, passwordHash: hashPassword(password), role: 'DIVISION_LEADER' })
+          .values({ ...profile, passwordHash: await hashPassword(password), role: 'DIVISION_LEADER' })
           .returning({ id: users.id });
         return created!.id;
       });

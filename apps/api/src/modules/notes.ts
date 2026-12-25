@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, isNull } from 'drizzle-orm';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import {
@@ -46,7 +46,7 @@ export function createNoteRoutes(db: AppDatabase, requireAuth: MiddlewareHandler
     await next();
   };
 
-  async function enrichNotes(rows: (typeof researchNotes.$inferSelect)[]) {
+  async function enrichNotes<T extends Omit<typeof researchNotes.$inferSelect, 'contentJson'> & { contentJson?: unknown }>(rows: T[]) {
     if (rows.length === 0) return [];
     const [divList, subList, userList, tagList, relTags] = await Promise.all([
       db.select().from(divisions),
@@ -91,22 +91,43 @@ export function createNoteRoutes(db: AppDatabase, requireAuth: MiddlewareHandler
     const subteamId = c.req.query('subteamId');
     const status = c.req.query('status');
     const tagId = c.req.query('tagId');
-    const search = (c.req.query('search') ?? '').trim().toLowerCase();
+    const search = (c.req.query('search') ?? '').trim();
 
     const conditions = [isNull(researchNotes.archivedAt)];
     if (divisionId) conditions.push(eq(researchNotes.divisionId, divisionId));
     if (subteamId) conditions.push(eq(researchNotes.subteamId, subteamId));
     if (status) conditions.push(eq(researchNotes.status, status));
+    if (search) {
+      const escaped = search.replace(/[\\%_]/g, '\\$&');
+      conditions.push(ilike(researchNotes.title, `%${escaped}%`));
+    }
 
+    // Omit contentJson from list responses to avoid transferring large BlockNote trees when unused.
     const rows = await db
-      .select()
+      .select({
+        id: researchNotes.id,
+        clientUuid: researchNotes.clientUuid,
+        title: researchNotes.title,
+        slug: researchNotes.slug,
+        divisionId: researchNotes.divisionId,
+        subteamId: researchNotes.subteamId,
+        status: researchNotes.status,
+        version: researchNotes.version,
+        authorId: researchNotes.authorId,
+        lastEditedBy: researchNotes.lastEditedBy,
+        leaderReviewNote: researchNotes.leaderReviewNote,
+        reviewedBy: researchNotes.reviewedBy,
+        reviewedAt: researchNotes.reviewedAt,
+        archivedAt: researchNotes.archivedAt,
+        createdAt: researchNotes.createdAt,
+        updatedAt: researchNotes.updatedAt,
+      })
       .from(researchNotes)
       .where(and(...conditions))
       .orderBy(desc(researchNotes.updatedAt));
 
     let items = await enrichNotes(rows);
     if (tagId) items = items.filter((n) => n.tags.some((t) => t.id === tagId));
-    if (search) items = items.filter((n) => n.title.toLowerCase().includes(search));
 
     return c.json({ ok: true, items });
   });
@@ -231,8 +252,14 @@ export function createNoteRoutes(db: AppDatabase, requireAuth: MiddlewareHandler
           lastEditedBy: authUser.id,
           updatedAt: new Date(),
         })
-        .where(eq(researchNotes.id, id))
+        .where(and(eq(researchNotes.id, id), eq(researchNotes.version, input.version)))
         .returning();
+
+      if (!updated) {
+        // Concurrent writer won the version race; roll back revision insert by throwing inside a sentinel.
+        const [latest] = await tx.select().from(researchNotes).where(eq(researchNotes.id, id)).limit(1);
+        throw { _conflict: latest ?? existing };
+      }
 
       if (input.tagIds !== undefined) {
         await tx.delete(noteTags).where(eq(noteTags.noteId, id));
@@ -244,7 +271,12 @@ export function createNoteRoutes(db: AppDatabase, requireAuth: MiddlewareHandler
         }
       }
 
-      return { kind: 'ok' as const, note: updated!, downgraded };
+      return { kind: 'ok' as const, note: updated, downgraded };
+    }).catch((err) => {
+      if (err && typeof err === 'object' && '_conflict' in err) {
+        return { kind: 'conflict' as const, existing: (err as { _conflict: typeof researchNotes.$inferSelect })._conflict };
+      }
+      throw err;
     });
 
     if (result.kind === 'not_found') return jsonError(c, 404, 'Catatan tidak ditemukan.');

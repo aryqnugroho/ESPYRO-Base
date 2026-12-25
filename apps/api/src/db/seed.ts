@@ -85,7 +85,7 @@ export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts
       ...LEADER_PROFILE,
       username: leaderUsername,
       email: leaderEmail ? leaderEmail.toLowerCase() : null,
-      passwordHash: hashPassword(leaderPassword),
+      passwordHash: await hashPassword(leaderPassword),
     };
     if (leader) {
       // Same row and id: every note, flight and review of the old placeholder becomes the real leader's.

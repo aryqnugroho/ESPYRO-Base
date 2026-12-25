@@ -102,7 +102,7 @@ export function createReferenceRoutes(db: AppDatabase, requireAuth: MiddlewareHa
       return c.json({ ok: true, isRead: false });
     }
 
-    await db.insert(referenceReads).values({ userId, referenceId: refId });
+    await db.insert(referenceReads).values({ userId, referenceId: refId }).onConflictDoNothing();
     return c.json({ ok: true, isRead: true });
   });
 

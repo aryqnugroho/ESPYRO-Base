@@ -1,4 +1,5 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, normalize, resolve } from 'node:path';
 import {
   CreateBucketCommand,
@@ -10,6 +11,7 @@ import {
 
 export interface ObjectStorage {
   putObject(key: string, data: Buffer, contentType: string): Promise<void>;
+  putFile(key: string, filePath: string, contentType: string): Promise<void>;
   getObject(key: string): Promise<{ body: Buffer; contentType: string } | null>;
 }
 
@@ -60,6 +62,20 @@ export function createS3Storage(opts: {
         }),
       );
     },
+    async putFile(key, filePath, contentType) {
+      if (!isSafeStorageKey(key)) throw new Error('Invalid storage key.');
+      await ensureBucket();
+      const { size } = await stat(filePath);
+      await client.send(
+        new PutObjectCommand({
+          Bucket: opts.bucket,
+          Key: key,
+          Body: createReadStream(filePath),
+          ContentLength: size,
+          ContentType: contentType,
+        }),
+      );
+    },
     async getObject(key) {
       if (!isSafeStorageKey(key)) return null;
       try {
@@ -84,6 +100,13 @@ export function createLocalDiskStorage(baseDir: string): ObjectStorage {
       const target = join(baseDir, key);
       await mkdir(dirname(target), { recursive: true });
       await writeFile(target, data);
+      await writeFile(`${target}.meta.json`, JSON.stringify({ contentType }));
+    },
+    async putFile(key, filePath, contentType) {
+      if (!isSafeStorageKey(key)) throw new Error('Invalid storage key.');
+      const target = join(baseDir, key);
+      await mkdir(dirname(target), { recursive: true });
+      await copyFile(filePath, target);
       await writeFile(`${target}.meta.json`, JSON.stringify({ contentType }));
     },
     async getObject(key) {

@@ -1,22 +1,24 @@
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import { sign, verify } from 'hono/jwt';
 import { USER_ROLES, type UserRole } from '@espyro/shared';
 
+const scryptAsync = promisify(scrypt);
 const SCRYPT_KEY_LEN = 64;
 
-export function hashPassword(password: string): string {
+export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16).toString('hex');
-  const derived = scryptSync(password, salt, SCRYPT_KEY_LEN).toString('hex');
-  return `scrypt:${salt}:${derived}`;
+  const derived = (await scryptAsync(password, salt, SCRYPT_KEY_LEN)) as Buffer;
+  return `scrypt:${salt}:${derived.toString('hex')}`;
 }
 
-export function verifyPassword(password: string, stored: string): boolean {
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const parts = stored.split(':');
   if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
   const [, salt, hexHash] = parts;
   if (!salt || !hexHash) return false;
   const expected = Buffer.from(hexHash, 'hex');
-  const actual = scryptSync(password, salt, expected.length);
+  const actual = (await scryptAsync(password, salt, expected.length)) as Buffer;
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 

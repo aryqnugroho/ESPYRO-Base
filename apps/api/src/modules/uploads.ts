@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { and, eq } from 'drizzle-orm';
+import { pipeline } from 'node:stream/promises';
+import { and, eq, isNull, lt } from 'drizzle-orm';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { initUploadSchema } from '@espyro/shared';
 import type { AppDatabase } from '../db/client.js';
@@ -11,8 +13,14 @@ import type { AppVariables } from '../middleware/auth.js';
 import type { LogParserRunner } from '../services/logParserRunner.js';
 import { isSafeStorageKey, type ObjectStorage } from '../services/storage.js';
 
+const INLINE_SAFE_MIME = /^(image\/(png|jpeg|gif|webp|avif)|application\/pdf)$/i;
+
 function sanitizeSegment(raw: string): string {
   return raw.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/_+/g, '_').slice(0, 80) || 'file';
+}
+
+async function appendFileStream(srcPath: string, dest: ReturnType<typeof createWriteStream>) {
+  await pipeline(createReadStream(srcPath), dest, { end: false });
 }
 
 export function createUploadRoutes(
@@ -35,6 +43,19 @@ export function createUploadRoutes(
     const { purpose, fileName, mimeType, totalSizeBytes, chunkSizeBytes } = parsed.data;
     const totalChunks = Math.max(1, Math.ceil(totalSizeBytes / chunkSizeBytes));
     const expiresAt = new Date(Date.now() + 24 * 3600 * 1000);
+
+    // Best-effort cleanup of abandoned temp upload directories.
+    void db
+      .select({ id: uploadSessions.id })
+      .from(uploadSessions)
+      .where(and(lt(uploadSessions.expiresAt, new Date()), isNull(uploadSessions.completedAt)))
+      .then(async (expired) => {
+        for (const s of expired) {
+          await rm(join(opts.tempUploadDir, s.id), { recursive: true, force: true }).catch(() => undefined);
+          await db.delete(uploadSessions).where(eq(uploadSessions.id, s.id));
+        }
+      })
+      .catch(() => undefined);
 
     const [session] = await db
       .insert(uploadSessions)
@@ -78,22 +99,16 @@ export function createUploadRoutes(
     if (session.completedAt) return jsonError(c, 409, 'Sesi upload sudah selesai.');
     if (index >= session.totalChunks) return jsonError(c, 400, 'Index chunk melebihi totalChunks.');
 
+    const bytes = Buffer.from(await c.req.arrayBuffer());
+    if (bytes.byteLength > session.chunkSizeBytes + 1024) {
+      return jsonError(c, 413, 'Ukuran chunk melebihi batas yang diizinkan.');
+    }
+
     const chunkDir = join(opts.tempUploadDir, uploadId);
     await mkdir(chunkDir, { recursive: true });
-    const bytes = Buffer.from(await c.req.arrayBuffer());
     await writeFile(join(chunkDir, `chunk-${index}`), bytes);
 
-    const existing = Array.isArray(session.receivedChunksJson)
-      ? session.receivedChunksJson.filter((n): n is number => typeof n === 'number')
-      : [];
-    const next = Array.from(new Set([...existing, index])).sort((a, b) => a - b);
-
-    await db
-      .update(uploadSessions)
-      .set({ receivedChunksJson: next })
-      .where(eq(uploadSessions.id, uploadId));
-
-    return c.json({ ok: true, index, receivedCount: next.length, totalChunks: session.totalChunks });
+    return c.json({ ok: true, index, totalChunks: session.totalChunks });
   });
 
   router.post('/:uploadId/complete', async (c) => {
@@ -112,26 +127,32 @@ export function createUploadRoutes(
     if (!session) return jsonError(c, 404, 'Sesi upload tidak ditemukan.');
     if (session.completedAt) return jsonError(c, 409, 'Sesi upload sudah diselesaikan.');
 
-    const received = Array.isArray(session.receivedChunksJson)
-      ? new Set(session.receivedChunksJson.filter((n): n is number => typeof n === 'number'))
-      : new Set<number>();
+    const chunkDir = join(opts.tempUploadDir, uploadId);
+    const assembledPath = join(chunkDir, 'assembled');
+
+    // Verify chunk presence directly on disk so parallel chunk PUTs cannot drop indexes.
     for (let i = 0; i < session.totalChunks; i++) {
-      if (!received.has(i)) {
+      const exists = await stat(join(chunkDir, `chunk-${i}`)).then(() => true, () => false);
+      if (!exists) {
         return jsonError(c, 400, `Chunk ke-${i} belum diterima.`);
       }
     }
 
-    const chunkDir = join(opts.tempUploadDir, uploadId);
-    const assembledPath = join(chunkDir, 'assembled');
-
     try {
-      const buffers: Buffer[] = [];
-      for (let i = 0; i < session.totalChunks; i++) {
-        buffers.push(await readFile(join(chunkDir, `chunk-${i}`)));
+      const dest = createWriteStream(assembledPath);
+      try {
+        for (let i = 0; i < session.totalChunks; i++) {
+          await appendFileStream(join(chunkDir, `chunk-${i}`), dest);
+        }
+        await new Promise<void>((resolve, reject) => {
+          dest.end((err?: Error | null) => (err ? reject(err) : resolve()));
+        });
+      } catch (err) {
+        dest.destroy();
+        throw err;
       }
-      const combined = Buffer.concat(buffers);
-      await writeFile(assembledPath, combined);
 
+      const { size: fileSizeBytes } = await stat(assembledPath);
       const safeName = sanitizeSegment(session.fileName);
       const extMatch = safeName.match(/(\.[a-zA-Z0-9]+)$/);
       const ext = extMatch?.[1]?.toLowerCase() ?? '';
@@ -148,7 +169,7 @@ export function createUploadRoutes(
         storageKey = `note-attachments/${randomUUID()}_${safeName}`;
       }
 
-      await opts.storage.putObject(storageKey, combined, session.mimeType);
+      await opts.storage.putFile(storageKey, assembledPath, session.mimeType);
 
       let parsedMetrics = null;
       let dataSource: 'MANUAL' | 'BIN_PARSED' | 'TLOG_PARSED' = 'MANUAL';
@@ -170,7 +191,7 @@ export function createUploadRoutes(
         storageKey,
         fileName: session.fileName,
         mimeType: session.mimeType,
-        fileSizeBytes: combined.length,
+        fileSizeBytes,
         url: `/api/v1/uploads/object/${encodeURIComponent(storageKey)}`,
         dataSource,
         parsedMetrics,
@@ -186,12 +207,18 @@ export function createUploadRoutes(
     if (!isSafeStorageKey(key)) return jsonError(c, 400, 'Key tidak valid.');
     const obj = await opts.storage.getObject(key);
     if (!obj) return jsonError(c, 404, 'File tidak ditemukan.');
+    const safeInline = INLINE_SAFE_MIME.test(obj.contentType);
+    const headers: Record<string, string> = {
+      'Content-Type': safeInline ? obj.contentType : 'application/octet-stream',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, max-age=3600',
+    };
+    if (!safeInline) {
+      headers['Content-Disposition'] = 'attachment';
+    }
     return new Response(new Uint8Array(obj.body), {
       status: 200,
-      headers: {
-        'Content-Type': obj.contentType,
-        'Cache-Control': 'private, max-age=3600',
-      },
+      headers,
     });
   });
 
