@@ -7,7 +7,7 @@
 
 /* static: espyroTheme.ts reads these variables too, so none may be pruned as unused */
 @theme static {
-  /* Core Palette synced directly from espyro-website-main */
+  /* Core Palette taken from the public landing page */
   --color-navy: #16497b;
   --color-hangar: #0a1e33;
   --color-signal: #f2c900;

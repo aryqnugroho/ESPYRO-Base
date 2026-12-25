@@ -7,7 +7,7 @@ export const BRAND_ASSETS = {
   fullOriginal: '/assets/brand/espyro-logo-full-original.png',
   fullOriginalBlack: '/assets/brand/espyro-logo-full-original-black.png',
   pensLogo: '/assets/brand/pens-logo.png',
-  // Pre-trimmed horizontal lockup & compact PENS mark synced from espyro-website-main
+  // Pre-trimmed horizontal lockup & compact PENS mark taken from the public landing page
   navMark: '/assets/brand/nav-mark.png',
   navMarkWhite: '/assets/brand/nav-mark-white.png',
   navWordNavy: '/assets/brand/nav-word-navy.png',

@@ -14,7 +14,7 @@ The line above imports `AGENTS.md`, the binding contract for every agent. This f
 
 - The application is built, not a docs-only scaffold: `apps/web`, `apps/api`, `packages/shared`, `services/log-parser`, each with its own tests. `README.md` (Indonesian) describes the features and how to run them.
 - Read on demand: `PRD.md` (domain), `PRODUCT.md` (users and context), `DESIGN.md` (visual).
-- `espyro-website-main/` is the public landing page kept as a visual reference. It is not part of the pnpm workspace.
+- The public landing page (https://espyro.vercel.app/) is the visual reference for brand colors and marks. Its source is not in this repository.
 - Docker is not installed on the owner's machine. Run the app with `pnpm dev:api:local` (PGlite) plus `pnpm dev:web`.
 
 ## Skills in Claude Code

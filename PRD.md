@@ -209,7 +209,7 @@ ESPYRO Base is **strictly Light Mode** to guarantee readability under direct out
 
 ### 5.3 Brand Assets & File Organization
 
-All brand images live in `apps/web/public/assets/brand/`. Milestone M1 moved the owner's 8 original PNGs there from the project root (`Logo-PENS_HD.png` was renamed to `pens-logo.png`); **never delete them**. Five trimmed files synced from `espyro-website-main` sit beside them. Components reference these files only through `apps/web/src/config/brandAssets.ts`; the favicon (`index.html`) and the PWA manifest icon (`vite.config.ts`) point at `espyro-logo.png` directly.
+All brand images live in `apps/web/public/assets/brand/`. Milestone M1 moved the owner's 8 original PNGs there from the project root (`Logo-PENS_HD.png` was renamed to `pens-logo.png`); **never delete them**. Five trimmed files taken from the public landing page sit beside them. Components reference these files only through `apps/web/src/config/brandAssets.ts`; the favicon (`index.html`) and the PWA manifest icon (`vite.config.ts`) point at `espyro-logo.png` directly.
 
 | File | Set | Current use |
 | :--- | :--- | :--- |
