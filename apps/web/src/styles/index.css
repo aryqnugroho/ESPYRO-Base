@@ -272,6 +272,22 @@
   animation: espyro-menu-in 160ms var(--ease-out);
 }
 
+/* Micro-pop when a toggle action button swaps icons (e.g. EyeOff <-> Eye) */
+@keyframes espyro-icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.72) rotate(-10deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+.icon-swap {
+  display: inline-flex;
+  animation: espyro-icon-pop 180ms var(--ease-out) both;
+}
+
 @keyframes espyro-shimmer {
   from {
     transform: translateX(-100%);
@@ -351,7 +367,8 @@
     scroll-behavior: auto !important;
   }
   .page-enter,
-  .content-enter {
+  .content-enter,
+  .icon-swap {
     animation: none;
   }
   .espyro-dialog,

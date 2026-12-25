@@ -33,6 +33,11 @@ function handleDbError(c: Context, err: unknown, duplicateMsg: string) {
   throw err;
 }
 
+function handleDeleteError(c: Context, err: unknown, inUseMsg: string) {
+  if (getPgErrorCode(err) === '23503') return jsonError(c, 409, inUseMsg);
+  throw err;
+}
+
 export function createSettingsRoutes(db: AppDatabase, requireAuth: MiddlewareHandler<{ Variables: AppVariables }>) {
   const router = new Hono<{ Variables: AppVariables }>();
   router.use('*', requireAuth);
@@ -67,6 +72,15 @@ export function createSettingsRoutes(db: AppDatabase, requireAuth: MiddlewareHan
       return handleDbError(c, err, 'Kode divisi sudah ada.');
     }
   });
+  router.delete('/divisions/:id', requireLeader, async (c) => {
+    try {
+      const [item] = await db.delete(divisions).where(eq(divisions.id, c.req.param('id'))).returning({ id: divisions.id });
+      if (!item) return jsonError(c, 404, 'Divisi tidak ditemukan.');
+      return c.json({ ok: true, id: item.id });
+    } catch (err) {
+      return handleDeleteError(c, err, 'Divisi masih dipakai oleh data lain. Nonaktifkan saja agar riwayat tetap aman.');
+    }
+  });
 
   // Subteams
   router.get('/subteams', async (c) => {
@@ -98,6 +112,15 @@ export function createSettingsRoutes(db: AppDatabase, requireAuth: MiddlewareHan
       return handleDbError(c, err, 'Nama sub-tim sudah ada.');
     }
   });
+  router.delete('/subteams/:id', requireLeader, async (c) => {
+    try {
+      const [item] = await db.delete(subteams).where(eq(subteams.id, c.req.param('id'))).returning({ id: subteams.id });
+      if (!item) return jsonError(c, 404, 'Sub-tim tidak ditemukan.');
+      return c.json({ ok: true, id: item.id });
+    } catch (err) {
+      return handleDeleteError(c, err, 'Sub-tim masih dipakai oleh catatan atau referensi. Nonaktifkan saja.');
+    }
+  });
 
   // Tags
   router.get('/tags', async (c) => {
@@ -125,6 +148,15 @@ export function createSettingsRoutes(db: AppDatabase, requireAuth: MiddlewareHan
       return handleDbError(c, err, 'Nama tag sudah ada.');
     }
   });
+  router.delete('/tags/:id', requireLeader, async (c) => {
+    try {
+      const [item] = await db.delete(tags).where(eq(tags.id, c.req.param('id'))).returning({ id: tags.id });
+      if (!item) return jsonError(c, 404, 'Tag tidak ditemukan.');
+      return c.json({ ok: true, id: item.id });
+    } catch (err) {
+      return handleDeleteError(c, err, 'Tag masih dipakai oleh data lain. Nonaktifkan saja.');
+    }
+  });
 
   // Motors
   router.get('/motors', async (c) => {
@@ -150,6 +182,15 @@ export function createSettingsRoutes(db: AppDatabase, requireAuth: MiddlewareHan
       return c.json({ ok: true, item });
     } catch (err) {
       return handleDbError(c, err, 'Nama motor sudah ada.');
+    }
+  });
+  router.delete('/motors/:id', requireLeader, async (c) => {
+    try {
+      const [item] = await db.delete(motors).where(eq(motors.id, c.req.param('id'))).returning({ id: motors.id });
+      if (!item) return jsonError(c, 404, 'Motor tidak ditemukan.');
+      return c.json({ ok: true, id: item.id });
+    } catch (err) {
+      return handleDeleteError(c, err, 'Motor masih dipakai sebagai default airframe. Nonaktifkan saja.');
     }
   });
 
@@ -181,6 +222,15 @@ export function createSettingsRoutes(db: AppDatabase, requireAuth: MiddlewareHan
       return c.json({ ok: true, item });
     } catch (err) {
       return handleDbError(c, err, 'Nama propeller sudah ada.');
+    }
+  });
+  router.delete('/propellers/:id', requireLeader, async (c) => {
+    try {
+      const [item] = await db.delete(propellers).where(eq(propellers.id, c.req.param('id'))).returning({ id: propellers.id });
+      if (!item) return jsonError(c, 404, 'Propeller tidak ditemukan.');
+      return c.json({ ok: true, id: item.id });
+    } catch (err) {
+      return handleDeleteError(c, err, 'Propeller masih dipakai sebagai default airframe. Nonaktifkan saja.');
     }
   });
 
@@ -283,13 +333,16 @@ export function createSettingsRoutes(db: AppDatabase, requireAuth: MiddlewareHan
     }
   });
   router.delete('/checklists/:id', requireLeader, async (c) => {
-    const [item] = await db
-      .update(preflightChecklistTemplates)
-      .set({ isActive: false })
-      .where(eq(preflightChecklistTemplates.id, c.req.param('id')))
-      .returning({ id: preflightChecklistTemplates.id });
-    if (!item) return jsonError(c, 404, 'Item checklist tidak ditemukan.');
-    return c.json({ ok: true, id: item.id });
+    try {
+      const [item] = await db
+        .delete(preflightChecklistTemplates)
+        .where(eq(preflightChecklistTemplates.id, c.req.param('id')))
+        .returning({ id: preflightChecklistTemplates.id });
+      if (!item) return jsonError(c, 404, 'Item checklist tidak ditemukan.');
+      return c.json({ ok: true, id: item.id });
+    } catch (err) {
+      return handleDeleteError(c, err, 'Item checklist masih dipakai oleh data lain. Nonaktifkan saja.');
+    }
   });
 
   // Note Templates
@@ -325,6 +378,15 @@ export function createSettingsRoutes(db: AppDatabase, requireAuth: MiddlewareHan
       return handleDbError(c, err, 'Nama template sudah ada.');
     }
   });
+  router.delete('/templates/:id', requireLeader, async (c) => {
+    try {
+      const [item] = await db.delete(noteTemplates).where(eq(noteTemplates.id, c.req.param('id'))).returning({ id: noteTemplates.id });
+      if (!item) return jsonError(c, 404, 'Template tidak ditemukan.');
+      return c.json({ ok: true, id: item.id });
+    } catch (err) {
+      return handleDeleteError(c, err, 'Template masih dipakai oleh data lain. Nonaktifkan saja.');
+    }
+  });
 
   // Reference Categories
   router.get('/reference-categories', async (c) => {
@@ -357,6 +419,18 @@ export function createSettingsRoutes(db: AppDatabase, requireAuth: MiddlewareHan
       return c.json({ ok: true, item });
     } catch (err) {
       return handleDbError(c, err, 'Nama kategori sudah ada.');
+    }
+  });
+  router.delete('/reference-categories/:id', requireLeader, async (c) => {
+    try {
+      const [item] = await db
+        .delete(referenceCategories)
+        .where(eq(referenceCategories.id, c.req.param('id')))
+        .returning({ id: referenceCategories.id });
+      if (!item) return jsonError(c, 404, 'Kategori referensi tidak ditemukan.');
+      return c.json({ ok: true, id: item.id });
+    } catch (err) {
+      return handleDeleteError(c, err, 'Kategori masih dipakai oleh referensi. Nonaktifkan saja agar riwayat tetap aman.');
     }
   });
 
