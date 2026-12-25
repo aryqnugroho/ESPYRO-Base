@@ -49,6 +49,10 @@
     color-scheme: light;
   }
 
+  html {
+    scrollbar-gutter: stable;
+  }
+
   html,
   body {
     background-color: var(--color-paper);
@@ -230,11 +234,11 @@
   }
 }
 
-/* Route change: App.tsx crossfades the old and new screen, and the new content rises into place on top of that */
+/* Route change: single crisp GPU-composited entrance (no View Transition freeze or double fade). */
 @keyframes espyro-page-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -243,47 +247,7 @@
 }
 
 .page-enter {
-  animation: espyro-page-in 360ms var(--ease-out) backwards;
-}
-/* Keep background ground and navbars live outside the root snapshot so stars glide immediately
-   without double-contour ghosting and sliding navbar marks animate cleanly on desktop and mobile. */
-:root {
-  view-transition-name: none;
-}
-.page-view {
-  view-transition-name: espyro-page;
-}
-.header-view {
-  view-transition-name: espyro-header;
-}
-.mobile-nav-view {
-  view-transition-name: espyro-mobile-nav;
-}
-::view-transition-group(espyro-page) {
-  animation: none;
-  z-index: 1;
-}
-::view-transition-old(espyro-page),
-::view-transition-new(espyro-page) {
-  animation-duration: 220ms;
-  height: auto;
-}
-::view-transition-group(espyro-header),
-::view-transition-group(espyro-mobile-nav) {
-  animation: none;
-  z-index: 2;
-}
-::view-transition-old(espyro-header),
-::view-transition-old(espyro-mobile-nav) {
-  display: none;
-}
-::view-transition-new(espyro-header),
-::view-transition-new(espyro-mobile-nav) {
-  animation: none;
-}
-/* The screenshot layer must not swallow the next tap */
-::view-transition {
-  pointer-events: none;
+  animation: espyro-page-in 220ms var(--ease-out) backwards;
 }
 
 /* Loaded data taking the place of its skeleton. Opacity only: a transform would break sticky toolbars. */
@@ -309,24 +273,32 @@
 }
 
 @keyframes espyro-shimmer {
-  0% {
-    background-position: -200% 0;
+  from {
+    transform: translateX(-100%);
   }
-  100% {
-    background-position: 200% 0;
+  to {
+    transform: translateX(100%);
   }
 }
 
 .skeleton-shimmer {
   --bone: color-mix(in srgb, var(--color-chart) 62%, var(--color-strip));
-  background: linear-gradient(100deg, var(--bone) 35%, var(--sheen, var(--color-paper)) 50%, var(--bone) 65%);
-  background-size: 200% 100%;
-  animation: espyro-shimmer 1.5s linear infinite;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bone);
+}
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--sheen, var(--color-paper)), transparent);
+  animation: espyro-shimmer 1.4s ease-in-out infinite;
+  pointer-events: none;
 }
 /* On hangar blocks */
 .skeleton-shimmer.skeleton-dark {
   --bone: color-mix(in srgb, var(--color-navy) 55%, var(--color-hangar));
-  --sheen: var(--color-navy);
+  --sheen: rgb(255 255 255 / 0.14);
 }
 
 /* Native <dialog>: eases out on open and close over a dimmed page.
@@ -391,9 +363,9 @@
   .chart-ground::before {
     translate: none;
   }
-  .skeleton-shimmer {
+  .skeleton-shimmer::after {
+    display: none;
     animation: none;
-    background: var(--bone);
   }
 }
 

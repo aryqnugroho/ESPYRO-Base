@@ -9,7 +9,15 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['assets/brand/*.png'],
+      includeAssets: [
+        'assets/brand/nav-mark.png',
+        'assets/brand/nav-mark-white.png',
+        'assets/brand/nav-word-navy.png',
+        'assets/brand/nav-word-white.png',
+        'assets/brand/pens-compact.png',
+        'assets/brand/espyro-logo-full-original-black.png',
+        'assets/brand/espyro-logo.png',
+      ],
       manifest: {
         name: 'ESPYRO Base',
         short_name: 'ESPYRO Base',
@@ -26,7 +34,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff,woff2,png,svg}'],
+        globPatterns: ['**/*.{js,css,html,woff2,svg}'],
+        globIgnores: [
+          '**/assets/{ar,fa,he,sk,uk,hr,is,ru,uz,tr,it,ko,fr,pl,pt,ja,de,vi,nl,zh,zh-hant,nb,es,emoji-data}-*.js',
+        ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],

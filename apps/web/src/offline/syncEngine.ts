@@ -70,46 +70,58 @@ export type OutboxSender = (endpoint: string, method: 'POST' | 'PATCH', payload:
 const defaultSender: OutboxSender = (endpoint, method, payload) =>
   apiRequest(endpoint, { method, body: JSON.stringify(payload) });
 
-export async function flushOutbox(
+const activeFlushes = new WeakMap<EspyroOfflineDB, Promise<{ syncedCount: number; failedCount: number }>>();
+
+export function flushOutbox(
   sender: OutboxSender = defaultSender,
   db: EspyroOfflineDB = offlineDb,
 ): Promise<{ syncedCount: number; failedCount: number }> {
-  const pending = await db.outbox.where('status').anyOf('pending_sync', 'failed').sortBy('createdAt');
-  const resolvedFlightIds = new Map<string, string>();
-  const failedIds = new Set<string>();
-  let syncedCount = 0;
-  let failedCount = 0;
+  const existing = activeFlushes.get(db);
+  if (existing) return existing;
 
-  for (const entry of pending) {
-    if (entry.dependsOnLocalId && failedIds.has(entry.dependsOnLocalId)) {
-      continue;
-    }
+  const run = (async () => {
+    const pending = await db.outbox.where('status').anyOf('pending_sync', 'failed').sortBy('createdAt');
+    const resolvedFlightIds = new Map<string, string>();
+    const failedIds = new Set<string>();
+    let syncedCount = 0;
+    let failedCount = 0;
 
-    let endpoint = entry.endpoint;
-    if (entry.dependsOnLocalId) {
-      const serverFlightId = resolvedFlightIds.get(entry.dependsOnLocalId);
-      if (!serverFlightId) {
+    for (const entry of pending) {
+      if (entry.dependsOnLocalId && failedIds.has(entry.dependsOnLocalId)) {
         continue;
       }
-      endpoint = endpoint.replace('__LOCAL_FLIGHT_ID__', serverFlightId);
-    }
 
-    try {
-      const res = (await sender(endpoint, entry.method, entry.payload)) as { flight?: { id?: string } } | null;
-      if (entry.type === 'pre_flight' && res?.flight?.id) {
-        resolvedFlightIds.set(entry.id, res.flight.id);
+      let endpoint = entry.endpoint;
+      if (entry.dependsOnLocalId) {
+        const serverFlightId = resolvedFlightIds.get(entry.dependsOnLocalId);
+        if (!serverFlightId) {
+          continue;
+        }
+        endpoint = endpoint.replace('__LOCAL_FLIGHT_ID__', serverFlightId);
       }
-      await db.outbox.update(entry.id, { status: 'synced', errorMessage: undefined });
-      syncedCount += 1;
-    } catch (err) {
-      failedIds.add(entry.id);
-      failedCount += 1;
-      await db.outbox.update(entry.id, {
-        status: 'failed',
-        errorMessage: err instanceof Error ? err.message : 'Sync failed',
-      });
-    }
-  }
 
-  return { syncedCount, failedCount };
+      try {
+        const res = (await sender(endpoint, entry.method, entry.payload)) as { flight?: { id?: string } } | null;
+        if (entry.type === 'pre_flight' && res?.flight?.id) {
+          resolvedFlightIds.set(entry.id, res.flight.id);
+        }
+        await db.outbox.update(entry.id, { status: 'synced', errorMessage: undefined });
+        syncedCount += 1;
+      } catch (err) {
+        failedIds.add(entry.id);
+        failedCount += 1;
+        await db.outbox.update(entry.id, {
+          status: 'failed',
+          errorMessage: err instanceof Error ? err.message : 'Sync failed',
+        });
+      }
+    }
+
+    return { syncedCount, failedCount };
+  })().finally(() => {
+    activeFlushes.delete(db);
+  });
+
+  activeFlushes.set(db, run);
+  return run;
 }

@@ -38,11 +38,10 @@
       { "name": "overlay", "value": "0 4px 10px rgb(10 30 51 / 0.1), 0 20px 44px -10px rgb(10 30 51 / 0.32)", "purpose": "Menus, drawer, dialogs and the auth sheet." }
     ],
     "motion": [
-      { "name": "page-enter", "value": "360ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Opacity and 12px lift on route change, opened forms and banners." },
-      { "name": "route-crossfade", "value": "220ms ease", "purpose": "View transition between the old and new screen." },
+      { "name": "page-enter", "value": "220ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Single crisp GPU-composited opacity and 8px lift on route change, opened forms, and banners." },
       { "name": "content-enter", "value": "280ms ease-out", "purpose": "Opacity only, when data replaces its skeleton." },
       { "name": "sliding-mark", "value": "260ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Tab indicator, desktop navbar star, and mobile bottom nav rail travel between items." },
-      { "name": "ground-shift", "value": "560ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Contour map and stars pan together smoothly along a weighted arc outside the View Transition snapshot on route and tab changes." },
+      { "name": "ground-shift", "value": "560ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Contour map and stars pan together smoothly along a weighted arc immediately on route and tab changes." },
       { "name": "lift", "value": "200ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Clickable card rises 3px and its corners lock in." },
       { "name": "press", "value": "120ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Keys go down 1px." },
       { "name": "dialog", "value": "220ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Dialog and drawer, open and close." },

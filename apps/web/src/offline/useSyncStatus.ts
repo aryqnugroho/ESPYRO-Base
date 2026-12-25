@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { SyncState } from '../components/ui/StatusStrip';
 import { flushOutbox, getPendingOutboxCount } from './syncEngine';
@@ -7,6 +7,7 @@ export function useSyncStatus() {
   const qc = useQueryClient();
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
   const [syncing, setSyncing] = useState(false);
+  const syncingRef = useRef(false);
   const [pendingCount, setPendingCount] = useState(0);
 
   const refreshPending = useCallback(async () => {
@@ -15,7 +16,8 @@ export function useSyncStatus() {
   }, []);
 
   const syncNow = useCallback(async () => {
-    if (syncing) return;
+    if (syncingRef.current) return;
+    syncingRef.current = true;
     setSyncing(true);
     try {
       const ping = await fetch('/api/v1/health');
@@ -31,9 +33,10 @@ export function useSyncStatus() {
       setOnline(false);
     } finally {
       await refreshPending();
+      syncingRef.current = false;
       setSyncing(false);
     }
-  }, [qc, refreshPending, syncing]);
+  }, [qc, refreshPending]);
 
   useEffect(() => {
     void refreshPending();
@@ -46,12 +49,11 @@ export function useSyncStatus() {
     window.addEventListener('offline', onOffline);
 
     const interval = window.setInterval(() => {
+      if (document.hidden || !navigator.onLine) return;
       void refreshPending();
-      if (navigator.onLine) {
-        void fetch('/api/v1/health')
-          .then((r) => setOnline(r.ok))
-          .catch(() => setOnline(false));
-      }
+      void fetch('/api/v1/health')
+        .then((r) => setOnline(r.ok))
+        .catch(() => setOnline(false));
     }, 30_000);
 
     return () => {

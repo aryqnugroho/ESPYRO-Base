@@ -1,17 +1,18 @@
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { useState, type FormEvent } from 'react';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, QrCode } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
-import { Banner } from '../../components/ui/Feedback';
+import { Banner, Skeleton } from '../../components/ui/Feedback';
 import { Input, Select } from '../../components/ui/Input';
 import { Logbook } from '../../components/ui/Logbook';
 import { EnumChip, StatusChip } from '../../components/ui/StatusChip';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
-import { QrScannerPanel } from './QrScannerPanel';
+
+const QrScannerPanel = lazy(() => import('./QrScannerPanel').then((m) => ({ default: m.QrScannerPanel })));
 
 export interface BatteryItem {
   id: string;
@@ -141,10 +142,12 @@ export function BatteriesPage() {
       )}
 
       {showScanner && (
-        <QrScannerPanel
-          batteries={allPacks.map((b) => ({ id: b.id, packCode: b.packCode }))}
-          onClose={() => setShowScanner(false)}
-        />
+        <Suspense fallback={<Skeleton className="h-72 w-full border border-chart" />}>
+          <QrScannerPanel
+            batteries={allPacks.map((b) => ({ id: b.id, packCode: b.packCode }))}
+            onClose={() => setShowScanner(false)}
+          />
+        </Suspense>
       )}
 
       {showAdd && isLeader && (

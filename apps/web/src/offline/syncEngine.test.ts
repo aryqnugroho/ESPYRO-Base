@@ -73,4 +73,27 @@ describe('Dexie offline read cache & idempotent outbox sync', () => {
     expect(second).toEqual({ syncedCount: 0, failedCount: 0 });
     expect(sender).toHaveBeenCalledTimes(3);
   });
+
+  it('deduplicates concurrent flushOutbox calls on the same database', async () => {
+    const db = createOfflineDb(`espyro-test-lock-${Math.random()}`);
+    await enqueueOutbox(
+      {
+        type: 'battery_log',
+        endpoint: '/batteries/bat-1/logs',
+        method: 'POST',
+        payload: { actionType: 'CHARGE_FULL', manualCycle: false },
+      },
+      db,
+    );
+
+    const sender = vi.fn(async () => {
+      await new Promise((r) => setTimeout(r, 25));
+      return { ok: true };
+    });
+
+    const [a, b] = await Promise.all([flushOutbox(sender, db), flushOutbox(sender, db)]);
+    expect(a).toEqual({ syncedCount: 1, failedCount: 0 });
+    expect(b).toEqual({ syncedCount: 1, failedCount: 0 });
+    expect(sender).toHaveBeenCalledTimes(1);
+  });
 });

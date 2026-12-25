@@ -131,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       } as CSSProperties}
     >
       {/* Solid on purpose: a translucent, blurred bar smears whatever scrolls under it. One sticky block, so the offline strip pushes the navbar down instead of covering it */}
-      <header className="header-view sticky top-0 z-30 border-b border-chart bg-surface shadow-rest">
+      <header className="sticky top-0 z-30 border-b border-chart bg-surface shadow-rest">
         <StatusStrip state={syncState} pendingCount={pendingCount} onSync={syncNow} />
         <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 md:h-16 lg:px-8">
           {/* Left: Pre-trimmed horizontal Brand() lockup from espyro-website-main */}
@@ -145,6 +145,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               alt=""
               width={46}
               height={32}
+              fetchPriority="high"
               className="h-7 w-auto object-contain md:h-8"
             />
             <img
@@ -152,6 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               alt="ESPYRO"
               width={89}
               height={22}
+              fetchPriority="high"
               className="h-[19px] w-auto object-contain md:h-[22px]"
             />
           </Link>
@@ -314,7 +316,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="page-view mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-12 lg:px-8">
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-12 lg:px-8">
         <GroundShiftContext.Provider value={setTabIndex}>{children}</GroundShiftContext.Provider>
       </main>
 
@@ -322,7 +324,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav
         ref={mobileNavRef}
         aria-label="Mobile Quick Navigation"
-        className="mobile-nav-view fixed right-0 bottom-0 left-0 z-20 grid grid-cols-4 border-t border-chart bg-surface pb-[env(safe-area-inset-bottom)] shadow-rest md:hidden"
+        className="fixed right-0 bottom-0 left-0 z-20 grid grid-cols-4 border-t border-chart bg-surface pb-[env(safe-area-inset-bottom)] shadow-rest md:hidden"
       >
         {mobileQuickItems.map((item) => {
           const Icon = item.icon;
@@ -383,6 +385,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               alt=""
               width={34}
               height={24}
+              loading="lazy"
               className="h-6 w-auto object-contain"
             />
             <img
@@ -390,6 +393,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               alt="ESPYRO"
               width={73}
               height={18}
+              loading="lazy"
               className="h-[18px] w-auto object-contain"
             />
           </div>

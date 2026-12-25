@@ -16,7 +16,7 @@ export function SkeletonRows({ rows = 3 }: { rows?: number }) {
   return (
     <div className="divide-y divide-chart">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center justify-between gap-6 px-3 py-4">
+        <div key={i} className="flex min-h-[70px] items-center justify-between gap-6 px-3 py-3.5">
           <div className="min-w-0 flex-1 space-y-2.5">
             <Skeleton className={`h-4 ${i % 2 ? 'w-1/2' : 'w-3/4'}`} />
             <Skeleton className="h-3 w-2/5" />

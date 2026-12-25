@@ -1,9 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { AuthUserDTO, CachedUserAttribution, LoginInput, RegisterInput } from '@espyro/shared';
-import { apiRequest, refreshSession, setAccessToken, setUnauthorizedHandler } from '../../lib/api';
+import { apiRequest, refreshSessionResult, setAccessToken, setUnauthorizedHandler } from '../../lib/api';
 import { saveUserAttributionCache } from '../../offline/syncEngine';
 
 const USER_CACHE_KEY = 'espyro_cached_user';
+
+function readUserCache(): AuthUserDTO | null {
+  try {
+    const raw = localStorage.getItem(USER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AuthUserDTO>;
+    if (!parsed.id || !parsed.username || !parsed.fullName || !parsed.role) return null;
+    return parsed as AuthUserDTO;
+  } catch {
+    return null;
+  }
+}
 
 function writeUserCache(user: AuthUserDTO | null) {
   if (!user) {
@@ -19,7 +31,7 @@ function writeUserCache(user: AuthUserDTO | null) {
     divisionId: user.divisionId,
     divisionName: user.divisionName,
   };
-  localStorage.setItem(USER_CACHE_KEY, JSON.stringify(attribution));
+  localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
   void saveUserAttributionCache(attribution).catch(() => undefined);
 }
 
@@ -57,12 +69,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    refreshSession()
+    refreshSessionResult()
       .then((res) => {
         if (!active) return;
-        if (res) {
+        if (res.status === 'ok') {
           setAccessToken(res.accessToken);
           setUser(res.user);
+        } else if (res.status === 'offline') {
+          const cached = readUserCache();
+          if (cached) setUserState(cached);
+          else clearSession();
         } else {
           clearSession();
         }

@@ -19,8 +19,13 @@ export interface RefreshPayload {
   user: AuthUserDTO;
 }
 
+export type RefreshSessionResult =
+  | { status: 'ok'; accessToken: string; user: AuthUserDTO }
+  | { status: 'unauthorized' }
+  | { status: 'offline' };
+
 let accessToken: string | null = null;
-let refreshPromise: Promise<RefreshPayload | null> | null = null;
+let refreshPromise: Promise<RefreshSessionResult> | null = null;
 let onUnauthorized: (() => void) | null = null;
 
 export function setAccessToken(token: string | null) {
@@ -31,26 +36,33 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
 
-// Deduplicates concurrent refresh calls (including React StrictMode double-mount in dev).
-export function refreshSession(): Promise<RefreshPayload | null> {
+// Deduplicates concurrent refresh calls and distinguishes network/gateway outages from real 401s.
+export function refreshSessionResult(): Promise<RefreshSessionResult> {
   if (!refreshPromise) {
     refreshPromise = fetch(`${API_BASE}/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
     })
-      .then(async (res) => {
-        if (!res.ok) return null;
+      .then(async (res): Promise<RefreshSessionResult> => {
+        if (res.status === 401 || res.status === 403) return { status: 'unauthorized' };
+        if (res.status >= 500) return { status: 'offline' };
+        if (!res.ok) return { status: 'unauthorized' };
         const data = (await res.json()) as Partial<RefreshPayload>;
-        if (!data.accessToken || !data.user) return null;
+        if (!data.accessToken || !data.user) return { status: 'unauthorized' };
         accessToken = data.accessToken;
-        return { accessToken: data.accessToken, user: data.user };
+        return { status: 'ok', accessToken: data.accessToken, user: data.user };
       })
-      .catch(() => null)
+      .catch((): RefreshSessionResult => ({ status: 'offline' }))
       .finally(() => {
         refreshPromise = null;
       });
   }
   return refreshPromise;
+}
+
+export async function refreshSession(): Promise<RefreshPayload | null> {
+  const result = await refreshSessionResult();
+  return result.status === 'ok' ? { accessToken: result.accessToken, user: result.user } : null;
 }
 
 async function tryRefreshToken(): Promise<string | null> {

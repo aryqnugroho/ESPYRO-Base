@@ -1,5 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router';
 import { AppShell } from './components/layout/AppShell';
 import { AstryxProvider } from './components/layout/AstryxProvider';
@@ -12,8 +11,8 @@ import { RegisterPage } from './features/auth/RegisterPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 
 const pageLoaders: (() => Promise<unknown>)[] = [];
-function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
-  pageLoaders.push(load);
+function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K, prefetch = true) {
+  if (prefetch) pageLoaders.push(load);
   return lazy(() => load().then((m) => ({ default: m[name] })));
 }
 
@@ -25,7 +24,7 @@ const FlightsPage = lazyPage(() => import('./features/flights/FlightsPage'), 'Fl
 const PreFlightPage = lazyPage(() => import('./features/flights/PreFlightPage'), 'PreFlightPage');
 const FlightDetailPage = lazyPage(() => import('./features/flights/FlightDetailPage'), 'FlightDetailPage');
 const KnowledgePage = lazyPage(() => import('./features/knowledge/KnowledgePage'), 'KnowledgePage');
-const NoteEditorPage = lazyPage(() => import('./features/knowledge/NoteEditorPage'), 'NoteEditorPage');
+const NoteEditorPage = lazyPage(() => import('./features/knowledge/NoteEditorPage'), 'NoteEditorPage', false);
 const SettingsPage = lazyPage(() => import('./features/settings/SettingsPage'), 'SettingsPage');
 
 // Same frame as AppShell, so a reload fills in instead of swapping layouts
@@ -34,7 +33,7 @@ function ShellSkeleton() {
     <div className="chart-ground min-h-screen">
       <div className="border-b border-chart bg-surface shadow-rest">
         <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between px-4 sm:px-6 md:h-16 lg:px-8">
-          <img src={BRAND_ASSETS.navMark} alt="" width={46} height={32} className="h-7 w-auto md:h-8" />
+          <img src={BRAND_ASSETS.navMark} alt="" width={46} height={32} fetchPriority="high" className="h-7 w-auto md:h-8" />
           <Skeleton className="h-9 w-24" />
         </div>
       </div>
@@ -72,49 +71,64 @@ function PublicOnlyRoute({ children }: { children: ReactNode }) {
 window.history.scrollRestoration = 'manual';
 
 /**
- * Holds the old screen until the browser has captured it, then swaps, so every navigation crossfades.
- * React Router only does this for data routers. Browsers without view transitions swap at once.
+ * Direct React Router rendering with instant scroll save/restore on navigation (no View Transition
+ * compositor freeze or double-opacity crossfade). Individual pages play a single crisp .page-enter.
  */
 function AppRoutes() {
   const { user } = useAuth();
   const location = useLocation();
   const navigationType = useNavigationType();
-  const [shown, setShown] = useState(location);
   const scrollPositions = useRef(new Map<string, number>());
-  const view = location.pathname === shown.pathname ? location : shown;
+  const prevKeyRef = useRef(location.key);
+  const prevPathRef = useRef(location.pathname);
+
+  // Track the outgoing route's scroll position before the new route paints.
+  useLayoutEffect(() => {
+    const prevKey = prevKeyRef.current;
+    const prevPath = prevPathRef.current;
+    if (prevPath !== location.pathname) {
+      scrollPositions.current.set(prevKey, window.scrollY);
+      if (navigationType === 'POP') {
+        window.scrollTo(0, scrollPositions.current.get(location.key) ?? 0);
+      } else {
+        window.scrollTo(0, 0);
+      }
+      prevKeyRef.current = location.key;
+      prevPathRef.current = location.pathname;
+    } else {
+      prevKeyRef.current = location.key;
+    }
+  }, [location.key, location.pathname, navigationType]);
 
   useEffect(() => {
-    if (location === shown) return;
-    if (location.pathname === shown.pathname) {
-      setShown(location);
-      return;
-    }
-    scrollPositions.current.set(shown.key, window.scrollY);
-    const swap = () => {
-      // Top first: a page such as Quick Log may scroll itself while it mounts
-      if (navigationType !== 'POP') window.scrollTo(0, 0);
-      flushSync(() => setShown(location));
-      if (navigationType === 'POP') window.scrollTo(0, scrollPositions.current.get(location.key) ?? 0);
+    const onScroll = () => {
+      scrollPositions.current.set(prevKeyRef.current, window.scrollY);
     };
-    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      // flushSync is not allowed inside an effect
-      queueMicrotask(swap);
-      return;
-    }
-    // Rejects when a second tap skips this transition; the swap itself still runs
-    document.startViewTransition(swap).ready.catch(() => undefined);
-  }, [location, shown, navigationType]);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
-  // Fetch the other pages once the first one has settled, so later taps open the page and not a skeleton
+  // Prefetch light routes during idle time (skipping NoteEditor and Save-Data connections).
   const signedIn = Boolean(user);
   useEffect(() => {
     if (!signedIn) return;
-    const timer = setTimeout(() => pageLoaders.forEach((load) => void load().catch(() => undefined)), 1000);
-    return () => clearTimeout(timer);
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+    const run = () => pageLoaders.forEach((load) => void load().catch(() => undefined));
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (win.requestIdleCallback) {
+      const id = win.requestIdleCallback(run, { timeout: 2500 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(run, 1500);
+    return () => window.clearTimeout(timer);
   }, [signedIn]);
 
   return (
-    <Routes location={view}>
+    <Routes>
       <Route
         path="/login"
         element={
