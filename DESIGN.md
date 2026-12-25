@@ -143,8 +143,8 @@ components:
     textColor: "{colors.surface}"
     rounded: "{rounded.tile}"
     padding: "24px"
-  tile-strip:
-    backgroundColor: "{colors.strip}"
+  tile-haze:
+    backgroundColor: "{colors.haze}"
     textColor: "{colors.ink}"
     rounded: "{rounded.tile}"
     padding: "24px"
@@ -178,7 +178,7 @@ The palette, the logo and the yellow four-point star are the identity and do not
   | `signal` | `ink` `11.36:1` | `ink`. `muted` fails here. | `hangar` |
   | `hangar` | white `16.85:1` | `haze` `10.33:1` | `signal` |
   | `navy` | white `9.24:1` | `haze` `5.66:1` | `signal` |
-  | `strip` | `ink` | `muted` `5.19:1` | `signal` |
+  | `haze` | `ink` | `body` | `hangar` |
   | white panel | `ink` | `muted` `5.96:1` | `signal` |
 
 - **Where yellow goes:** at most one yellow tile per screen. Beyond that, yellow is the main action, the active marker and the star.
@@ -215,25 +215,24 @@ The palette, the logo and the yellow four-point star are the identity and do not
 - **Colour separates, shadow lifts.** A tile is flat: no border and no shadow. A white panel has `shadow-rest`. `shadow-raised` is for a hovered clickable card and `shadow-overlay` for anything floating. Shadows are navy (`rgb(10 30 51)`), never black.
 - **No tile in a tile, no panel in a panel.** A block inside a panel is `bg-paper` with `rounded-field`, without a border.
 - **No glass:** nothing uses `backdrop-filter`.
-- **Page ground (`.chart-ground`):** plain `paper` with a few four-point stars (`chart-stars.svg`), one of them large and yellow. On route and tab changes (`chartGround.ts`) the stars pan along a short arc (`560ms`), and they drift at 15% of the scroll speed. Contour lines do not appear here. They live inside colour tiles.
+- **Page ground (`.chart-ground`):** plain `paper` with a few four-point stars (`chart-stars.svg`), one of them large and yellow. On route and tab changes (`chartGround.ts`) the stars pan along a short arc (`560ms`), and they drift at 15% of the scroll speed. Contour lines do not appear here. They live inside colour tiles. A star can drift behind text, so text that sits directly on the ground is `body`, `navy` or `hangar`: `muted` on yellow is only `3.72:1`.
 
 ## Signature
 
 - **Notched tile (`.notch`):** a tile whose top right corner is cut out in a smooth curve, with a round arrow button in the gap. It means "this whole card opens something", so only a link gets it. The cut is a CSS mask, so it works on any ground and in any tile color.
 - **Star:** the yellow four-point star from the logo. It marks the active navigation item, sits on the ground, and appears once, large, on the auth panel and the Dashboard hero.
-- **Contours:** topographic lines at `0.1` to `0.2` opacity, bleeding off one corner of a colour tile. At most one or two tiles per screen carry them, never behind a paragraph.
-- **Feathers:** the three-slash wing bar, only on the auth panel.
+- **Contours:** topographic lines at `0.1` to `0.2` opacity, bleeding off one corner of a colour tile. At most one or two tiles per screen carry them. They stay faint enough that text on top keeps AA.
 - **Brand files:** referenced through `apps/web/src/config/brandAssets.ts`. Navbar `nav-mark.png` + `nav-word-navy.png`, auth panel the white pair (`fetchPriority="high"`), QR stickers `espyro-logo-full-original-black.png`, PENS `pens-compact.png`.
 
 ## Core Components
 
-- **`Tile` (`ui/Tile.tsx`):** a colour block with a tone (`signal`, `hangar`, `navy`, `strip`, `surface`), and an optional label, figure and unit. With `to` it becomes a link with the notch. With `contours` it carries the line decoration.
+- **`Tile` (`ui/Tile.tsx`):** a colour block with a tone (`signal`, `hangar`, `navy`, `haze`, `surface`), and an optional label, figure and unit. With `to` it becomes a link with the notch. With `contours` it carries the line decoration.
 - **Navigation (`AppShell`):** on desktop a solid white sticky bar with the links in one `strip` pill. The active link is a hangar pill and the yellow star slides to it. On phones the header keeps the logo, sync state and menu. Below, a floating hangar bar holds four links and a yellow `+` in the middle, which opens a dialog with three shortcuts to existing pages (Pre-Flight, new note, scan a battery). `StatusStrip` lives inside the sticky header. `--strip-h` holds its height and any other sticky element adds it to its own `top`. Keep `overflow-x: clip` on `html` and `body`: `hidden` breaks sticky. `main` reserves the height of the floating bar plus `env(safe-area-inset-bottom)`.
 - **`PageHeader`:** optional `PageBreadcrumb`, title, description, actions on the right. No underline and no ornament.
-- **Dashboard:** a yellow hero that greets the person and says in one sentence what needs attention, a tall hangar tile with total air time and one bar per recent flight, then smaller tiles in navy, strip and white with different widths. Below come attention, review queue, recent flights and recent notes. Bars show only real flights and are hidden when there are fewer than two.
-- **Filter bars:** Astryx `SegmentedControl` (hangar pill for the choice) for the main category, `Selector` for secondary filters, `TextInput` for search. Form fields stay native (`ui/Input.tsx`).
+- **Dashboard:** a yellow hero that greets the person and says in one sentence what needs attention, a tall hangar tile with total air time and one bar per recent flight, then smaller tiles in navy, haze and white with different widths. Below come attention, review queue, recent flights and recent notes. Bars show only real flights and are hidden when there are fewer than two.
+- **Filter bars:** Astryx `SegmentedControl` (hangar pill for the choice) for the main category, `Selector` for secondary filters, `TextInput` for search. All are pills, and `Tabs` is a pill strip. Form fields stay native (`ui/Input.tsx`).
 - **`Button`:** Astryx `Button` as a pill, `44px` high. `primary` (yellow) is the one main action of a group, `secondary` (hangar) the main action on a yellow tile, `ghost` (outline) the second, `subtle` the rest, `danger` for destructive actions. A round icon button is `44px` or larger. `buttonClass()` gives the same look to a link or a file input label.
-- **`StatusChip` / `EnumChip`:** a `strip` pill with a round colored mark. Each tone has its own glyph, so status never depends on color alone: check (`ready`), triangle (`warn`), cross (`danger`), play (`navy`), ring (`neutral`). On a colour tile the chip turns white. Use `EnumChip status={...}` for any status from the API. A tag is for state that changes. Sub-team, category, role and event type are plain text, and `ActiveState` tags only `Inactive`.
+- **`StatusChip` / `EnumChip`:** a `strip` pill with a round colored mark. Each tone has its own glyph, so status never depends on color alone: check (`ready`), exclamation mark (`warn`), cross (`danger`), play (`navy`), ring (`neutral`). It keeps the `strip` fill on colour tiles. Use `EnumChip status={...}` for any status from the API. A tag is for state that changes. Sub-team, category, role and event type are plain text, and `ActiveState` tags only `Inactive`.
 - **`Banner`:** a white or `strip` panel with the round mark, for success, warning and error messages. `err` announces as `alert`, the others as `status`.
 - **`Logbook`:** a white panel with quiet `Inter` headers, hairlines between rows and a hover fill. Below `768px` each row becomes a card. `DataPlate` is a label and value grid.
 - **Batteries:** a card per pack with a charge mark, cycles as the figure and the same actions as before.
@@ -242,12 +241,14 @@ The palette, the logo and the yellow four-point star are the identity and do not
 - **`ActionIconGroup`:** row actions as `44px` round icon buttons in one pill, with a sliding highlight and one clamped tooltip.
 - **`NoteEditorPage`:** a white sheet (`max-w-[880px]`), a borderless title that wraps, aligned properties and a BlockNote editor with `overflow: visible`.
   - *Desktop:* `72px` gutter with the side menu centered on the first line of a block. The breadcrumb and Save row sticks below the navbar.
-  - *Mobile:* `16px` gutter, no side menu. A fixed bar above the navigation holds `Tambah Blok` and Save. Tables with four or more columns scroll inside their own wrapper.
+  - *Mobile:* `16px` gutter, no side menu. A white pill floating above the navigation holds `Tambah Blok` and Save. Tables with four or more columns scroll inside their own wrapper.
   - *Review actions:* `Set Draft` and `Set In Progress` are `subtle`, `Set Needs Review` `ghost`, `Set Verified` `primary`. On phones they form a 2 by 2 grid.
   - *Files:* images and attachments need a Bearer token. Load them through `resolveFileUrl` and `downloadFile`, never with a direct `/api` link.
 - **Dialog and drawer:** native `<dialog>` with `.espyro-dialog` and `showModal()`, which brings the focus trap, `Escape` and focus return.
 - **Skeletons (`ui/Skeletons.tsx`):** each one mirrors the layout it replaces and is wrapped in `Loading`. On hangar or navy add `.skeleton-dark`. Never show a placeholder `0`, never delay data, and keep the previous list while a filter changes.
-- **`EmptyState`:** says what is missing and offers one next step.
+- **`EmptyState`:** says what is missing and offers one next step. A failed request says so and offers `Coba Lagi`, never "belum ada data".
+- **`AuthFrame`:** the hangar panel with logo, large star and contours beside a white form, shared by Login and Register.
+- **`Profile`:** the identity sits on a hangar tile beside the white form.
 
 ## Motion
 
