@@ -175,14 +175,14 @@ export function CrewPage() {
       />
 
       {feedback && (
-        <Banner tone={feedback.tone} className="shadow-rest">
+        <Banner tone={feedback.tone}>
           {feedback.text}
         </Banner>
       )}
 
       <section className="space-y-4">
-        <h2 className="font-display text-lg font-semibold text-ink">
-          Crew Roster {!usersQuery.isLoading && <span className="font-mono text-sm font-medium text-muted tabular-nums">({members.length})</span>}
+        <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">
+          Crew Roster {!usersQuery.isLoading && <span className="ml-1 font-sans text-base font-medium tracking-normal text-body tabular-nums">{members.length}</span>}
         </h2>
 
         {usersQuery.isLoading ? (
@@ -234,8 +234,8 @@ export function CrewPage() {
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-lg font-semibold text-ink">Akun Division Leader</h2>
-              <p className="text-sm text-muted">Link undangan hanya membuat akun Member. Akun ketua divisi dibuat di sini.</p>
+              <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Akun Division Leader</h2>
+              <p className="mt-1 max-w-[64ch] text-sm text-body">Link undangan hanya membuat akun Member. Akun ketua divisi dibuat di sini.</p>
             </div>
             <Button
               variant="ghost"
@@ -253,7 +253,7 @@ export function CrewPage() {
                 <Input id="dl-username" label="Username (untuk login)" required minLength={3} autoComplete="off" autoCapitalize="none" value={leaderForm.username} onChange={(e) => setField('username', e.target.value)} className="font-mono" />
                 <Input id="dl-nrp" label="NRP" required minLength={3} value={leaderForm.nrp} onChange={(e) => setField('nrp', e.target.value)} className="font-mono" />
                 <StudyProgramSelect id="dl-program" value={leaderForm.studyProgram} onChange={(v) => setField('studyProgram', v)} />
-                <Input id="dl-batch" label="Angkatan" type="number" min={2015} max={2099} required value={leaderForm.batchYear} onChange={(e) => setField('batchYear', e.target.value)} className="font-mono" />
+                <Input id="dl-batch" label="Angkatan" type="number" min={2015} max={2099} required value={leaderForm.batchYear} onChange={(e) => setField('batchYear', e.target.value)} />
                 <Select id="dl-division" label="Memimpin Divisi" required value={leaderForm.divisionId} onChange={(e) => setField('divisionId', e.target.value)}>
                   <option value="" disabled>
                     Pilih divisi
@@ -286,14 +286,14 @@ export function CrewPage() {
 
       {isLeader && (
         <section className="space-y-4">
-            <h2 className="font-display text-lg font-semibold text-ink">Link Undangan</h2>
+            <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Link Undangan</h2>
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
               <form
                 onSubmit={handleCreateInvite}
                 className="panel lg:col-span-4"
               >
-                <h2 className="border-b border-chart px-5 py-3 font-display text-base font-semibold text-hangar">Buat Link Undangan</h2>
                 <div className="space-y-4 p-5">
+                  <h3 className="font-display text-base font-semibold text-hangar">Buat Link Undangan</h3>
                   <Select
                     id="inv-expiry"
                     label="Masa Berlaku"
@@ -312,7 +312,6 @@ export function CrewPage() {
                     max={500}
                     value={maxUses}
                     onChange={(e) => setMaxUses(e.target.value)}
-                    className="font-mono"
                   />
                   <Button
                     type="submit"
@@ -370,10 +369,10 @@ export function CrewPage() {
                       id: inv.id,
                       cells: [
                         <StatusChip key="s" tone={statusTone}>{statusLabel}</StatusChip>,
-                        <span key="u" className="font-mono text-sm tabular-nums">
+                        <span key="u" className="tabular-nums">
                           {inv.usedCount} / {inv.maxUses ?? '∞'}
                         </span>,
-                        <span key="e" className="font-mono text-xs text-body tabular-nums">
+                        <span key="e" className="text-body tabular-nums">
                           {formatIndonesianDate(inv.expiresAt)}
                         </span>,
                         actionBtns,
@@ -382,11 +381,11 @@ export function CrewPage() {
                         <div className="space-y-3">
                           <div className="flex items-center justify-between gap-2">
                             <StatusChip tone={statusTone}>{statusLabel}</StatusChip>
-                            <span className="font-mono text-sm font-semibold tabular-nums">
+                            <span className="text-sm font-semibold tabular-nums">
                               {inv.usedCount} / {inv.maxUses ?? '∞'}
                             </span>
                           </div>
-                          <div className="font-mono text-xs text-muted">
+                          <div className="text-[13px] text-muted">
                             Berlaku hingga {formatIndonesianDate(inv.expiresAt)}
                           </div>
                           {actionBtns}

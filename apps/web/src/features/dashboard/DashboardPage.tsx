@@ -4,15 +4,16 @@ import { formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
-import { Heading } from '@astryxdesign/core/Heading';
-import { Link } from '@astryxdesign/core/Link';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Selector } from '@astryxdesign/core/Selector';
-import { PlaneTakeoff, Plus } from 'lucide-react';
-import { PageHeader } from '../../components/ui/AviationMotifs';
+import { Link } from 'react-router';
+import { ArrowUpRight, PlaneTakeoff, Plus } from 'lucide-react';
+import { Contours, Star } from '../../components/ui/AviationMotifs';
+import { buttonClass } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Feedback';
 import { Loading, SkeletonRows } from '../../components/ui/Skeletons';
 import { EnumChip, StatusChip } from '../../components/ui/StatusChip';
+import { Tile } from '../../components/ui/Tile';
 import { apiRequest } from '../../lib/api';
 import { useBootstrap } from '../../offline/useBootstrap';
 import { useAuth } from '../auth/AuthContext';
@@ -110,46 +111,99 @@ export function DashboardPage() {
   const hasPriorityItems = activeFlights.length > 0 || priorityBatteries.length > 0;
 
   const kpi = data?.kpis;
-  const stats = [
-    { label: 'Penerbangan selesai', value: String(kpi?.totalFlights ?? 0) },
-    { label: 'Total waktu terbang', value: formatDurationMmSs(kpi?.cumulativeTimeOnAirSec ?? 0), unit: 'mm:ss' },
-    { label: 'Jarak terjauh', value: ((kpi?.maxRangeM ?? 0) / 1000).toFixed(2), unit: 'km' },
-    { label: 'Catatan terverifikasi', value: String(kpi?.verifiedNotesCount ?? 0) },
-  ];
+  // Skips a shortened first word such as "Moh."
+  const firstName = user?.fullName.split(/\s+/).find((w) => w && !w.endsWith('.')) ?? user?.username;
+  // Oldest first, so the bars read left to right like a calendar
+  const flown = (data?.recentFlights ?? []).filter((f) => (f.timeOnAirSec ?? 0) > 0).reverse();
+  const summary = [
+    activeFlights.length > 0 && `${activeFlights.length} penerbangan menunggu post-flight`,
+    priorityBatteries.length > 0 && `${priorityBatteries.length} baterai perlu dicek`,
+    canReview && (data?.reviewQueue.length ?? 0) > 0 && `${data!.reviewQueue.length} catatan menunggu review`,
+  ].filter(Boolean);
+  const bone = <Skeleton className="skeleton-dark h-9 w-24" />;
   const divisionOptions = [
     { value: 'all', label: 'Semua Divisi' },
     ...(bootQ.data?.divisions ?? []).filter((d) => d.isActive).map((d) => ({ value: d.id, label: d.name })),
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Operations Home"
-        description="Prioritas terbang hari ini, status baterai, dan catatan riset terbaru."
-        actions={
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-12">
+        {/* The one yellow tile of the app's first screen: who, what needs doing, and the main action */}
+        <section className="relative isolate col-span-2 flex min-h-[260px] flex-col justify-between gap-8 overflow-hidden rounded-tile bg-signal p-6 text-ink sm:p-8 lg:col-span-8">
+          <Contours className="-z-10 opacity-15" />
+          <Star size={132} className="absolute -top-8 -right-8 -z-10 text-signal-hover sm:-top-6 sm:right-6 sm:size-40" />
+          <div className="max-w-[30rem] pr-10 sm:pr-0">
+            <h1 className="font-display text-[32px] leading-[1.05] font-semibold tracking-[-0.04em] text-balance sm:text-[44px]">
+              Halo, {firstName}
+            </h1>
+            <p className="mt-3 text-[15px] leading-relaxed font-medium text-pretty">
+              {data
+                ? summary.length > 0
+                  ? `Hari ini ada ${new Intl.ListFormat('id').format(summary as string[])}.`
+                  : 'Semua beres. Tidak ada baterai atau catatan yang menunggu.'
+                : 'Prioritas terbang, status baterai, dan catatan riset terbaru.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/flights/preflight" className={buttonClass('secondary')}>
+              <PlaneTakeoff className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+              Start Pre-Flight
+            </Link>
+            <Link to="/knowledge/notes/new" className={buttonClass('ghost')}>
+              <Plus className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+              New Note
+            </Link>
+            <span className="sm:ml-auto">
+              <Selector
+                label="Filter divisi"
+                isLabelHidden
+                width={180}
+                options={divisionOptions}
+                value={divisionId || 'all'}
+                onChange={(v) => setDivisionId(!v || v === 'all' ? '' : v)}
+              />
+            </span>
+          </div>
+        </section>
+
+        {dashQ.isError && !data ? null : (
           <>
-            <Selector
-              label="Filter divisi"
-              isLabelHidden
-              width={180}
-              options={divisionOptions}
-              value={divisionId || 'all'}
-              onChange={(v) => setDivisionId(!v || v === 'all' ? '' : v)}
+            <Tile
+              tone="hangar"
+              contours
+              label="Total waktu terbang"
+              figure={dashQ.isLoading ? bone : formatDurationMmSs(kpi?.cumulativeTimeOnAirSec ?? 0)}
+              unit={dashQ.isLoading ? undefined : 'mm:ss'}
+              className="col-span-2 min-h-[260px] lg:col-span-4"
+              large
+            >
+              {flown.length > 1 && <FlightBars flights={flown} />}
+            </Tile>
+            <Tile
+              tone="navy"
+              to="/flights"
+              label="Penerbangan selesai"
+              figure={dashQ.isLoading ? bone : kpi?.totalFlights ?? 0}
+              className="min-h-40 lg:col-span-3"
             />
-            <Button
-              label="New Note"
-              href="/knowledge/notes/new"
-              icon={<Plus className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />}
+            <Tile
+              tone="haze"
+              label="Jarak terjauh"
+              figure={dashQ.isLoading ? <Skeleton className="h-9 w-24" /> : ((kpi?.maxRangeM ?? 0) / 1000).toFixed(2)}
+              unit={dashQ.isLoading ? undefined : 'km'}
+              className="min-h-40 lg:col-span-5"
             />
-            <Button
-              label="Start Pre-Flight"
-              variant="primary"
-              href="/flights/preflight"
-              icon={<PlaneTakeoff className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />}
+            <Tile
+              tone="surface"
+              to="/knowledge"
+              label="Catatan terverifikasi"
+              figure={dashQ.isLoading ? <Skeleton className="h-9 w-24" /> : kpi?.verifiedNotesCount ?? 0}
+              className="col-span-2 min-h-32 lg:col-span-4 lg:min-h-40"
             />
           </>
-        }
-      />
+        )}
+      </div>
 
       {dashQ.isError && !data ? (
         <Card>
@@ -161,22 +215,6 @@ export function DashboardPage() {
         </Card>
       ) : (
         <>
-          {/* Dark hangar scorecard: the one signature block of the page (DESIGN.md) */}
-          <section
-            aria-label="Ringkasan musim"
-            className="grid grid-cols-2 gap-px overflow-hidden rounded-[3px] border border-hangar bg-navy shadow-raised lg:grid-cols-4"
-          >
-            {stats.map((stat) => (
-              <div key={stat.label} className="min-w-0 bg-hangar px-4 py-4 sm:px-5">
-                <div className="text-sm text-haze">{stat.label}</div>
-                <div className="mt-1 font-mono text-[28px] leading-10 font-medium text-white tabular-nums sm:text-[32px]">
-                  {dashQ.isLoading ? <Skeleton className="skeleton-dark my-1.5 h-7 w-14" /> : stat.value}
-                  {stat.unit && !dashQ.isLoading && <span className="ml-1.5 text-xs text-haze">{stat.unit}</span>}
-                </div>
-              </div>
-            ))}
-          </section>
-
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
             <div className="min-w-0 space-y-4 lg:col-span-7">
               <Panel title="Perlu Perhatian" href="/batteries" linkLabel="Kelola Baterai" loading={dashQ.isLoading}>
@@ -225,7 +263,7 @@ export function DashboardPage() {
                           f.status === 'IN_FLIGHT' ? (
                             <EnumChip status="IN_FLIGHT" />
                           ) : (
-                            <span className="font-mono text-sm font-semibold text-ink tabular-nums">{formatDurationMmSs(f.timeOnAirSec)}</span>
+                            <span className="text-base font-semibold text-ink tabular-nums">{formatDurationMmSs(f.timeOnAirSec)}</span>
                           )
                         }
                       />
@@ -271,13 +309,16 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <Card padding={2}>
-      <div className="flex items-center justify-between gap-3 px-3">
-        <Heading level={3} accessibilityLevel={2}>
-          {title}
-        </Heading>
-        <Link href={href} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold">
-          {linkLabel}
+    <section className="panel p-3">
+      <div className="flex items-center justify-between gap-3 pl-3">
+        <h2 className="font-display text-lg font-semibold tracking-[-0.02em] text-hangar">{title}</h2>
+        <Link
+          to={href}
+          aria-label={linkLabel}
+          title={linkLabel}
+          className="key grid size-11 shrink-0 place-items-center rounded-full bg-strip text-navy hover:bg-hangar hover:text-surface"
+        >
+          <ArrowUpRight className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
         </Link>
       </div>
       {loading ? (
@@ -285,9 +326,36 @@ function Panel({
           <SkeletonRows />
         </Loading>
       ) : (
-        <div className="content-enter">{children}</div>
+        <div className="content-enter mt-1">{children}</div>
       )}
-    </Card>
+    </section>
+  );
+}
+
+// Answers "how long were the last flights?". The total sits above, so the bars need no axis.
+function FlightBars({ flights }: { flights: DashboardResponse['recentFlights'] }) {
+  const longest = Math.max(...flights.map((f) => f.timeOnAirSec ?? 0));
+  return (
+    <figure className="m-0 mt-6">
+      <ul className="flex h-20 items-end gap-2">
+        {flights.map((f) => (
+          <li key={f.id} className="flex h-full flex-1 items-end">
+            <Link
+              to={`/flights/${f.id}`}
+              title={`${f.flightCode}: ${formatDurationMmSs(f.timeOnAirSec)}`}
+              aria-label={`${f.flightCode}, ${formatDurationMmSs(f.timeOnAirSec)}`}
+              className="flex h-full w-full items-end rounded-mark focus-visible:outline-signal"
+            >
+              <span
+                className="w-full rounded-mark bg-haze transition-colors duration-150 hover:bg-signal"
+                style={{ height: `${Math.max(12, ((f.timeOnAirSec ?? 0) / longest) * 100)}%` }}
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <figcaption className="mt-3 text-[13px] text-haze">Lama terbang, {flights.length} penerbangan terakhir</figcaption>
+    </figure>
   );
 }
 

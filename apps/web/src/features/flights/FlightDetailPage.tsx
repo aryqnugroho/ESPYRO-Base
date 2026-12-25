@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { canManageDivision, formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
@@ -11,6 +11,7 @@ import { DetailSkeleton } from '../../components/ui/Skeletons';
 import { Input, Select } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
 import { EnumChip } from '../../components/ui/StatusChip';
+import { Tile } from '../../components/ui/Tile';
 import { ApiError, apiRequest, downloadFile } from '../../lib/api';
 import { uploadFileChunked } from '../../lib/chunkedUpload';
 import { useAuth } from '../auth/AuthContext';
@@ -251,28 +252,43 @@ export function FlightDetailPage() {
         }
       />
 
-      <DataPlate
-        rows={[
-          { label: 'Airframe (Snapshot)', value: `${flight.componentSnapshotJson.airframeRegCode ?? ''} ${flight.componentSnapshotJson.airframeName}`.trim() },
-          { label: 'Battery (Snapshot)', value: flight.componentSnapshotJson.batteryCode },
-          { label: 'Motor (Snapshot)', value: flight.componentSnapshotJson.motorName },
-          { label: 'Propeller (Snapshot)', value: flight.componentSnapshotJson.propellerName },
-          { label: 'Pre-Takeoff Voltage', value: `${flight.voltagePreTakeoff.toFixed(2)} V` },
-          { label: 'Sumber Data', value: dataSource === 'MANUAL' ? 'Manual' : `Log ${dataSource.replace('_PARSED', '')}` },
-          { label: 'Time on Air', value: formatDurationMmSs(airSec ? Number(airSec) : null) },
-        ]}
-      />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-12">
+        <Tile
+          tone="hangar"
+          contours
+          label="Time on Air"
+          figure={formatDurationMmSs(airSec ? Number(airSec) : null)}
+          className="min-h-40 lg:col-span-3"
+        />
+        <Tile
+          tone="haze"
+          label="Pre-Takeoff Voltage"
+          figure={flight.voltagePreTakeoff.toFixed(2)}
+          unit="V"
+          className="min-h-40 lg:col-span-3"
+        />
+        <DataPlate
+          className="col-span-2 lg:col-span-6"
+          rows={[
+            { label: 'Airframe (Snapshot)', value: `${flight.componentSnapshotJson.airframeRegCode ?? ''} ${flight.componentSnapshotJson.airframeName}`.trim() },
+            { label: 'Battery (Snapshot)', value: flight.componentSnapshotJson.batteryCode },
+            { label: 'Motor (Snapshot)', value: flight.componentSnapshotJson.motorName },
+            { label: 'Propeller (Snapshot)', value: flight.componentSnapshotJson.propellerName },
+            { label: 'Sumber Data', value: dataSource === 'MANUAL' ? 'Manual' : `Log ${dataSource.replace('_PARSED', '')}` },
+          ]}
+        />
+      </div>
 
       {/* Chunked .bin / .tlog Upload */}
-      <section className="panel space-y-3 p-5">
+      <section className="panel space-y-4 p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display text-base font-semibold text-ink">Upload DataFlash .bin / Telemetry .tlog</h2>
-            <p className="text-sm text-muted">
+            <h2 className="font-display text-lg font-semibold tracking-[-0.015em] text-hangar">Upload DataFlash .bin / Telemetry .tlog</h2>
+            <p className="mt-1 text-sm text-muted">
               Otomatis dipecah per 15 MB (aman di bawah batas 100 MB Cloudflare Free Tier).
             </p>
           </div>
-          <label className={`${buttonClass('secondary')} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy`}>
+          <label className={`${buttonClass('secondary')} cursor-pointer self-start sm:self-auto focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy`}>
             <Upload className="h-4 w-4 shrink-0" strokeWidth={1.6} />
             <span>{uploadProgress !== null ? `Uploading ${uploadProgress}%` : 'Upload Log'}</span>
             <input type="file" accept=".bin,.tlog" className="sr-only" onChange={handleLogUpload} disabled={uploadProgress !== null} />
@@ -295,24 +311,28 @@ export function FlightDetailPage() {
           <Banner tone={feedback.tone}>{feedback.text}</Banner>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <MetricField id="fl-vpost" label="Post-Landing (V)" state={fieldTag('voltage_post_landing')} value={voltPost} onChange={(v) => trackEdit('voltage_post_landing', setVoltPost, v)} step="0.01" />
-          <MetricField id="fl-mah" label="Power (mAh)" state={fieldTag('power_consumed_mah')} value={mah} onChange={(v) => trackEdit('power_consumed_mah', setMah, v)} hint="Koreksi manual jika power module meleset." />
-          <MetricField id="fl-air" label="Time on Air (s)" state={fieldTag('time_on_air_sec')} value={airSec} onChange={(v) => trackEdit('time_on_air_sec', setAirSec, v)} />
-          <MetricField id="fl-dist" label="Distance (m)" state={fieldTag('total_distance_m')} value={distM} onChange={(v) => trackEdit('total_distance_m', setDistM, v)} step="0.1" />
-          <MetricField id="fl-rng" label="Max Range (m)" state={fieldTag('max_range_m')} value={maxRangeM} onChange={(v) => trackEdit('max_range_m', setMaxRangeM, v)} step="0.1" />
-          <MetricField id="fl-alt" label="Max Altitude (m)" state={fieldTag('max_altitude_m')} value={maxAlt} onChange={(v) => trackEdit('max_altitude_m', setMaxAlt, v)} step="0.1" />
-          <MetricField id="fl-avgspd" label="Avg Speed (m/s)" state={fieldTag('avg_speed_ms')} value={avgSpd} onChange={(v) => trackEdit('avg_speed_ms', setAvgSpd, v)} step="0.1" />
-          <MetricField id="fl-maxspd" label="Max Speed (m/s)" state={fieldTag('max_speed_ms')} value={maxSpd} onChange={(v) => trackEdit('max_speed_ms', setMaxSpd, v)} step="0.1" />
-          <MetricField id="fl-rssi" label="RSSI Min" state={fieldTag('rssi_min')} value={rssiMin} onChange={(v) => trackEdit('rssi_min', setRssiMin, v)} />
-          <MetricField id="fl-lq" label="LQ Min" state={fieldTag('lq_min')} value={lqMin} onChange={(v) => trackEdit('lq_min', setLqMin, v)} />
-        </div>
-
-        <div className="border-t border-chart pt-4">
-          <div className="mb-3 font-sans text-sm font-semibold text-ink">
-            Dropping Accuracy (Strictly Manual)
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <FieldGroup title="Waktu dan jarak">
+            <MetricField id="fl-air" label="Time on Air (s)" state={fieldTag('time_on_air_sec')} value={airSec} onChange={(v) => trackEdit('time_on_air_sec', setAirSec, v)} />
+            <MetricField id="fl-dist" label="Distance (m)" state={fieldTag('total_distance_m')} value={distM} onChange={(v) => trackEdit('total_distance_m', setDistM, v)} step="0.1" />
+            <MetricField id="fl-rng" label="Max Range (m)" state={fieldTag('max_range_m')} value={maxRangeM} onChange={(v) => trackEdit('max_range_m', setMaxRangeM, v)} step="0.1" />
+            <MetricField id="fl-alt" label="Max Altitude (m)" state={fieldTag('max_altitude_m')} value={maxAlt} onChange={(v) => trackEdit('max_altitude_m', setMaxAlt, v)} step="0.1" />
+          </FieldGroup>
+          <div className="grid content-start gap-4">
+            <FieldGroup title="Baterai">
+              <MetricField id="fl-vpost" label="Post-Landing (V)" state={fieldTag('voltage_post_landing')} value={voltPost} onChange={(v) => trackEdit('voltage_post_landing', setVoltPost, v)} step="0.01" />
+              <MetricField id="fl-mah" label="Power (mAh)" state={fieldTag('power_consumed_mah')} value={mah} onChange={(v) => trackEdit('power_consumed_mah', setMah, v)} hint="Koreksi manual jika power module meleset." />
+            </FieldGroup>
+            <FieldGroup title="Kecepatan">
+              <MetricField id="fl-avgspd" label="Avg Speed (m/s)" state={fieldTag('avg_speed_ms')} value={avgSpd} onChange={(v) => trackEdit('avg_speed_ms', setAvgSpd, v)} step="0.1" />
+              <MetricField id="fl-maxspd" label="Max Speed (m/s)" state={fieldTag('max_speed_ms')} value={maxSpd} onChange={(v) => trackEdit('max_speed_ms', setMaxSpd, v)} step="0.1" />
+            </FieldGroup>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <FieldGroup title="Kualitas link">
+            <MetricField id="fl-rssi" label="RSSI Min" state={fieldTag('rssi_min')} value={rssiMin} onChange={(v) => trackEdit('rssi_min', setRssiMin, v)} />
+            <MetricField id="fl-lq" label="LQ Min" state={fieldTag('lq_min')} value={lqMin} onChange={(v) => trackEdit('lq_min', setLqMin, v)} />
+          </FieldGroup>
+          <FieldGroup title="Dropping Accuracy (Strictly Manual)">
             <Select
               id="fl-drop"
               label="Hasil Dropping"
@@ -323,16 +343,14 @@ export function FlightDetailPage() {
               <option value="TEPAT">TEPAT</option>
               <option value="MELESET">MELESET</option>
             </Select>
-            <div className="sm:col-span-2">
-              <Input
-                id="fl-drop-note"
-                label="Catatan Deviasi Dropping (Opsional)"
-                placeholder="cth. Meleset ~2 m ke utara karena angin silang"
-                value={droppingNotes}
-                onChange={(e) => setDroppingNotes(e.target.value)}
-              />
-            </div>
-          </div>
+            <Input
+              id="fl-drop-note"
+              label="Catatan Deviasi Dropping (Opsional)"
+              placeholder="cth. Meleset ~2 m ke utara karena angin silang"
+              value={droppingNotes}
+              onChange={(e) => setDroppingNotes(e.target.value)}
+            />
+          </FieldGroup>
         </div>
 
         <Input
@@ -348,6 +366,15 @@ export function FlightDetailPage() {
         </Button>
       </form>
     </div>
+  );
+}
+
+function FieldGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="m-0 min-w-0 rounded-field border-0 bg-paper p-4 sm:p-5">
+      <legend className="float-left mb-4 w-full p-0 text-[15px] font-semibold text-hangar">{title}</legend>
+      <div className="clear-both grid grid-cols-1 items-start gap-4 sm:grid-cols-2">{children}</div>
+    </fieldset>
   );
 }
 
@@ -371,14 +398,14 @@ function MetricField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="font-sans text-xs font-semibold text-body">
+        <label htmlFor={id} className="text-[13px] font-medium text-body">
           {label}
         </label>
         <span className={`text-xs ${state === 'MANUAL' ? 'text-muted' : 'font-semibold text-navy'}`}>
           {state === 'MANUAL_OVERRIDE' ? 'Override' : state === 'AUTO_PARSED' ? 'Auto' : 'Manual'}
         </span>
       </div>
-      <Input id={id} type="number" step={step} value={value} onChange={(e) => onChange(e.target.value)} hint={hint} className="font-mono" />
+      <Input id={id} type="number" step={step} value={value} onChange={(e) => onChange(e.target.value)} hint={hint} />
     </div>
   );
 }

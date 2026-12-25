@@ -78,23 +78,23 @@ export function QrScannerPanel({
 
   return (
     <div className="panel page-enter overflow-hidden">
-      <div className="flex items-center justify-between border-b border-chart bg-strip px-5 py-2.5">
-        <div className="flex items-center gap-2 font-sans text-sm font-semibold text-hangar">
-          <Camera className="h-4 w-4 shrink-0 text-navy" strokeWidth={1.6} />
+      <div className="flex items-center justify-between py-3 pr-3 pl-5">
+        <div className="flex items-center gap-2.5 font-display text-lg font-semibold tracking-[-0.015em] text-hangar">
+          <Camera className="h-5 w-5 shrink-0 text-navy" strokeWidth={1.6} />
           <span>Scan Battery QR Label</span>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Tutup scanner"
-          className="inline-flex h-11 w-11 items-center justify-center key rounded-[3px] border border-chart bg-surface text-navy hover:border-navy hover:bg-paper"
+          className="key grid size-11 place-items-center rounded-full bg-strip text-hangar"
         >
           <X className="h-4 w-4" strokeWidth={1.6} />
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
-        <div className="overflow-hidden border border-chart bg-paper">
+      <div className="grid grid-cols-1 gap-5 p-5 pt-1 md:grid-cols-2">
+        <div className="overflow-hidden rounded-field bg-paper">
           <div id={readerId} className="min-h-[240px] w-full" />
         </div>
         <div className="flex flex-col justify-between gap-4">

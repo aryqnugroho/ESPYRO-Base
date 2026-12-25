@@ -24,16 +24,26 @@
   /* Darker signal: the edge of yellow buttons, and yellow marks on white */
   --color-signal-edge: #d4b000;
   --color-signal-ink: #886d00;
+  /* Outline of form fields: 3:1 on white */
+  --color-field: color-mix(in srgb, var(--color-muted) 70%, white);
   /* One color per status. White on each passes 4.5:1, so it works as text, icon block and fill. */
   --color-ready: #1c7a50;
   --color-warn: #c2510c;
   --color-danger: #b42318;
 
-  /* Elevation: rest for panels, raised for hover and signature blocks, overlay for anything floating */
+  /* Radius means role: colour tile, white panel, form field, small mark. Controls use rounded-full. */
+  --radius-tile: 28px;
+  --radius-panel: 22px;
+  --radius-field: 14px;
+  --radius-mark: 8px;
+
+  /* Elevation: rest for panels, raised for a hovered card, overlay for anything floating. Tiles stay flat. */
   --shadow-key: 0 1px 0 rgb(10 30 51 / 0.1), 0 1px 3px rgb(10 30 51 / 0.12);
-  --shadow-rest: 0 1px 2px rgb(10 30 51 / 0.07), 0 3px 8px -2px rgb(10 30 51 / 0.09);
-  --shadow-raised: 0 2px 4px rgb(10 30 51 / 0.08), 0 10px 20px -6px rgb(10 30 51 / 0.2);
+  --shadow-rest: 0 1px 2px rgb(10 30 51 / 0.06), 0 6px 18px -8px rgb(10 30 51 / 0.14);
+  --shadow-raised: 0 2px 4px rgb(10 30 51 / 0.07), 0 16px 28px -10px rgb(10 30 51 / 0.24);
   --shadow-overlay: 0 4px 10px rgb(10 30 51 / 0.1), 0 20px 44px -10px rgb(10 30 51 / 0.32);
+  /* Follows the outline of a notched white card */
+  --drop-shadow-tile: 0 3px 7px rgb(10 30 51 / 0.1);
   --inset-shadow-field: inset 0 1px 2px rgb(10 30 51 / 0.07);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -107,13 +117,17 @@
 }
 
 @layer components {
-  /* Page ground: a tileable contour map that drifts up slower than the page scrolls. The stars have their own
-     3 by 2 tile area, so no star repeats side by side, and they still sit on the contour lines. Route and tab
-     changes shift --ground-x / --ground-y (within half a tile) via translate, composing with chart-drift. */
+  /* Astryx gives headings and paragraphs its own ink, which disappears on the dark tiles */
+  :where(h1, h2, h3, h4, p) {
+    color: inherit;
+  }
+
+  /* Page ground: plain paper with a few four-point stars, drifting up slower than the page scrolls. Route and
+     tab changes shift --ground-x / --ground-y (within half a tile) via translate, composing with chart-drift. */
   .chart-ground {
     --tile: 720px;
     isolation: isolate;
-    background: linear-gradient(180deg, var(--color-strip), var(--color-paper)) top / 100% 100vh no-repeat var(--color-paper);
+    background-color: var(--color-paper);
   }
   .chart-ground::before {
     content: "";
@@ -121,9 +135,7 @@
     inset: calc(-0.5 * var(--tile)) calc(-0.5 * var(--tile)) calc(-2.5 * var(--tile));
     z-index: -1;
     pointer-events: none;
-    background:
-      url("./chart-stars.svg") center calc(0.5 * var(--tile)) / calc(3 * var(--tile)),
-      url("./chart-ground.svg") center calc(0.5 * var(--tile)) / var(--tile);
+    background: url("./chart-stars.svg") center calc(0.5 * var(--tile)) / calc(3 * var(--tile));
     translate: calc(var(--ground-x, 0) * var(--tile)) calc(var(--ground-y, 0) * var(--tile));
     transition: translate 560ms var(--ease-out);
   }
@@ -144,59 +156,151 @@
     }
   }
 
-  /* The one raised surface. Boxes inside a panel stay flat: a border or bg-paper, never another shadow. */
+  /* White working surface. Boxes inside a panel stay flat: bg-paper with rounded-field, never another shadow. */
   .panel,
   .astryx-card {
-    border: 1px solid var(--color-chart);
-    border-radius: 3px;
+    border: 0;
+    border-radius: var(--radius-panel);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-rest);
   }
 
-  /* Physical key: sits slightly proud of the panel and goes down when pressed */
+  /* Card with a corner cut out for the round .notch-arrow. A mask, so it works on any ground and tile color.
+     --n is the cut, --r the outer curves, --c the inner curve. Neighbours overlap by 1px to hide seams. */
+  .notch {
+    --n: 56px;
+    --r: 18px;
+    --c: 26px;
+    --m: linear-gradient(#000 0 0);
+    mask:
+      var(--m) 0 0 / calc(100% - var(--n) - var(--r) + 1px) 100%,
+      var(--m) 0 100% / 100% calc(100% - var(--n) - var(--r) + 1px),
+      var(--m) calc(100% - var(--n)) 100% / var(--r) calc(100% - var(--r) + 1px),
+      var(--m) 0 100% / calc(100% - var(--r) + 1px) calc(100% - var(--n)),
+      radial-gradient(circle at 0 100%, #000 calc(var(--r) - 0.5px), transparent var(--r)) calc(100% - var(--n)) 0 / var(--r) var(--r),
+      radial-gradient(circle at 0 100%, #000 calc(var(--r) - 0.5px), transparent var(--r)) 100% var(--n) / var(--r) var(--r),
+      radial-gradient(circle at 100% 0, transparent calc(var(--c) - 0.5px), #000 var(--c)) calc(100% - var(--n) + var(--c) - 1px) calc(var(--n) - var(--c) + 1px) / var(--c) var(--c);
+    mask-repeat: no-repeat;
+  }
+  .notch-arrow {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
+    border-radius: 999px;
+    transition:
+      background-color 200ms ease-out,
+      color 200ms ease-out;
+  }
+  .notch-arrow > svg {
+    transition: rotate 200ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    .group:hover .notch-arrow > svg {
+      rotate: 45deg;
+    }
+  }
+
   .key,
   .astryx-button {
     transition:
       transform 120ms var(--ease-out),
-      box-shadow 120ms var(--ease-out),
       background-color 150ms ease-out,
       border-color 150ms ease-out,
       opacity 150ms ease-out;
   }
-  .key,
-  .astryx-button:not([data-variant="ghost"], :disabled) {
-    box-shadow: var(--shadow-key);
-  }
   .key:active:not(:disabled),
   .astryx-button:active:not(:disabled) {
-    transform: translateY(1px);
-    box-shadow: inset 0 1px 3px rgb(10 30 51 / 0.2);
+    transform: scale(0.97);
+  }
+  .astryx-button {
+    border-radius: 999px;
+    padding-inline: 1.25rem;
   }
 
   /* Clickable card. The parent link is the hover target and stays still, so the edge cannot flicker. */
   .lift {
     transition:
       transform 200ms var(--ease-out),
-      box-shadow 200ms var(--ease-out),
-      border-color 200ms ease-out;
+      box-shadow 200ms var(--ease-out);
   }
   @media (hover: hover) {
     .group:hover > .lift {
       transform: translateY(-3px);
-      border-color: color-mix(in srgb, var(--color-navy) 45%, var(--color-chart));
+    }
+    .group:hover > .panel.lift {
       box-shadow: var(--shadow-raised);
     }
   }
   .group:active > .lift {
     transform: none;
-    box-shadow: var(--shadow-key);
   }
 
+  /* Astryx controls that pick a view or a filter are pills. Form fields keep rounded-field. */
+  .astryx-selector,
+  .astryx-text-input,
+  .astryx-segmented-control,
+  .astryx-segmented-control-item {
+    border-radius: 999px;
+  }
+  /* The focusable element sits inside the pill, so the ring goes on the pill */
+  :is(.astryx-selector, .astryx-text-input):has(:focus-visible) {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 2px;
+  }
+  .astryx-selector {
+    padding-inline: 1rem 0.75rem;
+  }
+  .astryx-text-input {
+    height: 3rem;
+    padding-inline: 1.125rem;
+  }
+  .astryx-segmented-control-item {
+    padding-inline: 1.125rem;
+  }
+  .astryx-segmented-control-item[aria-checked="true"] {
+    background-color: var(--color-hangar);
+    box-shadow: none;
+    color: var(--color-surface);
+  }
+  .astryx-tab-strip {
+    width: fit-content;
+    max-width: 100%;
+    gap: 0;
+    border-radius: 999px;
+    background-color: var(--color-strip);
+    /* The divider Astryx draws under a tab strip */
+    box-shadow: none;
+    border: 0;
+  }
+  .astryx-tab {
+    isolation: isolate;
+    border-radius: 999px;
+    padding-inline: 1.125rem;
+  }
+  .astryx-tab > span {
+    border-radius: 999px;
+  }
+  .astryx-tab[aria-selected="true"],
+  .astryx-tab[aria-selected="true"] > span {
+    color: var(--color-surface);
+  }
+  .astryx-tab > .astryx-tab-indicator {
+    inset: 0;
+    z-index: -1;
+    height: auto;
+  }
+  .astryx-tab[aria-selected="true"] > .astryx-tab-indicator {
+    background-color: var(--color-hangar);
+  }
   .select-chevron {
     appearance: none;
-    padding-right: 2.25rem;
+    padding-right: 2.5rem;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2316497b' stroke-width='1.6'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E");
-    background-position: right 0.75rem center;
+    background-position: right 1rem center;
     background-repeat: no-repeat;
   }
 
@@ -206,7 +310,7 @@
     height: 1.25rem;
     flex-shrink: 0;
     border: 1.5px solid var(--color-muted);
-    border-radius: 3px;
+    border-radius: 6px;
     background: var(--color-surface) center / 0 no-repeat
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='m2.2 6.3 2.6 2.6 5-5.6'/%3E%3C/svg%3E");
     transition:
@@ -311,7 +415,7 @@
   animation: espyro-shimmer 1.4s ease-in-out infinite;
   pointer-events: none;
 }
-/* On hangar blocks */
+/* On hangar and navy tiles */
 .skeleton-shimmer.skeleton-dark {
   --bone: color-mix(in srgb, var(--color-navy) 55%, var(--color-hangar));
   --sheen: rgb(255 255 255 / 0.14);
@@ -386,11 +490,6 @@
   }
 }
 
-.tabular-telemetry {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
 @media print {
   body * {
     visibility: hidden;
@@ -424,9 +523,9 @@
   --bn-accent-color: var(--color-navy);
   --bn-focus-ring-color: var(--color-navy);
   --bn-font-family-default: var(--font-sans);
-  --bn-radius-small: 3px;
-  --bn-radius-medium: 3px;
-  --bn-radius-large: 3px;
+  --bn-radius-small: 8px;
+  --bn-radius-medium: 10px;
+  --bn-radius-large: 14px;
   --bn-shadow-default: var(--shadow-overlay);
 }
 /* Bottom padding keeps the last block clear of the fixed mobile toolbar */
@@ -482,6 +581,5 @@
   }
 }
 .espyro-blocknote .bn-visual-media {
-  border: 1px solid var(--color-chart);
-  border-radius: 0 !important;
+  border-radius: var(--radius-field) !important;
 }

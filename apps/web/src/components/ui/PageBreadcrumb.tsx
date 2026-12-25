@@ -28,13 +28,13 @@ export function PageBreadcrumb({
       <button
         type="button"
         onClick={handleBack}
-        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 key rounded-[3px] border border-chart bg-surface px-3 font-sans text-xs font-medium whitespace-nowrap text-navy hover:border-navy hover:bg-strip"
+        className="key inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-surface pr-4 pl-3 text-sm font-medium whitespace-nowrap text-hangar shadow-rest hover:bg-strip"
       >
-        <ArrowLeft className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+        <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
         <span>Kembali</span>
       </button>
 
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-body">
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;
           return (
@@ -47,7 +47,7 @@ export function PageBreadcrumb({
               {item.to && !isLast ? (
                 <Link
                   to={item.to}
-                  className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap font-medium text-muted transition-colors duration-150 hover:text-navy hover:underline"
+                  className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap font-medium text-body transition-colors duration-150 hover:text-navy hover:underline"
                 >
                   {item.label}
                 </Link>

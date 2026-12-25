@@ -8,7 +8,7 @@ import { Banner, EmptyState } from '../../components/ui/Feedback';
 import { DetailSkeleton } from '../../components/ui/Skeletons';
 import { Input, Select } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
-import { StatusChip } from '../../components/ui/StatusChip';
+import { Tile } from '../../components/ui/Tile';
 import { ApiError, apiRequest } from '../../lib/api';
 import { enqueueOutbox, isNetworkFailure } from '../../offline/syncEngine';
 import { useBootstrap } from '../../offline/useBootstrap';
@@ -156,7 +156,7 @@ export function PreFlightPage() {
           }
         />
       ) : (
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {/* Left: Mission & Hardware Setup */}
         <section className="panel space-y-5 p-5 sm:p-6 lg:col-span-7">
           {error && (
@@ -182,7 +182,6 @@ export function PreFlightPage() {
               required
               value={flightDate}
               onChange={(e) => setFlightDate(e.target.value)}
-              className="font-mono"
             />
           </div>
 
@@ -229,7 +228,6 @@ export function PreFlightPage() {
               placeholder="24.82"
               value={voltagePre}
               onChange={(e) => setVoltagePre(e.target.value)}
-              className="font-mono"
             />
           </div>
 
@@ -247,27 +245,37 @@ export function PreFlightPage() {
         </section>
 
         {/* Right: Sticky Dynamic Pre-Flight Checklist */}
-        <aside className="panel self-start overflow-hidden lg:sticky lg:top-[calc(5rem+var(--strip-h,0rem))] lg:col-span-5">
-          <div className="flex items-center justify-between gap-2 px-5 py-3">
-            <h2 className="font-display text-base font-semibold text-hangar">Pre-Flight Checklist</h2>
-            <StatusChip tone={checkedCount === checklistItems.length && checklistItems.length > 0 ? 'ready' : 'neutral'}>
-              {checkedCount} / {checklistItems.length} selesai
-            </StatusChip>
-          </div>
-          <div aria-hidden="true" className="h-1 bg-strip">
-            <div
-              className="h-full origin-left bg-ready transition-transform duration-200 ease-out"
-              style={{ transform: `scaleX(${checklistItems.length ? checkedCount / checklistItems.length : 0})` }}
-            />
-          </div>
-          <div className="divide-y divide-chart">
+        <aside aria-label="Pre-Flight Checklist" className="space-y-3 lg:sticky lg:top-[calc(5.5rem+var(--strip-h,0rem))] lg:col-span-5">
+          <Tile
+            tone="hangar"
+            contours
+            label="Pre-Flight Checklist"
+            figure={
+              <span role="status">
+                {checkedCount} / {checklistItems.length}
+              </span>
+            }
+            unit="selesai"
+            large
+          >
+            {/* One segment per item, so the length shows how much is left */}
+            <div aria-hidden="true" className="mt-5 flex gap-1.5">
+              {checklistItems.map((c, i) => (
+                <span
+                  key={c.id}
+                  className={`h-2 flex-1 rounded-full transition-colors duration-200 ${i < checkedCount ? 'bg-signal' : 'bg-navy'}`}
+                />
+              ))}
+            </div>
+          </Tile>
+          <div className="panel divide-y divide-chart/60 overflow-hidden">
             {checklistItems.length === 0 ? (
               <p className="px-5 py-4 text-sm text-muted">Belum ada item checklist aktif untuk divisi ini.</p>
             ) : (
               checklistItems.map((c) => (
                 <label
                   key={c.id}
-                  className="flex min-h-12 cursor-pointer items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-paper"
+                  className="flex min-h-12 cursor-pointer items-center gap-3.5 px-5 py-3.5 transition-colors duration-150 hover:bg-paper"
                 >
                   <input
                     type="checkbox"

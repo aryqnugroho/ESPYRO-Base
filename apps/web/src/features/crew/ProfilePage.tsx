@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { enumLabel, type AuthUserDTO } from '@espyro/shared';
-import { PageHeader, Star } from '../../components/ui/AviationMotifs';
+import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
 import { Banner } from '../../components/ui/Feedback';
 import { Input } from '../../components/ui/Input';
 import { PageBreadcrumb } from '../../components/ui/PageBreadcrumb';
 import { StudyProgramSelect } from '../../components/ui/StudyProgramSelect';
+import { Tile } from '../../components/ui/Tile';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
 
@@ -85,54 +86,37 @@ export function ProfilePage() {
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Identity Summary */}
-        <aside className="panel self-start overflow-hidden lg:col-span-4">
-          <div className="flex items-center gap-2 border-b border-chart bg-strip px-5 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-navy uppercase">
-            <Star size={9} />
-            <span>ESPYRO / CREW ID</span>
-          </div>
-          <div className="p-5">
-            <div className="flex items-center gap-3.5 border-b border-chart pb-4">
-              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center bg-hangar font-mono text-base font-semibold text-signal">
-                {getInitials(user?.fullName)}
-              </span>
-              <div className="min-w-0">
-                <div className="truncate font-display text-base font-semibold text-hangar">{user?.fullName}</div>
-                <div className="truncate font-mono text-xs text-muted">@{user?.username}</div>
-              </div>
-            </div>
+        <aside className="lg:col-span-4">
+          <Tile tone="hangar" contours>
+            <span
+              aria-hidden="true"
+              className="grid size-20 place-items-center rounded-full bg-signal font-display text-2xl font-semibold text-ink"
+            >
+              {getInitials(user?.fullName)}
+            </span>
+            <p className="mt-5 font-display text-xl leading-snug font-semibold tracking-[-0.02em] break-words">{user?.fullName}</p>
+            <p className="mt-0.5 truncate font-mono text-sm text-haze">@{user?.username}</p>
 
-            <dl className="mt-4 space-y-3 text-sm">
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-xs font-medium text-muted">Role</dt>
-                <dd className="m-0 text-xs font-semibold text-ink">{user && enumLabel(user.role)}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-xs font-medium text-muted">NRP</dt>
-                <dd className="m-0 font-mono text-xs font-semibold text-ink tabular-nums">{user?.nrp}</dd>
-              </div>
-              {user?.divisionName && (
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-xs font-medium text-muted">Memimpin Divisi</dt>
-                  <dd className="m-0 text-xs font-medium text-ink">{user.divisionName}</dd>
+            <dl className="mt-6 space-y-3 text-sm">
+              {[
+                ['Role', user && enumLabel(user.role)],
+                ['NRP', <span key="nrp" className="font-mono">{user?.nrp}</span>],
+                ...(user?.divisionName ? [['Memimpin Divisi', user.divisionName]] : []),
+                ['Prodi', user?.studyProgram],
+                ['Angkatan', user?.batchYear],
+              ].map(([label, value]) => (
+                <div key={String(label)} className="flex items-baseline justify-between gap-4">
+                  <dt className="shrink-0 text-[13px] text-haze">{label}</dt>
+                  <dd className="m-0 min-w-0 text-right font-medium">{value}</dd>
                 </div>
-              )}
-              <div className="flex items-center justify-between gap-2">
-                <dt className="shrink-0 text-xs font-medium text-muted">Prodi</dt>
-                <dd className="m-0 text-right text-xs font-medium text-ink">{user?.studyProgram}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-xs font-medium text-muted">Angkatan</dt>
-                <dd className="m-0 font-mono text-xs text-ink tabular-nums">{user?.batchYear}</dd>
-              </div>
+              ))}
             </dl>
-          </div>
+          </Tile>
         </aside>
 
-        {/* Right Edit Form */}
         <form onSubmit={handleSubmit} className="panel lg:col-span-8">
-          <h2 className="border-b border-chart px-5 py-3 font-display text-base font-semibold text-hangar">Akun</h2>
           <div className="space-y-5 p-5 sm:p-6">
+            <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Akun</h2>
             {message && (
               <Banner tone={message.tone}>{message.text}</Banner>
             )}
@@ -159,12 +143,11 @@ export function ProfilePage() {
               required
               value={batchYear}
               onChange={(e) => setBatchYear(e.target.value)}
-              className="font-mono"
             />
           </div>
 
           <div className="border-t border-chart pt-4">
-            <h2 className="font-sans text-sm font-semibold text-ink">
+            <h2 className="font-display text-base font-semibold text-hangar">
               Ganti Password (Opsional)
             </h2>
             <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">

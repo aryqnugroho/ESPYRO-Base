@@ -287,7 +287,7 @@ export function SettingsPage() {
       />
 
       {banner && (
-        <Banner tone={banner.tone} onClose={() => setBanner(null)} className="shadow-rest">
+        <Banner tone={banner.tone} onClose={() => setBanner(null)}>
           {banner.text}
         </Banner>
       )}
@@ -296,8 +296,8 @@ export function SettingsPage() {
         {tab === 'taxonomy' && (
           <div className="space-y-8">
             <section className="space-y-3">
-              <h2 className="font-display text-lg font-semibold text-ink">Divisions</h2>
-              <form onSubmit={submitDiv} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-4">
+              <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Divisions</h2>
+              <form onSubmit={submitDiv} className="panel grid grid-cols-1 items-end gap-3 p-5 sm:grid-cols-4">
                 <div className="sm:col-span-2"><Input id="div-name" label="Nama Divisi" required placeholder="cth. VTOL" value={divName} onChange={(e) => setDivName(e.target.value)} /></div>
                 <Input id="div-code" label="Kode" required placeholder="VTOL" value={divCode} onChange={(e) => setDivCode(e.target.value)} className="font-mono uppercase" />
                 <Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Division</Button>
@@ -324,8 +324,8 @@ export function SettingsPage() {
             </section>
 
             <section className="space-y-3">
-              <h2 className="font-display text-lg font-semibold text-ink">Sub-teams</h2>
-              <form onSubmit={submitSub} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-3">
+              <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Sub-teams</h2>
+              <form onSubmit={submitSub} className="panel grid grid-cols-1 items-end gap-3 p-5 sm:grid-cols-3">
                 <div className="sm:col-span-2"><Input id="sub-name" label="Nama Sub-tim" required placeholder="cth. Avionics" value={subName} onChange={(e) => setSubName(e.target.value)} /></div>
                 <Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Sub-team</Button>
               </form>
@@ -350,8 +350,8 @@ export function SettingsPage() {
             </section>
 
             <section className="space-y-3">
-              <h2 className="font-display text-lg font-semibold text-ink">Season & Topic Tags</h2>
-              <form onSubmit={submitTag} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-4">
+              <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Season & Topic Tags</h2>
+              <form onSubmit={submitTag} className="panel grid grid-cols-1 items-end gap-3 p-5 sm:grid-cols-4">
                 <div className="sm:col-span-2"><Input id="tag-name" label="Nama Tag" required placeholder="cth. KRTI 2027" value={tagName} onChange={(e) => setTagName(e.target.value)} /></div>
                 <Select id="tag-cat" label="Kategori" value={tagCat} onChange={(e) => setTagCat(e.target.value as 'SEASON' | 'TOPIC')}>
                   <option value="SEASON">Season</option>
@@ -385,8 +385,8 @@ export function SettingsPage() {
         {tab === 'hangar' && (
           <div className="space-y-8">
             <section className="space-y-3">
-              <h2 className="font-display text-lg font-semibold text-ink">Airframes</h2>
-              <form onSubmit={submitAirframe} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-3">
+              <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Airframes</h2>
+              <form onSubmit={submitAirframe} className="panel grid grid-cols-1 items-end gap-3 p-5 sm:grid-cols-3">
                 <Input id="af-code" label="Reg Code" required placeholder="ESP-LL-27" value={afCode} onChange={(e) => setAfCode(e.target.value)} className="font-mono uppercase" />
                 <Input id="af-name" label="Nama Airframe" required placeholder="LELA Long Range V2" value={afName} onChange={(e) => setAfName(e.target.value)} />
                 <Select id="af-div" label="Divisi" value={afDiv || activeDivs[0]?.id || ''} onChange={(e) => setAfDiv(e.target.value)}>
@@ -456,11 +456,11 @@ export function SettingsPage() {
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <section className="space-y-3">
-                <h2 className="font-display text-lg font-semibold text-ink">Motors</h2>
-                <form onSubmit={submitMotor} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-2">
+                <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Motors</h2>
+                <form onSubmit={submitMotor} className="panel grid grid-cols-1 items-end gap-3 p-5 sm:grid-cols-2">
                   <div className="sm:col-span-2"><Input id="m-name" label="Nama Motor" required placeholder="cth. SunnySky X2820 800KV" value={motorName} onChange={(e) => setMotorName(e.target.value)} /></div>
-                  <Input id="m-kv" label="KV" type="number" placeholder="800" value={motorKv} onChange={(e) => setMotorKv(e.target.value)} className="font-mono" />
-                  <Input id="m-watt" label="Max Power (W)" type="number" placeholder="900" value={motorWatt} onChange={(e) => setMotorWatt(e.target.value)} className="font-mono" />
+                  <Input id="m-kv" label="KV" type="number" placeholder="800" value={motorKv} onChange={(e) => setMotorKv(e.target.value)} />
+                  <Input id="m-watt" label="Max Power (W)" type="number" placeholder="900" value={motorWatt} onChange={(e) => setMotorWatt(e.target.value)} />
                   <div className="sm:col-span-2"><Button type="submit" variant="secondary" className="w-full" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Motor</Button></div>
                 </form>
                 <Logbook
@@ -473,7 +473,7 @@ export function SettingsPage() {
                       cells: [
                         <div key="n" className="min-w-0">
                           <div className="font-medium text-ink">{m.name}</div>
-                          {spec && <div className="font-mono text-xs tabular-nums text-muted">{spec}</div>}
+                          {spec && <div className="text-[13px] tabular-nums text-muted">{spec}</div>}
                         </div>,
                         <ActiveState key="s" active={m.isActive} />,
                         rowActions(
@@ -490,11 +490,11 @@ export function SettingsPage() {
               </section>
 
               <section className="space-y-3">
-                <h2 className="font-display text-lg font-semibold text-ink">Propellers</h2>
-                <form onSubmit={submitProp} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-2">
+                <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Propellers</h2>
+                <form onSubmit={submitProp} className="panel grid grid-cols-1 items-end gap-3 p-5 sm:grid-cols-2">
                   <div className="sm:col-span-2"><Input id="p-name" label="Nama Propeller" required placeholder="cth. APC 15x8E" value={propName} onChange={(e) => setPropName(e.target.value)} /></div>
-                  <Input id="p-dia" label="Diameter (in)" type="number" step="0.1" placeholder="15" value={propDia} onChange={(e) => setPropDia(e.target.value)} className="font-mono" />
-                  <Input id="p-pit" label="Pitch (in)" type="number" step="0.1" placeholder="8" value={propPitch} onChange={(e) => setPropPitch(e.target.value)} className="font-mono" />
+                  <Input id="p-dia" label="Diameter (in)" type="number" step="0.1" placeholder="15" value={propDia} onChange={(e) => setPropDia(e.target.value)} />
+                  <Input id="p-pit" label="Pitch (in)" type="number" step="0.1" placeholder="8" value={propPitch} onChange={(e) => setPropPitch(e.target.value)} />
                   <div className="sm:col-span-2"><Button type="submit" variant="secondary" className="w-full" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Propeller</Button></div>
                 </form>
                 <Logbook
@@ -507,7 +507,7 @@ export function SettingsPage() {
                       cells: [
                         <div key="n" className="min-w-0">
                           <div className="font-medium text-ink">{p.name}</div>
-                          {spec && <div className="font-mono text-xs tabular-nums text-muted">{spec}</div>}
+                          {spec && <div className="text-[13px] tabular-nums text-muted">{spec}</div>}
                         </div>,
                         <ActiveState key="s" active={p.isActive} />,
                         rowActions(
@@ -528,14 +528,14 @@ export function SettingsPage() {
 
         {tab === 'checklists' && (
           <section className="space-y-4">
-            <h2 className="font-display text-lg font-semibold text-ink">Pre-Flight Checklist Builder</h2>
-            <form onSubmit={submitChecklist} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-4">
+            <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Pre-Flight Checklist Builder</h2>
+            <form onSubmit={submitChecklist} className="panel grid grid-cols-1 items-end gap-3 p-5 sm:grid-cols-4">
               <div className="sm:col-span-2"><Input id="chk-label" label="Item Checklist" required placeholder="cth. Cek CG pesawat sesuai tanda sayap" value={chkLabel} onChange={(e) => setChkLabel(e.target.value)} /></div>
               <Select id="chk-div" label="Divisi" value={chkDiv} onChange={(e) => setChkDiv(e.target.value)}>
                 <option value="">Global (Semua Divisi)</option>
                 {activeDivs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </Select>
-              <Input id="chk-order" label="Urutan" type="number" min={0} value={chkOrder} onChange={(e) => setChkOrder(e.target.value)} className="font-mono" />
+              <Input id="chk-order" label="Urutan" type="number" min={0} value={chkOrder} onChange={(e) => setChkOrder(e.target.value)} />
               <div className="sm:col-span-4"><Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Checklist Item</Button></div>
             </form>
             <Logbook
@@ -544,7 +544,7 @@ export function SettingsPage() {
               rows={(checksQ.data?.items ?? []).map((item) => ({
                 id: item.id,
                 cells: [
-                  <span key="o" className="font-mono tabular-nums">{item.sortOrder}</span>,
+                  <span key="o" className="tabular-nums">{item.sortOrder}</span>,
                   item.divisionId ? (divMap.get(item.divisionId) ?? 'Divisi') : 'Semua divisi',
                   item.label,
                   <ActiveState key="st" active={item.isActive} />,
@@ -564,8 +564,8 @@ export function SettingsPage() {
         {tab === 'templates' && (
           <div className="space-y-8">
             <section className="space-y-3">
-              <h2 className="font-display text-lg font-semibold text-ink">Research Note Templates</h2>
-              <form onSubmit={submitTemplate} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-2">
+              <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Research Note Templates</h2>
+              <form onSubmit={submitTemplate} className="panel grid grid-cols-1 items-end gap-3 p-5 sm:grid-cols-2">
                 <Input id="tpl-name" label="Nama Template" required placeholder="cth. Post-Crash Root Cause" value={tplName} onChange={(e) => setTplName(e.target.value)} />
                 <Input id="tpl-desc" label="Deskripsi" placeholder="Ringkasan kapan template ini dipakai" value={tplDesc} onChange={(e) => setTplDesc(e.target.value)} />
                 <div className="sm:col-span-2"><Input id="tpl-sec" label="Judul Bagian (pisah koma)" value={tplSections} onChange={(e) => setTplSections(e.target.value)} /></div>
@@ -593,8 +593,8 @@ export function SettingsPage() {
             </section>
 
             <section className="space-y-3">
-              <h2 className="font-display text-lg font-semibold text-ink">Reference Categories</h2>
-              <form onSubmit={submitRefCat} className="panel grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-3">
+              <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Reference Categories</h2>
+              <form onSubmit={submitRefCat} className="panel grid grid-cols-1 items-end gap-3 p-5 sm:grid-cols-3">
                 <Input id="cat-name" label="Nama Kategori" required placeholder="cth. Composite Fabrication" value={catName} onChange={(e) => setCatName(e.target.value)} />
                 <Input id="cat-desc" label="Deskripsi" placeholder="Panduan singkat kategori" value={catDesc} onChange={(e) => setCatDesc(e.target.value)} />
                 <Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Category</Button>

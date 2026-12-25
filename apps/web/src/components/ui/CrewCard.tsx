@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { enumLabel, type AuthUserDTO } from '@espyro/shared';
-import { Corners, Star } from './AviationMotifs';
+import { enumLabel, type AuthUserDTO, type UserRole } from '@espyro/shared';
 import { StatusChip } from './StatusChip';
 
 function getMonogram(name: string): string {
@@ -16,6 +15,13 @@ function getMonogram(name: string): string {
   return `${words[0]![0] ?? ''}${words[words.length - 1]![0] ?? ''}`.toUpperCase();
 }
 
+// The role is also written out, so the color is only a faster way to find the leaders
+const MONOGRAM_TONE: Record<UserRole, string> = {
+  LEADER: 'bg-signal text-ink',
+  DIVISION_LEADER: 'bg-navy text-surface',
+  MEMBER: 'bg-haze text-hangar',
+};
+
 export function CrewCard({
   member,
   actions,
@@ -24,49 +30,40 @@ export function CrewCard({
   actions?: ReactNode;
 }) {
   return (
-    <div className="panel flex flex-col justify-between overflow-hidden">
-      <div>
-        <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-4 py-2 font-mono text-xs font-medium tracking-[0.1em] text-navy">
-          <span className="inline-flex items-center gap-1.5">
-            <Star size={10} />
-            <span>ESPYRO / CREW ID</span>
-          </span>
-          <div className="flex items-center gap-1.5">
-            {!member.isActive && <StatusChip tone="neutral">Archived</StatusChip>}
-          </div>
+    <div className="panel flex flex-col p-5">
+      <div className="flex items-start gap-4">
+        <span
+          aria-hidden="true"
+          className={`grid size-14 shrink-0 place-items-center rounded-full font-display text-lg font-semibold ${MONOGRAM_TONE[member.role]}`}
+        >
+          {getMonogram(member.fullName)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-display text-base leading-snug font-semibold break-words text-hangar">{member.fullName}</h3>
+          <p className="mt-0.5 text-sm text-body">
+            {enumLabel(member.role)}
+            {member.divisionName && `, ${member.divisionName}`}
+          </p>
+          <p className="truncate font-mono text-xs leading-5 text-muted">@{member.username}</p>
         </div>
-
-        <div className="grid grid-cols-[56px_1fr] items-center gap-3.5 p-4">
-          <div className="relative grid aspect-square place-items-center rounded-[3px] border border-chart bg-strip font-display text-base font-semibold text-navy">
-            <Corners className="inset-1 text-navy/60" />
-            {getMonogram(member.fullName)}
-          </div>
-          <div className="min-w-0">
-            <h3 className="truncate font-display text-base font-semibold text-hangar">{member.fullName}</h3>
-            <p className="mt-0.5 truncate font-mono text-xs text-muted">@{member.username}</p>
-            <p className="mt-1 text-xs font-semibold text-navy">
-              {enumLabel(member.role)}
-              {member.divisionName && `, ${member.divisionName}`}
-            </p>
-          </div>
-        </div>
-
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-chart px-4 py-3 text-xs">
-          <div>
-            <dt className="font-mono text-xs text-muted uppercase">NRP</dt>
-            <dd className="m-0 font-mono text-sm font-medium text-ink tabular-nums">{member.nrp}</dd>
-          </div>
-          <div>
-            <dt className="font-mono text-xs text-muted uppercase">Angkatan</dt>
-            <dd className="m-0 font-mono text-sm font-medium text-ink tabular-nums">{member.batchYear}</dd>
-          </div>
-          <div className="col-span-2">
-            <dt className="font-mono text-xs text-muted uppercase">Prodi</dt>
-            <dd className="m-0 text-sm text-ink">{member.studyProgram}</dd>
-          </div>
-        </dl>
+        {!member.isActive && <StatusChip tone="neutral">Archived</StatusChip>}
       </div>
-      {actions && <div className="flex flex-wrap items-end gap-2 border-t border-chart px-4 py-3">{actions}</div>}
+
+      <dl className="mt-5 grid grid-cols-2 gap-x-3 gap-y-3 rounded-field bg-paper p-4 text-sm">
+        <div>
+          <dt className="text-[13px] text-muted">NRP</dt>
+          <dd className="m-0 font-mono text-[13px] leading-5 font-medium text-ink tabular-nums">{member.nrp}</dd>
+        </div>
+        <div>
+          <dt className="text-[13px] text-muted">Angkatan</dt>
+          <dd className="m-0 font-medium text-ink tabular-nums">{member.batchYear}</dd>
+        </div>
+        <div className="col-span-2">
+          <dt className="text-[13px] text-muted">Prodi</dt>
+          <dd className="m-0 font-medium text-ink">{member.studyProgram}</dd>
+        </div>
+      </dl>
+      {actions && <div className="mt-auto flex flex-wrap items-end gap-2 pt-4">{actions}</div>}
     </div>
   );
 }

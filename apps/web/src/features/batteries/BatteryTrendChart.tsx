@@ -1,5 +1,3 @@
-import { Star } from '../../components/ui/AviationMotifs';
-
 export interface TrendPoint {
   id: string;
   createdAt: string;
@@ -36,65 +34,52 @@ export function BatteryTrendChart({ points }: { points: TrendPoint[] }) {
 
   if (!voltageLine && !irLine) {
     return (
-      <div className="panel px-4 py-8 text-center text-sm text-muted">
+      <div className="panel px-5 py-10 text-center text-sm text-muted">
         Tambahkan minimal 2 pencatatan tegangan atau IR (<span className="normal-case">mΩ</span>) untuk menampilkan grafik tren.
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <div className="panel overflow-hidden">
-        <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-4 py-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-sans font-semibold text-navy">
-            <Star size={9} />
-            End Voltage (V)
-          </span>
-          {voltageLine && (
-            <span className="font-mono whitespace-nowrap text-body tabular-nums">
-              {voltageLine.min.toFixed(2)} sampai {voltageLine.max.toFixed(2)} V
-            </span>
-          )}
-        </div>
-        <div className="p-4">
-          {voltageLine ? (
-            <svg viewBox="0 0 560 140" className="h-[140px] w-full" role="img" aria-label="Tren tegangan baterai">
-              <line x1="18" y1="18" x2="542" y2="18" className="stroke-chart" strokeWidth="1" />
-              <line x1="18" y1="70" x2="542" y2="70" className="stroke-chart" strokeWidth="1" strokeDasharray="4 4" />
-              <line x1="18" y1="122" x2="542" y2="122" className="stroke-chart" strokeWidth="1" />
-              <polyline fill="none" className="stroke-navy" strokeWidth="2" points={voltageLine.d} />
-            </svg>
-          ) : (
-            <p className="py-10 text-center text-xs text-muted">Belum cukup data tegangan.</p>
-          )}
-        </div>
-      </div>
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <TrendPanel title="End Voltage" unit="V" line={voltageLine} label="Tren tegangan baterai" empty="Belum cukup data tegangan." />
+      <TrendPanel title="Avg IR per cell" unit="mΩ" line={irLine} label="Tren internal resistance baterai" empty="Belum cukup data IR." />
+    </div>
+  );
+}
 
-      <div className="panel overflow-hidden">
-        <div className="flex items-center justify-between gap-2 border-b border-chart bg-strip px-4 py-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-sans font-semibold text-navy">
-            <Star size={9} />
-            <span>Avg IR (<span className="normal-case">mΩ</span> / cell)</span>
-          </span>
-          {irLine && (
-            <span className="font-mono whitespace-nowrap text-body normal-case tabular-nums">
-              {irLine.min.toFixed(2)} sampai {irLine.max.toFixed(2)} mΩ
-            </span>
-          )}
-        </div>
-        <div className="p-4">
-          {irLine ? (
-            <svg viewBox="0 0 560 140" className="h-[140px] w-full" role="img" aria-label="Tren internal resistance baterai">
-              <line x1="18" y1="18" x2="542" y2="18" className="stroke-chart" strokeWidth="1" />
-              <line x1="18" y1="70" x2="542" y2="70" className="stroke-chart" strokeWidth="1" strokeDasharray="4 4" />
-              <line x1="18" y1="122" x2="542" y2="122" className="stroke-chart" strokeWidth="1" />
-              <polyline fill="none" className="stroke-warn" strokeWidth="2" points={irLine.d} />
-            </svg>
-          ) : (
-            <p className="py-10 text-center text-xs text-muted">Belum cukup data IR.</p>
-          )}
-        </div>
-      </div>
+function TrendPanel({
+  title,
+  unit,
+  line,
+  label,
+  empty,
+}: {
+  title: string;
+  unit: string;
+  line: ReturnType<typeof buildPolyline>;
+  label: string;
+  empty: string;
+}) {
+  const last = line?.d.split(' ').at(-1)?.split(',');
+  return (
+    <div className="panel p-5">
+      <h3 className="text-[15px] font-semibold text-hangar">{title}</h3>
+      {line && last ? (
+        <>
+          <p className="mt-0.5 text-[13px] text-muted tabular-nums">
+            {line.min.toFixed(2)} sampai {line.max.toFixed(2)} {unit}
+          </p>
+          <svg viewBox="0 0 560 140" className="mt-3 h-auto w-full" role="img" aria-label={label}>
+            <path d="M18 18h524M18 70h524M18 122h524" className="stroke-strip" strokeWidth="2" />
+            <polyline fill="none" className="stroke-navy" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" points={line.d} />
+            {/* The newest reading, the one the next flight depends on */}
+            <circle cx={last[0]} cy={last[1]} r="8" className="fill-signal stroke-hangar" strokeWidth="3" />
+          </svg>
+        </>
+      ) : (
+        <p className="py-10 text-center text-sm text-muted">{empty}</p>
+      )}
     </div>
   );
 }

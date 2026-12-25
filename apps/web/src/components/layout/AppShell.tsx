@@ -8,8 +8,11 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  NotebookPen,
   PlaneTakeoff,
+  Plus,
   RefreshCw,
+  ScanLine,
   Settings,
   User,
   Users,
@@ -18,7 +21,7 @@ import {
 import { BRAND_ASSETS } from '../../config/brandAssets';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useSyncStatus } from '../../offline/useSyncStatus';
-import { Feathers, Star } from '../ui/AviationMotifs';
+import { Star } from '../ui/AviationMotifs';
 import { GROUND_STOPS, GroundShiftContext, groundStopForPath, groundStyle } from '../ui/chartGround';
 import { StatusStrip } from '../ui/StatusStrip';
 import { useSlidingMark } from '../ui/useSlidingMark';
@@ -39,6 +42,13 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/knowledge', label: 'Knowledge', mobileLabel: 'Notes', icon: BookOpen, mobileQuick: true },
   { to: '/crew', label: 'Crew', icon: Users },
   { to: '/settings', label: 'Settings', icon: Settings, leaderOnly: true },
+];
+
+// Shortcuts behind the yellow plus on phones. Every one is an existing page.
+const QUICK_ACTIONS = [
+  { to: '/flights/preflight', label: 'Start Pre-Flight', hint: 'Pilih wahana, baterai, lalu checklist', icon: PlaneTakeoff, tone: 'bg-signal text-ink' },
+  { to: '/batteries?scan=1', label: 'Scan QR Baterai', hint: 'Buka quick log dari stiker pack', icon: ScanLine, tone: 'bg-hangar text-surface' },
+  { to: '/knowledge/notes/new', label: 'New Note', hint: 'Tulis hasil riset atau uji', icon: NotebookPen, tone: 'bg-haze text-ink' },
 ];
 
 function getInitials(name?: string | null): string {
@@ -62,7 +72,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [tabState, setTabState] = useState({ pathname: location.pathname, index: 0 });
   const menuRef = useRef<HTMLDivElement | null>(null);
   const drawerRef = useRef<HTMLDialogElement>(null);
-  const navRef = useSlidingMark<HTMLElement>(location.pathname, 'a', 'svg');
+  const quickRef = useRef<HTMLDialogElement>(null);
+  const navRef = useSlidingMark<HTMLElement>(location.pathname, 'a', '[data-nav-mark]');
   const mobileNavRef = useSlidingMark<HTMLElement>(location.pathname, 'a', '[data-mobile-mark]');
   const { state: syncState, pendingCount, syncNow } = useSyncStatus();
 
@@ -84,6 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     setMenuOpen(false);
     drawerRef.current?.close();
+    quickRef.current?.close();
   }, [location.pathname]);
 
   useEffect(() => {
@@ -121,20 +133,56 @@ export function AppShell({ children }: { children: ReactNode }) {
           ? `${pendingCount} Pending`
           : 'Online';
 
+  const quickLink = (item: NavItem) => {
+    const Icon = item.icon;
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.to === '/'}
+        className={({ isActive }) =>
+          `flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-panel text-xs whitespace-nowrap transition-[color,transform] duration-200 focus-visible:-outline-offset-2 focus-visible:outline-signal active:scale-95 ${
+            isActive ? 'font-semibold text-signal' : 'font-medium text-haze'
+          }`
+        }
+      >
+        {({ isActive }) => (
+          <>
+            <span className={`relative grid h-7 w-12 place-items-center ${isActive ? 'text-ink' : ''}`}>
+              {isActive && (
+                <span data-mobile-mark aria-hidden="true" className="absolute inset-0 rounded-full bg-signal" />
+              )}
+              <Icon className="relative h-[18px] w-[18px]" strokeWidth={isActive ? 2 : 1.7} aria-hidden="true" />
+            </span>
+            <span>{item.mobileLabel ?? item.label}</span>
+          </>
+        )}
+      </NavLink>
+    );
+  };
+
+  const avatar = (
+    <span
+      aria-hidden="true"
+      className="grid size-9 shrink-0 place-items-center rounded-full bg-hangar font-display text-[13px] font-semibold text-signal"
+    >
+      {getInitials(user?.fullName)}
+    </span>
+  );
+
   return (
     <div
       className="chart-ground flex min-h-screen flex-col text-ink"
-      // Height of the visible StatusStrip (min-h-9), read by page toolbars that stick below the navbar.
+      // Height of the visible StatusStrip (min-h-11), read by page toolbars that stick below the navbar.
       style={{
-        '--strip-h': syncState === 'online' && pendingCount === 0 ? '0rem' : '2.25rem',
+        '--strip-h': syncState === 'online' && pendingCount === 0 ? '0rem' : '2.75rem',
         ...groundStyle(stopIndex),
       } as CSSProperties}
     >
       {/* Solid on purpose: a translucent, blurred bar smears whatever scrolls under it. One sticky block, so the offline strip pushes the navbar down instead of covering it */}
-      <header className="sticky top-0 z-30 border-b border-chart bg-surface shadow-rest">
+      <header className="sticky top-0 z-30 rounded-b-panel bg-surface shadow-rest">
         <StatusStrip state={syncState} pendingCount={pendingCount} onSync={syncNow} />
         <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 md:h-16 lg:px-8">
-          {/* Left: Pre-trimmed horizontal Brand() lockup from espyro-website-main */}
           <Link
             to="/"
             aria-label="ESPYRO Base Home"
@@ -154,55 +202,50 @@ export function AppShell({ children }: { children: ReactNode }) {
               width={89}
               height={22}
               fetchPriority="high"
-              className="h-[19px] w-auto object-contain md:h-[22px]"
+              className="h-[19px] w-auto object-contain md:hidden lg:block lg:h-[22px]"
             />
           </Link>
 
-          {/* Center: Primary Navigation with signature Star active marker */}
-          <nav ref={navRef} className="hidden items-center gap-1 md:flex" aria-label="Primary Navigation">
+          <nav ref={navRef} className="hidden items-center rounded-full bg-strip md:flex" aria-label="Primary Navigation">
             {visibleItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `relative inline-flex min-h-11 items-center px-3 font-sans text-sm whitespace-nowrap transition-colors duration-150 ${
-                    isActive
-                      ? 'font-bold text-navy'
-                      : 'font-medium text-hangar hover:text-navy'
+                  `relative inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 lg:px-4 ${
+                    isActive ? 'text-surface' : 'text-hangar hover:text-navy'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
-                    <span>{item.label}</span>
                     {isActive && (
-                      <Star
-                        size={9}
-                        className="absolute bottom-1 left-1/2 -translate-x-1/2 text-signal-ink"
-                      />
+                      <span data-nav-mark aria-hidden="true" className="absolute inset-0 rounded-full bg-hangar">
+                        <Star size={16} className="absolute -top-1 right-2 text-signal" />
+                      </span>
                     )}
+                    <span className="relative">{item.label}</span>
                   </>
                 )}
               </NavLink>
             ))}
           </nav>
 
-          {/* Right: Live Sync Status + Account Menu / Mobile Trigger */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={syncNow}
               disabled={syncState === 'syncing'}
               title={`Status sinkronisasi: ${syncText}. Klik untuk sinkronisasi ulang.`}
               aria-label={`Status ${syncText}. Klik untuk sinkronisasi sekarang.`}
-              className="inline-flex min-h-11 items-center gap-2 key rounded-[3px] border border-chart bg-surface px-2.5 font-mono text-xs font-medium whitespace-nowrap text-navy hover:border-navy hover:bg-strip disabled:opacity-60"
+              className="key inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-[13px] font-medium whitespace-nowrap text-body hover:bg-strip disabled:opacity-60"
             >
               <span className={`h-2 w-2 shrink-0 rounded-full ${syncDot}`} aria-hidden="true" />
-              <span className="hidden uppercase sm:inline">{syncText}</span>
+              <span className="hidden sm:inline md:hidden lg:inline">{syncText}</span>
               <RefreshCw
-                className={`h-3.5 w-3.5 shrink-0 ${syncState === 'syncing' ? 'animate-spin' : ''}`}
-                strokeWidth={1.6}
+                className={`h-4 w-4 shrink-0 ${syncState === 'syncing' ? 'animate-spin' : ''}`}
+                strokeWidth={1.7}
                 aria-hidden="true"
               />
             </button>
@@ -215,18 +258,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 aria-label="Menu akun pengguna"
-                className={`inline-flex min-h-11 items-center key gap-2 rounded-[3px] border px-1.5 py-1 pr-2 ${
-                  menuOpen
-                    ? 'border-navy bg-strip'
-                    : 'border-chart bg-surface hover:border-navy hover:bg-strip'
-                }`}
+                className={`key inline-flex min-h-11 items-center gap-1.5 rounded-full pr-2.5 pl-1 ${menuOpen ? 'bg-strip' : 'hover:bg-strip'}`}
               >
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center bg-hangar font-mono text-xs font-semibold text-signal">
-                  {getInitials(user?.fullName)}
-                </span>
+                {avatar}
                 <ChevronDown
-                  className={`h-3.5 w-3.5 shrink-0 text-navy transition-transform duration-150 ${menuOpen ? 'rotate-180' : ''}`}
-                  strokeWidth={1.6}
+                  className={`h-4 w-4 shrink-0 text-hangar transition-transform duration-150 ${menuOpen ? 'rotate-180' : ''}`}
+                  strokeWidth={1.7}
                   aria-hidden="true"
                 />
               </button>
@@ -234,70 +271,62 @@ export function AppShell({ children }: { children: ReactNode }) {
               {menuOpen && (
                 <div
                   role="menu"
-                  className="menu-enter absolute right-0 mt-2 w-64 overflow-hidden rounded-[3px] border border-chart bg-surface shadow-overlay"
+                  className="menu-enter absolute right-0 mt-2 w-72 rounded-panel bg-surface p-2 shadow-overlay"
                 >
-                  <div className="border-b border-chart bg-strip px-3.5 py-3">
-                    <div className="truncate font-display text-sm font-semibold text-hangar">{user?.fullName}</div>
-                    <div className="mt-0.5 truncate font-mono text-xs text-muted">@{user?.username}</div>
-                    <div className="mt-1 text-xs font-semibold text-navy">
+                  <div className="px-3 pt-2 pb-3">
+                    <div className="font-display text-base leading-snug font-semibold break-words text-hangar">{user?.fullName}</div>
+                    <div className="mt-0.5 text-sm text-body">
                       {user && enumLabel(user.role)}
                       {user?.divisionName && `, ${user.divisionName}`}
                     </div>
+                    <div className="truncate font-mono text-xs leading-5 text-muted">@{user?.username}</div>
                   </div>
 
-                  <div className="p-1.5">
-                    <Link
-                      role="menuitem"
-                      to="/profile"
-                      className="flex min-h-11 items-center gap-2.5 px-3 font-sans text-sm font-medium text-body transition-colors duration-150 hover:bg-strip hover:text-hangar"
-                    >
-                      <User className="h-4 w-4 shrink-0 text-navy" strokeWidth={1.6} aria-hidden="true" />
-                      <span>Profile & Password</span>
-                    </Link>
-                    <button
-                      role="menuitem"
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        syncNow();
-                      }}
-                      disabled={syncState === 'syncing'}
-                      className="flex min-h-11 w-full items-center gap-2.5 px-3 font-sans text-sm font-medium text-body transition-colors duration-150 hover:bg-strip hover:text-hangar disabled:opacity-50"
-                    >
-                      <RefreshCw
-                        className={`h-4 w-4 shrink-0 text-navy ${syncState === 'syncing' ? 'animate-spin' : ''}`}
-                        strokeWidth={1.6}
-                        aria-hidden="true"
-                      />
-                      <span>Sync Now</span>
-                    </button>
-                  </div>
+                  <Link
+                    role="menuitem"
+                    to="/profile"
+                    className="flex min-h-11 items-center gap-3 rounded-field px-3 text-sm font-medium text-ink transition-colors duration-150 hover:bg-strip"
+                  >
+                    <User className="h-[18px] w-[18px] shrink-0 text-navy" strokeWidth={1.7} aria-hidden="true" />
+                    <span>Profile & Password</span>
+                  </Link>
+                  <button
+                    role="menuitem"
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      syncNow();
+                    }}
+                    disabled={syncState === 'syncing'}
+                    className="flex min-h-11 w-full items-center gap-3 rounded-field px-3 text-sm font-medium text-ink transition-colors duration-150 hover:bg-strip disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`h-[18px] w-[18px] shrink-0 text-navy ${syncState === 'syncing' ? 'animate-spin' : ''}`}
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                    />
+                    <span>Sync Now</span>
+                  </button>
+                  <button
+                    role="menuitem"
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex min-h-11 w-full items-center gap-3 rounded-field px-3 text-sm font-medium text-danger transition-colors duration-150 hover:bg-danger/8"
+                  >
+                    <LogOut className="h-[18px] w-[18px] shrink-0" strokeWidth={1.7} aria-hidden="true" />
+                    <span>Logout</span>
+                  </button>
 
-                  <div className="border-t border-chart p-1.5">
-                    <button
-                      role="menuitem"
-                      type="button"
-                      onClick={handleLogout}
-                      className="flex min-h-11 w-full items-center gap-2.5 px-3 font-sans text-sm font-medium text-danger transition-colors duration-150 hover:bg-danger/8"
-                    >
-                      <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                      <span>Logout</span>
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-chart bg-paper px-3.5 py-2">
-                    <span className="flex items-center gap-2">
-                      <img
-                        src={BRAND_ASSETS.pensCompact}
-                        alt="PENS"
-                        width={22}
-                        height={20}
-                        loading="lazy"
-                        className="h-5 w-auto shrink-0 object-contain"
-                      />
-                      <span className="font-mono text-xs text-muted">PENS</span>
-                    </span>
-                    <Feathers className="scale-75 text-navy/60" />
+                  <div className="mt-1 flex items-center gap-2 border-t border-chart/60 px-3 pt-3 pb-1.5 text-xs text-muted">
+                    <img
+                      src={BRAND_ASSETS.pensCompact}
+                      alt=""
+                      width={22}
+                      height={20}
+                      loading="lazy"
+                      className="h-5 w-auto shrink-0 object-contain"
+                    />
+                    UAV Research, PENS
                   </div>
                 </div>
               )}
@@ -308,67 +337,74 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => drawerRef.current?.showModal()}
               aria-label="Buka menu navigasi"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center key rounded-[3px] border border-chart bg-surface text-navy hover:border-navy hover:bg-strip md:hidden"
+              className="key grid size-11 shrink-0 place-items-center rounded-full bg-strip text-hangar md:hidden"
             >
-              <Menu className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
+              <Menu className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-12 lg:px-8">
+      {/* Bottom padding on phones: floating bar (4rem), its gap and some air */}
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 md:py-8 md:pb-14 lg:px-8">
         <GroundShiftContext.Provider value={setTabIndex}>{children}</GroundShiftContext.Provider>
       </main>
 
-      {/* Mobile Bottom Quick Nav with sliding active rail + ESPYRO Star */}
       <nav
         ref={mobileNavRef}
         aria-label="Mobile Quick Navigation"
-        className="fixed right-0 bottom-0 left-0 z-20 grid grid-cols-4 border-t border-chart bg-surface pb-[env(safe-area-inset-bottom)] shadow-rest md:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto grid h-16 max-w-md grid-cols-5 items-center rounded-tile bg-hangar px-1.5 shadow-overlay md:hidden"
       >
-        {mobileQuickItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              className={({ isActive }) =>
-                `relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 pt-2 pb-1 font-sans text-xs whitespace-nowrap transition-[color,background-color,transform] duration-200 active:scale-[0.95] ${
-                  isActive
-                    ? 'bg-strip font-semibold text-navy'
-                    : 'font-medium text-muted hover:text-hangar'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <span
-                      data-mobile-mark
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-0 right-2.5 left-2.5 h-[2.5px] bg-navy"
-                    >
-                      <Star
-                        size={7}
-                        className="absolute top-[3px] left-1/2 -translate-x-1/2 text-signal-ink"
-                      />
-                    </span>
-                  )}
-                  <Icon
-                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ease-[var(--ease-out)] ${
-                      isActive ? '-translate-y-px scale-105 text-navy' : ''
-                    }`}
-                    strokeWidth={isActive ? 2 : 1.6}
-                    aria-hidden="true"
-                  />
-                  <span>{item.mobileLabel ?? item.label}</span>
-                </>
-              )}
-            </NavLink>
-          );
-        })}
+        {mobileQuickItems.slice(0, 2).map(quickLink)}
+        <button
+          type="button"
+          onClick={() => quickRef.current?.showModal()}
+          aria-label="Buka pintasan"
+          aria-haspopup="dialog"
+          className="key grid size-[52px] place-items-center justify-self-center rounded-full bg-signal text-ink focus-visible:outline-surface"
+        >
+          <Plus className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
+        </button>
+        {mobileQuickItems.slice(2).map(quickLink)}
       </nav>
+
+      <dialog
+        ref={quickRef}
+        aria-labelledby="quick-actions-title"
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+        className="espyro-dialog mx-auto mt-auto mb-[calc(0.75rem+env(safe-area-inset-bottom))] w-[calc(100%-1.5rem)] max-w-md rounded-tile bg-surface p-3 text-ink shadow-overlay"
+      >
+        <div className="flex items-center justify-between pl-3">
+          <h2 id="quick-actions-title" className="font-display text-lg font-semibold tracking-[-0.02em] text-hangar">
+            Mau mulai apa?
+          </h2>
+          <button
+            type="button"
+            onClick={() => quickRef.current?.close()}
+            aria-label="Tutup pintasan"
+            className="key grid size-11 place-items-center rounded-full text-hangar hover:bg-strip"
+          >
+            <X className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+          </button>
+        </div>
+        <ul className="mt-2 space-y-2">
+          {QUICK_ACTIONS.map(({ to, label, hint, icon: Icon, tone }) => (
+            <li key={to}>
+              <Link
+                to={to}
+                onClick={() => quickRef.current?.close()}
+                className={`key flex min-h-[72px] items-center gap-4 rounded-panel px-5 ${tone}`}
+              >
+                <Icon className="h-6 w-6 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block font-semibold">{label}</span>
+                  <span className="block text-[13px]">{hint}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </dialog>
 
       {/* Mobile side sheet. showModal() brings the focus trap, Escape and focus return.
           It scrolls as one, so short and landscape screens can still reach Logout. */}
@@ -376,52 +412,26 @@ export function AppShell({ children }: { children: ReactNode }) {
         ref={drawerRef}
         aria-label="Menu navigasi"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="espyro-dialog espyro-drawer m-0 ml-auto h-dvh max-h-none w-[290px] max-w-[85vw] flex-col overflow-y-auto overscroll-contain border-l border-chart bg-surface p-0 text-ink shadow-overlay open:flex"
+        className="espyro-dialog espyro-drawer m-0 ml-auto h-dvh max-h-none w-[300px] max-w-[85vw] flex-col overflow-y-auto overscroll-contain rounded-l-tile bg-surface p-0 text-ink shadow-overlay open:flex"
       >
-        <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b border-chart bg-strip px-4">
-          <div className="flex items-center gap-2">
-            <img
-              src={BRAND_ASSETS.navMark}
-              alt=""
-              width={34}
-              height={24}
-              loading="lazy"
-              className="h-6 w-auto object-contain"
-            />
-            <img
-              src={BRAND_ASSETS.navWordNavy}
-              alt="ESPYRO"
-              width={73}
-              height={18}
-              loading="lazy"
-              className="h-[18px] w-auto object-contain"
-            />
+        <div className="sticky top-0 z-10 flex shrink-0 items-start gap-3 bg-surface p-4 pb-3">
+          {avatar}
+          <div className="min-w-0 flex-1">
+            <div className="font-display text-base leading-snug font-semibold break-words text-hangar">{user?.fullName}</div>
+            <div className="text-sm text-body">{user && enumLabel(user.role)}</div>
+            <div className="truncate font-mono text-xs leading-5 text-muted">@{user?.username}</div>
           </div>
           <button
             type="button"
             onClick={() => drawerRef.current?.close()}
             aria-label="Tutup menu"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center key rounded-[3px] border border-chart bg-surface text-navy hover:border-navy hover:bg-paper"
+            className="key grid size-11 shrink-0 place-items-center rounded-full bg-strip text-hangar"
           >
-            <X className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
+            <X className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="border-b border-chart px-4 py-3.5">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center bg-hangar font-mono text-xs font-semibold text-signal">
-              {getInitials(user?.fullName)}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-display text-sm font-semibold text-hangar">{user?.fullName}</div>
-              <div className="truncate font-mono text-xs text-muted">
-                @{user?.username} · {user && enumLabel(user.role)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <nav className="flex-1 divide-y divide-chart/60 p-2" aria-label="Mobile Drawer Navigation">
+        <nav className="flex-1 space-y-1 px-3 py-2" aria-label="Mobile Drawer Navigation">
           {[...visibleItems, { to: '/profile', label: 'Profile & Password', icon: User }].map((item) => {
             const Icon = item.icon;
             return (
@@ -431,18 +441,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 end={item.to === '/'}
                 onClick={() => drawerRef.current?.close()}
                 className={({ isActive }) =>
-                  `flex min-h-11 items-center gap-3 px-3.5 font-sans text-sm whitespace-nowrap transition-colors duration-150 ${
-                    isActive
-                      ? 'bg-strip font-semibold text-navy'
-                      : 'font-medium text-body hover:bg-paper hover:text-hangar'
+                  `flex min-h-12 items-center gap-3 rounded-field px-4 text-[15px] font-medium whitespace-nowrap transition-colors duration-150 ${
+                    isActive ? 'bg-hangar text-surface' : 'text-ink hover:bg-strip'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
-                    <Icon className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                    <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.7} aria-hidden="true" />
                     <span className="flex-1">{item.label}</span>
-                    {isActive && <Star size={10} className="text-signal-ink" />}
+                    {isActive && <Star size={14} className="text-signal" />}
                   </>
                 )}
               </NavLink>
@@ -450,46 +458,42 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        <div className="space-y-2.5 border-t border-chart bg-paper p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="space-y-1 p-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={syncNow}
             disabled={syncState === 'syncing'}
-            className="flex min-h-11 w-full items-center justify-between key rounded-[3px] border border-chart bg-surface px-3.5 font-mono text-xs font-medium text-navy hover:border-navy disabled:opacity-50"
+            className="key flex min-h-12 w-full items-center gap-3 rounded-field px-4 text-[15px] font-medium text-ink hover:bg-strip disabled:opacity-50"
           >
-            <span className="inline-flex items-center gap-2 whitespace-nowrap uppercase">
-              <span className={`h-2 w-2 shrink-0 rounded-full ${syncDot}`} aria-hidden="true" />
-              <span>{syncText}</span>
-            </span>
             <RefreshCw
-              className={`h-4 w-4 text-navy ${syncState === 'syncing' ? 'animate-spin' : ''}`}
-              strokeWidth={1.6}
+              className={`h-[18px] w-[18px] ${syncState === 'syncing' ? 'animate-spin' : ''}`}
+              strokeWidth={1.7}
               aria-hidden="true"
             />
+            <span className="flex-1 text-left">Sync Now</span>
+            <span className="inline-flex items-center gap-2 text-[13px] text-muted">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${syncDot}`} aria-hidden="true" />
+              {syncText}
+            </span>
           </button>
-
           <button
             type="button"
             onClick={handleLogout}
-            className="flex min-h-11 w-full items-center justify-center gap-2 key rounded-[3px] border border-chart bg-surface px-3 font-sans text-sm font-medium whitespace-nowrap text-danger hover:border-danger/50 hover:bg-danger/8"
+            className="key flex min-h-12 w-full items-center gap-3 rounded-field px-4 text-[15px] font-medium text-danger hover:bg-danger/8"
           >
-            <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+            <LogOut className="h-[18px] w-[18px] shrink-0" strokeWidth={1.7} aria-hidden="true" />
             <span>Logout</span>
           </button>
-
-          <div className="flex items-center justify-between border-t border-chart pt-3">
-            <span className="flex items-center gap-2">
-              <img
-                src={BRAND_ASSETS.pensCompact}
-                alt="PENS"
-                width={22}
-                height={20}
-                loading="lazy"
-                className="h-5 w-auto shrink-0 object-contain"
-              />
-              <span className="font-mono text-xs text-muted">UAV Research, PENS</span>
-            </span>
-            <Feathers className="scale-75 text-navy/60" />
+          <div className="flex items-center gap-2 px-4 pt-3 text-xs text-muted">
+            <img
+              src={BRAND_ASSETS.pensCompact}
+              alt=""
+              width={22}
+              height={20}
+              loading="lazy"
+              className="h-5 w-auto shrink-0 object-contain"
+            />
+            UAV Research, PENS
           </div>
         </div>
       </dialog>

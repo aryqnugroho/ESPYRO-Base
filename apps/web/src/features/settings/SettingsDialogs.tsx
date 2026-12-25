@@ -93,20 +93,21 @@ function ModalFrame({
       ref={dialogRef}
       onClose={onClose}
       onClick={handleBackdropClick}
-      className="espyro-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] flex-col overflow-y-auto rounded-[3px] border border-chart bg-surface p-0 text-body shadow-overlay open:flex"
+      aria-label={title}
+      className="espyro-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] flex-col overflow-y-auto rounded-tile bg-surface p-0 text-body shadow-overlay open:flex"
     >
-      <div className="flex items-center justify-between gap-3 border-b border-chart bg-strip px-5 py-3">
-        <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
+      <div className="flex items-center justify-between gap-3 px-6 pt-5">
+        <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">{title}</h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Tutup dialog"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] border border-transparent text-navy transition-colors hover:border-chart hover:bg-surface focus-visible:outline-2 focus-visible:outline-navy"
+          className="key grid size-11 shrink-0 place-items-center rounded-full bg-strip text-hangar"
         >
-          <X className="h-4 w-4" strokeWidth={1.75} />
+          <X className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
         </button>
       </div>
-      <div className="p-5">{children}</div>
+      <div className="px-6 pt-4 pb-6">{children}</div>
     </dialog>
   );
 }
@@ -304,7 +305,7 @@ export function SettingsEditDialog({
               <Input id="edit-div-name" label="Nama Divisi" required value={name} onChange={(e) => setName(e.target.value)} />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Input id="edit-div-code" label="Kode" required value={code} onChange={(e) => setCode(e.target.value)} className="font-mono uppercase" />
-                <Input id="edit-div-order" label="Urutan" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className="font-mono" />
+                <Input id="edit-div-order" label="Urutan" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
               </div>
             </>
           )}
@@ -314,7 +315,7 @@ export function SettingsEditDialog({
               <div className="sm:col-span-2">
                 <Input id="edit-sub-name" label="Nama Sub-tim" required value={name} onChange={(e) => setName(e.target.value)} />
               </div>
-              <Input id="edit-sub-order" label="Urutan" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className="font-mono" />
+              <Input id="edit-sub-order" label="Urutan" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
             </div>
           )}
 
@@ -373,8 +374,8 @@ export function SettingsEditDialog({
             <>
               <Input id="edit-m-name" label="Nama Motor" required value={name} onChange={(e) => setName(e.target.value)} />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Input id="edit-m-kv" label="KV" type="number" placeholder="800" value={specA} onChange={(e) => setSpecA(e.target.value)} className="font-mono" />
-                <Input id="edit-m-watt" label="Max Power (W)" type="number" placeholder="900" value={specB} onChange={(e) => setSpecB(e.target.value)} className="font-mono" />
+                <Input id="edit-m-kv" label="KV" type="number" placeholder="800" value={specA} onChange={(e) => setSpecA(e.target.value)} />
+                <Input id="edit-m-watt" label="Max Power (W)" type="number" placeholder="900" value={specB} onChange={(e) => setSpecB(e.target.value)} />
               </div>
             </>
           )}
@@ -383,8 +384,8 @@ export function SettingsEditDialog({
             <>
               <Input id="edit-p-name" label="Nama Propeller" required value={name} onChange={(e) => setName(e.target.value)} />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Input id="edit-p-dia" label="Diameter (in)" type="number" step="0.1" placeholder="15" value={specA} onChange={(e) => setSpecA(e.target.value)} className="font-mono" />
-                <Input id="edit-p-pit" label="Pitch (in)" type="number" step="0.1" placeholder="8" value={specB} onChange={(e) => setSpecB(e.target.value)} className="font-mono" />
+                <Input id="edit-p-dia" label="Diameter (in)" type="number" step="0.1" placeholder="15" value={specA} onChange={(e) => setSpecA(e.target.value)} />
+                <Input id="edit-p-pit" label="Pitch (in)" type="number" step="0.1" placeholder="8" value={specB} onChange={(e) => setSpecB(e.target.value)} />
               </div>
             </>
           )}
@@ -403,7 +404,7 @@ export function SettingsEditDialog({
                     ))}
                   </Select>
                 </div>
-                <Input id="edit-chk-order" label="Urutan" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className="font-mono" />
+                <Input id="edit-chk-order" label="Urutan" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
               </div>
             </>
           )}
@@ -423,12 +424,12 @@ export function SettingsEditDialog({
                 <div className="sm:col-span-2">
                   <Input id="edit-cat-desc" label="Deskripsi" value={description} onChange={(e) => setDescription(e.target.value)} />
                 </div>
-                <Input id="edit-cat-order" label="Urutan" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className="font-mono" />
+                <Input id="edit-cat-order" label="Urutan" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
               </div>
             </>
           )}
 
-          <div className="flex flex-wrap justify-end gap-2 border-t border-chart pt-4">
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
             <Button variant="ghost" onClick={onClose} disabled={pending}>
               Batal
             </Button>
@@ -477,7 +478,7 @@ export function SettingsDeleteDialog({
               </>
             )}
           </p>
-          <div className="flex flex-wrap justify-end gap-2 border-t border-chart pt-4">
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
             <Button variant="ghost" onClick={onClose} disabled={pending}>
               Batal
             </Button>

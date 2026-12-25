@@ -4,19 +4,19 @@ import { Button as AstryxButton } from '@astryxdesign/core/Button';
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'subtle' | 'danger';
 
 const BASE_CLASSES =
-  'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[3px] px-4 font-sans text-sm font-semibold whitespace-nowrap';
+  'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 font-sans text-sm font-semibold whitespace-nowrap';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'key bg-signal text-ink border border-signal-edge hover:bg-signal-hover hover:border-hangar',
+    'key bg-signal text-ink hover:bg-signal-hover',
   secondary:
-    'key bg-navy text-surface border border-navy hover:bg-hangar hover:border-hangar',
+    'key bg-hangar text-surface hover:bg-navy',
   ghost:
-    'key bg-surface text-navy border border-chart hover:bg-strip hover:border-navy',
+    'key bg-surface text-hangar border-[1.5px] border-chart hover:bg-strip hover:border-navy',
   subtle:
-    'bg-transparent text-navy border border-transparent transition-colors duration-150 hover:bg-strip',
+    'bg-transparent text-navy transition-colors duration-150 hover:bg-strip',
   danger:
-    'key bg-danger text-surface border border-danger hover:brightness-90',
+    'key bg-danger text-surface hover:brightness-90',
 };
 
 // For links and file input labels that must look like a button.
@@ -30,13 +30,13 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   icon?: ReactNode;
 }
 
-// Astryx variant plus the utilities that keep our navy and danger fills
+// Astryx variant plus the utilities that keep our hangar and danger fills
 const ASTRYX_VARIANT: Record<ButtonVariant, { variant: 'primary' | 'secondary' | 'ghost' | 'destructive'; className?: string }> = {
   primary: { variant: 'primary' },
-  secondary: { variant: 'primary', className: 'bg-navy text-surface border-navy' },
+  secondary: { variant: 'primary', className: 'bg-hangar text-surface hover:bg-navy' },
   ghost: { variant: 'secondary' },
   subtle: { variant: 'ghost' },
-  danger: { variant: 'destructive', className: 'bg-danger text-surface border-danger' },
+  danger: { variant: 'destructive', className: 'bg-danger text-surface' },
 };
 
 function textOf(node: ReactNode): string {
@@ -65,7 +65,7 @@ export function Button({
       isDisabled={disabled || loading}
       isLoading={loading}
       icon={icon}
-      className={`${mapped.className ?? ''} disabled:opacity-50 ${className}`}
+      className={`${mapped.className ?? ''} disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${className}`}
     >
       {children}
     </AstryxButton>

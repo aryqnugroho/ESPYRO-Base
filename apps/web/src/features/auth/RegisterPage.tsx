@@ -1,15 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { StudyProgram } from '@espyro/shared';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { BRAND_ASSETS } from '../../config/brandAssets';
-import { Contours, Feathers, Star } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
-import { groundStopForPath, groundStyle } from '../../components/ui/chartGround';
 import { Banner, Skeleton } from '../../components/ui/Feedback';
 import { Input } from '../../components/ui/Input';
 import { StudyProgramSelect } from '../../components/ui/StudyProgramSelect';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useAuth } from './AuthContext';
+import { AuthFrame } from './AuthFrame';
 
 interface InviteValidationResponse {
   ok: true;
@@ -72,144 +70,95 @@ export function RegisterPage() {
   }
 
   return (
-    <div
-      className="chart-ground flex min-h-screen flex-col items-center justify-center p-4 sm:p-6 lg:p-8"
-      style={groundStyle(groundStopForPath('/register'))}
+    <AuthFrame
+      title="Registrasi Anggota"
+      description="Buat akun Member lokal memakai username, tanpa perlu alamat email."
     >
-      <div className="grid w-full max-w-[940px] grid-cols-1 overflow-hidden rounded-[3px] border border-chart bg-surface shadow-overlay lg:grid-cols-12">
-        <section className="relative isolate flex flex-col justify-between overflow-hidden bg-hangar p-8 text-white lg:col-span-5 lg:p-10">
-          <Contours className="-z-10 text-haze opacity-[0.14]" />
+      <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-hangar">Data Anggota Baru</h2>
+      <p className="mt-1.5 text-sm text-body">Akun baru otomatis terdaftar sebagai Member.</p>
 
-          <div className="space-y-5">
-            <div className="flex items-center gap-3">
-              <img
-                src={BRAND_ASSETS.navMarkWhite}
-                alt=""
-                width={52}
-                height={36}
-                fetchPriority="high"
-                className="h-9 w-auto object-contain"
-              />
-              <img
-                src={BRAND_ASSETS.navWordWhite}
-                alt="ESPYRO"
-                width={105}
-                height={26}
-                fetchPriority="high"
-                className="h-[26px] w-auto object-contain"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2 font-mono text-xs font-medium tracking-[0.1em] text-signal uppercase">
-                <Star size={11} />
-                <span>CREW ONBOARDING</span>
-              </div>
-              <h1 className="mt-2 font-display text-2xl leading-tight font-semibold tracking-[-0.03em] text-white sm:text-[28px]">
-                Registrasi Anggota
-              </h1>
-              <Feathers className="mt-3 text-signal" />
-              <p className="mt-3 text-sm leading-relaxed text-haze">
-                Buat akun Member lokal memakai username, tanpa perlu alamat email.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-8 hidden items-center gap-2.5 border-t border-white/15 pt-4 lg:flex">
-            <img src={BRAND_ASSETS.pensCompact} alt="PENS" width={26} height={24} className="h-6 w-auto object-contain" />
-            <span className="font-sans text-xs text-haze">Politeknik Elektronika Negeri Surabaya</span>
-          </div>
-        </section>
-
-        <main className="flex flex-col justify-center bg-surface p-7 sm:p-10 lg:col-span-7">
-          <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em] text-hangar">Data Anggota Baru</h2>
-          <p className="mt-1 text-sm text-muted">Akun baru otomatis terdaftar sebagai Member.</p>
-
-          {checking ? (
-            <div className="mt-6 space-y-3">
-              <Skeleton className="h-11 w-full" />
-              <Skeleton className="h-11 w-full" />
-              <Skeleton className="h-11 w-full" />
-            </div>
-          ) : inviteError ? (
-            <div className="mt-6 space-y-4">
-              <Banner tone="err">{inviteError}</Banner>
-              <p className="text-sm text-body">Minta link undangan baru kepada Leader aktif.</p>
-              <Link
-                to="/login"
-                className={buttonClass('ghost')}
-              >
-                Kembali ke Login
-              </Link>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-              {submitError && (
-                <Banner tone="err">{submitError}</Banner>
-              )}
-
-              <Input
-                id="reg-name"
-                label="Nama Lengkap"
-                required
-                placeholder="cth. Budi Santoso"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-              />
-              <Input
-                id="reg-username"
-                label="Username (untuk login)"
-                required
-                autoComplete="username"
-                autoCapitalize="none"
-                placeholder="cth. budi.santoso"
-                hint="Huruf kecil, angka, titik, garis bawah, atau strip."
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="font-mono"
-              />
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Input
-                  id="reg-nrp"
-                  label="NRP"
-                  required
-                  placeholder="2123600001"
-                  value={nrp}
-                  onChange={(e) => setNrp(e.target.value)}
-                  className="font-mono"
-                />
-                <Input
-                  id="reg-batch"
-                  label="Angkatan"
-                  type="number"
-                  min={2015}
-                  max={2099}
-                  required
-                  value={batchYear}
-                  onChange={(e) => setBatchYear(e.target.value)}
-                  className="font-mono"
-                />
-              </div>
-              <StudyProgramSelect id="reg-program" value={studyProgram} onChange={setStudyProgram} />
-              <Input
-                id="reg-password"
-                label="Password"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                required
-                placeholder="Minimal 8 karakter"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-
-              <Button type="submit" variant="primary" loading={submitting} className="w-full">
-                Buat Akun Member
-              </Button>
-            </form>
+      {checking ? (
+        <div className="mt-6 space-y-3">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      ) : inviteError ? (
+        <div className="mt-6 space-y-4">
+          <Banner tone="err">{inviteError}</Banner>
+          <p className="text-sm text-body">Minta link undangan baru kepada Leader aktif.</p>
+          <Link
+            to="/login"
+            className={buttonClass('ghost')}
+          >
+            Kembali ke Login
+          </Link>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {submitError && (
+            <Banner tone="err">{submitError}</Banner>
           )}
-        </main>
-      </div>
-    </div>
+
+          <Input
+            id="reg-name"
+            label="Nama Lengkap"
+            required
+            placeholder="cth. Budi Santoso"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+          />
+          <Input
+            id="reg-username"
+            label="Username (untuk login)"
+            required
+            autoComplete="username"
+            autoCapitalize="none"
+            placeholder="cth. budi.santoso"
+            hint="Huruf kecil, angka, titik, garis bawah, atau strip."
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            className="font-mono"
+          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input
+              id="reg-nrp"
+              label="NRP"
+              required
+              placeholder="2123600001"
+              value={nrp}
+              onChange={(e) => setNrp(e.target.value)}
+              className="font-mono"
+            />
+            <Input
+              id="reg-batch"
+              label="Angkatan"
+              type="number"
+              min={2015}
+              max={2099}
+              required
+              value={batchYear}
+              onChange={(e) => setBatchYear(e.target.value)}
+            />
+          </div>
+          <StudyProgramSelect id="reg-program" value={studyProgram} onChange={setStudyProgram} />
+          <Input
+            id="reg-password"
+            label="Password"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            required
+            placeholder="Minimal 8 karakter"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          <Button type="submit" variant="primary" loading={submitting} className="w-full">
+            Buat Akun Member
+          </Button>
+        </form>
+      )}
+    </AuthFrame>
   );
 }
