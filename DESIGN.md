@@ -1,7 +1,7 @@
 ---
 name: "ESPYRO Base"
-description: "ESPYRO Ground Control Workspace design system synced with espyro-website-main: sharp aviation geometry, Hangar contrast accents, light-mode operational precision, and Notion-style technical documentation."
-dial: "ENERGY 2 / RHYTHM 2 / MOTION 3"
+description: "ESPYRO Ground Control Workspace: a rounded bento in ESPYRO navy, hangar and signal yellow. Flat colour tiles, notched corners, pill controls, large Sora numerals, and white panels for every working surface."
+dial: "ENERGY 3 / RHYTHM 3 / MOTION 2"
 colors:
   navy: "#16497b"
   hangar: "#0a1e33"
@@ -21,24 +21,36 @@ colors:
   warn: "#c2510c"
   danger: "#b42318"
 typography:
+  figure-lg:
+    fontFamily: "Sora, Inter, sans-serif"
+    fontSize: "3.5rem"
+    fontWeight: 600
+    lineHeight: 1.0
+    letterSpacing: "-0.04em"
+  figure:
+    fontFamily: "Sora, Inter, sans-serif"
+    fontSize: "2.5rem"
+    fontWeight: 600
+    lineHeight: 1.0
+    letterSpacing: "-0.035em"
   display:
     fontFamily: "Sora, Inter, sans-serif"
-    fontSize: "1.75rem"
+    fontSize: "2.25rem"
     fontWeight: 600
-    lineHeight: 1.15
-    letterSpacing: "-0.03em"
+    lineHeight: 1.1
+    letterSpacing: "-0.035em"
   headline:
     fontFamily: "Sora, Inter, sans-serif"
-    fontSize: "1.375rem"
+    fontSize: "1.5rem"
     fontWeight: 600
-    lineHeight: 1.25
-    letterSpacing: "-0.02em"
+    lineHeight: 1.2
+    letterSpacing: "-0.025em"
   section:
     fontFamily: "Sora, Inter, sans-serif"
-    fontSize: "1.125rem"
+    fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: 1.3
-    letterSpacing: "-0.015em"
+    letterSpacing: "-0.02em"
   title:
     fontFamily: "Inter, sans-serif"
     fontSize: "1rem"
@@ -52,34 +64,30 @@ typography:
     lineHeight: 1.6
     letterSpacing: "0em"
   label:
-    fontFamily: "IBM Plex Mono, monospace"
-    fontSize: "0.75rem"
+    fontFamily: "Inter, sans-serif"
+    fontSize: "0.8125rem"
     fontWeight: 500
-    lineHeight: 1.3
-    letterSpacing: "0.1em"
-    fontFeature: '"tnum" 1'
+    lineHeight: 1.4
+    letterSpacing: "0em"
   status:
     fontFamily: "Inter, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.667
     letterSpacing: "0em"
-  telemetry:
+  code:
     fontFamily: "IBM Plex Mono, monospace"
-    fontSize: "1.5rem"
-    fontWeight: 600
-    lineHeight: 1.1
-    letterSpacing: "-0.01em"
-    fontFeature: '"tnum" 1'
-  telemetry-lg:
-    fontFamily: "IBM Plex Mono, monospace"
-    fontSize: "2rem"
+    fontSize: "0.8125rem"
     fontWeight: 500
-    lineHeight: 1.0
-    letterSpacing: "-0.02em"
+    lineHeight: 1.4
+    letterSpacing: "0em"
     fontFeature: '"tnum" 1'
 rounded:
-  base: "3px"
+  mark: "8px"
+  field: "14px"
+  panel: "22px"
+  tile: "28px"
+  pill: "999px"
 spacing:
   xs: "4px"
   sm: "8px"
@@ -92,34 +100,54 @@ components:
     backgroundColor: "{colors.signal}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.base}"
-    padding: "0 16px"
+    rounded: "{rounded.pill}"
+    padding: "0 20px"
     height: "44px"
   button-secondary:
-    backgroundColor: "{colors.navy}"
+    backgroundColor: "{colors.hangar}"
     textColor: "{colors.surface}"
     typography: "{typography.body}"
-    rounded: "{rounded.base}"
-    padding: "0 16px"
+    rounded: "{rounded.pill}"
+    padding: "0 20px"
     height: "44px"
   status-tag:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.strip}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.base}"
-    padding: "1px 8px"
+    rounded: "{rounded.pill}"
+    padding: "3px 10px 3px 4px"
     typography: "{typography.status}"
   input-field:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.base}"
-    padding: "0 12px"
-    height: "44px"
+    rounded: "{rounded.field}"
+    padding: "0 14px"
+    height: "48px"
   card-panel:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.base}"
-    padding: "16px"
+    rounded: "{rounded.panel}"
+    padding: "20px"
+  tile-signal:
+    backgroundColor: "{colors.signal}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.tile}"
+    padding: "24px"
+  tile-hangar:
+    backgroundColor: "{colors.hangar}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.tile}"
+    padding: "24px"
+  tile-navy:
+    backgroundColor: "{colors.navy}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.tile}"
+    padding: "24px"
+  tile-strip:
+    backgroundColor: "{colors.strip}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.tile}"
+    padding: "24px"
 ---
 
 # Design System: ESPYRO Base
@@ -128,113 +156,120 @@ components:
 
 **Creative North Star: "ESPYRO Ground Control Workspace"**
 
-**Dial:** `ENERGY 2 / RHYTHM 2 / MOTION 3`
+**Dial:** `ENERGY 3 / RHYTHM 3 / MOTION 2`
 
-ESPYRO Base is the internal operational companion to `espyro-website-main` (`https://espyro.vercel.app/`). It inherits the exact visual DNA of the landing page: Aviation Navy (`#16497b`), Hangar Deep (`#0a1e33`), Signal Yellow (`#f2c900`), Chart Strip (`#eaf0f6`), sharp corners, hairline borders (`#c9d4e0`), layered navy shadows, signature aviation motifs (`Star`, `Feathers`, `Corners`, `Contours`), and short operational transitions (`120ms` to `360ms`).
+ESPYRO Base is the team's daily tool, so it should feel like something you want to open. The screen is a bento of flat colour tiles in the ESPYRO palette, with large numerals, round controls and generous corners. Everything a person has to read closely or fill in (tables, forms, the note editor) sits on a white panel, because the app is used outdoors in direct sunlight.
 
-All working surfaces (tables, forms, registries, BlockNote document editor, and mobile drawer) stay **strictly Light Mode** for outdoor airfield legibility. Hangar Deep (`#0a1e33`) is applied deliberately as a high-contrast anchor on the Login/Register identity panel and the Dashboard scorecard.
+The palette, the logo and the yellow four-point star are the identity and do not change. The shapes no longer copy the landing page (`https://espyro.vercel.app/`), which keeps its sharp chart look.
 
-**Component library:** Astryx (`@astryxdesign/core`, pinned, beta). Every color and shadow value lives once, in `@theme` of `apps/web/src/styles/index.css`. `espyroTheme.ts` points the Astryx tokens at those variables. Change a value there, never on a page: a hex code in a `.tsx` file is a bug. Page layouts start from Astryx templates (`astryx template --list`) with their demo data removed.
+**Owner decision (2026-12-25):** bento layout, pill buttons and rounded corners are a direct request, based on four reference images. They are not defaults to be filtered out.
+
+**Component library:** Astryx (`@astryxdesign/core`, pinned, beta). Every color, radius and shadow value lives once, in `@theme` of `apps/web/src/styles/index.css`. `espyroTheme.ts` points the Astryx tokens at those variables. Change a value there, never on a page: a hex code in a `.tsx` file is a bug.
 
 ## Color Tokens
 
 - **Primary:** Aviation Navy (`#16497b`), Hangar Deep (`#0a1e33`)
-- **Accent:** Signal Yellow (`#f2c900`), Signal Hover (`#ffe254`), Signal Edge (`#d4b000`, the border of a yellow button), Signal Ink (`#886d00`, yellow marks on white). Yellow means the one main action or the active marker, nothing else.
-- **Neutrals (Navy-tinted):** Chart Paper (`#f5f7fa`), Instrument White (`#ffffff`), Telemetry Strip (`#eaf0f6`), Chart Hairline (`#c9d4e0`), Cockpit Ink (`#0e1621`), Logbook Body (`#273e55`), Muted Slate (`#4a6684`)
-- **On-Hangar Text (WCAG AA verified):** `#ffffff` (`16.85:1`), `#f2c900` (`10.53:1`), Haze `#b9cde0` (`10.33:1`)
-- **Status colors:** one value per status, used for the status mark, text and fill. White on it always passes AA. On `paper` or `strip` use it for marks only: `warn` text drops below 4.5:1 there.
-  - `ready` `#1c7a50` (`5.32:1`): done, healthy, charged, verified.
-  - `warn` `#c2510c` (`4.69:1`): someone has to act. Never for a state that is simply in progress. On `strip` it reaches only `4.09:1`, so set text there in navy.
-  - `danger` `#b42318` (`6.57:1`): failed, retired, missed.
+- **Accent:** Signal Yellow (`#f2c900`), Signal Hover (`#ffe254`), Signal Edge (`#d4b000`), Signal Ink (`#886d00`, yellow marks on white).
+- **Neutrals (navy-tinted):** Chart Paper (`#f5f7fa`), Instrument White (`#ffffff`), Telemetry Strip (`#eaf0f6`), Chart Hairline (`#c9d4e0`), Cockpit Ink (`#0e1621`), Logbook Body (`#273e55`), Muted Slate (`#4a6684`), Haze (`#b9cde0`)
+- **Text per tile (WCAG AA verified):**
+
+  | Tile | Main text | Second text | Main button |
+  | :--- | :--- | :--- | :--- |
+  | `signal` | `ink` `11.36:1` | `ink`. `muted` fails here. | `hangar` |
+  | `hangar` | white `16.85:1` | `haze` `10.33:1` | `signal` |
+  | `navy` | white `9.24:1` | `haze` `5.66:1` | `signal` |
+  | `strip` | `ink` | `muted` `5.19:1` | `signal` |
+  | white panel | `ink` | `muted` `5.96:1` | `signal` |
+
+- **Where yellow goes:** at most one yellow tile per screen. Beyond that, yellow is the main action, the active marker and the star.
+- **Status colors:** one value per status, used for the status mark, text and fill. White on it always passes AA. On `paper` or `strip` use `warn` for marks only: its text drops to `4.09:1` there.
+  - `ready` `#1c7a50`: done, healthy, charged, verified.
+  - `warn` `#c2510c`: someone has to act. Never for a state that is simply in progress.
+  - `danger` `#b42318`: failed, retired, missed.
   - `navy` `#16497b`: running or stored (`In Progress`, `In Flight`, `Storage`).
   - `neutral` `#4a6684`: draft, inactive, expired.
-- **Live Indicator Dots:** Rendered strictly for the live connection state (`Online` / `Offline`).
+- **Live dot:** only for the real connection state (`Online` / `Offline`).
 
 ## Typography
 
-- **Display:** `Sora` (`600`/`700`, tight tracking `-0.02em` to `-0.03em`) for page titles and section headings.
-- **Body & UI Controls:** `Inter` (sentence-case) for navigation links, buttons, form labels, and BlockNote research prose (`65–75ch`).
-- **Status text:** `Inter` `12px` `600`, Title Case (`Needs Review`), through `enumLabel` in `packages/shared`. Never show a raw enum or uppercase mono.
-- **Note body headings:** `Sora` at `24px`, `20px` and `17px` for levels 1 to 3, below the `28px` note title.
-- **Telemetry & Module Codes:** `IBM Plex Mono` (`tabular-nums`) for strip headers (`ESPYRO / CREW ID`), flight codes, voltages, cycles, durations, NRP, and `@username`. Always preserve `normal-case` for SI units (`mΩ`, `mAh`, `mm:ss`).
+- **Figures:** `Sora` `600` at `40px` to `56px` for the number a tile is about. The unit follows at `16px` in the tile's second text color. `mm:ss` and SI units keep their case (`mΩ`, `mAh`).
+- **Headings:** `Sora` `600`. Page title `36px` (`28px` on phones), section `20px`, note body levels `24px`, `20px`, `17px`.
+- **Body and controls:** `Inter`, sentence case, for navigation, buttons, labels, table headers (`13px` `500`) and note prose (`65` to `75ch`).
+- **Codes:** `IBM Plex Mono` only for things a person copies or matches character by character: flight codes, pack codes, NRP, `@username`, links and file names. A number in a table is `Inter` with `tabular-nums`.
+- **Status text:** `Inter` `12px` `600`, Title Case (`Needs Review`), through `enumLabel` in `packages/shared`. Never show a raw enum.
+- **No small label above a heading.** The heading says it.
 
-## Geometry, Container & Elevation
+## Geometry & Elevation
 
-- **Container:** `max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8` (Note Editor sheet uses `max-w-[880px]` for optimal reading comfort).
-- **Sharp Aviation Radii:** `3px` everywhere: panels, buttons, inputs, tags and dialogs. Nothing is a pill. Small live dots are the only round shape of our own.
-- **Elevation:** shadows are navy (`rgb(10 30 51)`), never black, and always mean height. Each level has one job:
+- **Container:** `max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8`. The note sheet uses `max-w-[880px]`.
+- **Radius means role:**
 
-  | Token | Used for |
-  | :--- | :--- |
-  | `shadow-key` | Buttons. They stand proud of the panel and go down when pressed. |
-  | `shadow-rest` | `.panel`, Astryx cards, the navbar and standalone banners. |
-  | `shadow-raised` | A hovered `.lift` card and the Hangar scorecard. |
-  | `shadow-overlay` | Anything floating: account menu, drawer, dialogs, BlockNote menus, the auth sheet. |
-  | `inset-shadow-field` | Text inputs, so they read as recessed. |
+  | Token | Value | Used for |
+  | :--- | :--- | :--- |
+  | `rounded-tile` | `28px` | Colour tiles, dialogs, the auth sheet |
+  | `rounded-panel` | `22px` | White panels, menus, banners |
+  | `rounded-field` | `14px` | Inputs, selects, blocks inside a panel, images |
+  | `rounded-mark` | `8px` | Small marks, skeleton bars, tooltips |
+  | `rounded-full` | pill | Buttons, chips, segmented controls, navigation |
 
-- **One raised surface:** use the `.panel` class for every block on the paper canvas. A box inside a panel stays flat, with a hairline or `bg-paper`. Never stack a panel in a panel.
-- **No glass:** nothing uses `backdrop-filter`. A translucent navbar smeared the content scrolling under it on phones, so the navbar is solid and dialog backdrops only dim.
-- **Page ground (`.chart-ground`):** contour lines (`chart-ground.svg`, navy at 12 to 18%) over a `strip` to `paper` gradient, with a few ESPYRO stars (`chart-stars.svg`) sitting on the lines. The stars are scattered by hand in mixed sizes over a 3 by 2 tile area, so about three show on a desktop screen, never in rows or mirrored pairs, and only one is yellow. No grid, crosses or other marks. On route and tab changes (`chartGround.ts`), both layers pan together through CSS `translate` (`560ms` ease-out) along a smooth arc within half a tile, starting immediately on frame 1 while staying anchored to their contour lines. The ground also drifts at 15% of the scroll speed (CSS scroll timeline, no JavaScript). Browsers without scroll timelines and reduced motion get the same ground, still. Every full-screen wrapper (`AppShell`, Login, Register, the reload skeleton) carries this class and no `bg-paper`, which would hide it. Text straight on the ground uses `ink`, `hangar` or `body`; reserve `muted` for short captions.
+- **Colour separates, shadow lifts.** A tile is flat: no border and no shadow. A white panel has `shadow-rest`. `shadow-raised` is for a hovered clickable card and `shadow-overlay` for anything floating. Shadows are navy (`rgb(10 30 51)`), never black.
+- **No tile in a tile, no panel in a panel.** A block inside a panel is `bg-paper` with `rounded-field`, without a border.
+- **No glass:** nothing uses `backdrop-filter`.
+- **Page ground (`.chart-ground`):** plain `paper` with a few four-point stars (`chart-stars.svg`), one of them large and yellow. On route and tab changes (`chartGround.ts`) the stars pan along a short arc (`560ms`), and they drift at 15% of the scroll speed. Contour lines do not appear here. They live inside colour tiles.
 
-## Signature Brand Assets & Motifs
+## Signature
 
-- **Brand Lockup (`espyro-website-main/public/brand/`):**
-  - Sticky Top Navbar (light): `nav-mark.png` (`h-8`) + `nav-word-navy.png` (`h-[22px]`)
-  - Login/Register Hangar Hero (dark): `nav-mark-white.png` + `nav-word-white.png` (`fetchPriority="high"`)
-  - Printable QR stickers: trimmed `espyro-logo-full-original-black.png`
-  - PENS attribution: lightweight `pens-compact.png` (`162×150` transparent PNG)
-- **Shared SVG Motifs (`AviationMotifs.tsx`):**
-  - `Star`: 4-point compass spark marking active navbar link (`#886d00`, `4.96:1` on white), strip headers, and list anchors.
-  - `Feathers`: `61×9` 3-slash wing bar accent below `PageHeader` titles and hero headers. It is the header's only ornament.
-  - `Corners` / `Reticle`: 4 L-shaped corner brackets that lock inward when the parent `.group` link is hovered or focused (`200ms`). Only clickable cards get this response.
-  - `Contours`: Low-opacity (`0.06` to `0.12`) topographic contours on the Login Hangar panel and `EmptyState`.
+- **Notched tile (`.notch`):** a tile whose top right corner is cut out in a smooth curve, with a round arrow button in the gap. It means "this whole card opens something", so only a link gets it. The cut is a CSS mask, so it works on any ground and in any tile color.
+- **Star:** the yellow four-point star from the logo. It marks the active navigation item, sits on the ground, and appears once, large, on the auth panel and the Dashboard hero.
+- **Contours:** topographic lines at `0.1` to `0.2` opacity, bleeding off one corner of a colour tile. At most one or two tiles per screen carry them, never behind a paragraph.
+- **Feathers:** the three-slash wing bar, only on the auth panel.
+- **Brand files:** referenced through `apps/web/src/config/brandAssets.ts`. Navbar `nav-mark.png` + `nav-word-navy.png`, auth panel the white pair (`fetchPriority="high"`), QR stickers `espyro-logo-full-original-black.png`, PENS `pens-compact.png`.
 
 ## Core Components
 
-- **Top Navbar (`AppShell`):** `64px` desktop / `56px` mobile bar (solid `bg-surface` with `shadow-rest`) that stays visible on every page while scrolling. The sync `StatusStrip` lives inside the same sticky header, above the bar, so it never covers the navigation. `--strip-h` holds its height (`0rem` or `2.25rem`); any other sticky element adds it to its own `top`. Keep `overflow-x: clip` on `html` and `body`: `hidden` creates a scroll container and breaks sticky. Also: active link marked with bold navy + `<Star/>` underneath, live sync button, account popover (initials + `pensCompact`), and Light-Mode mobile drawer (native `<dialog>`). The drawer scrolls as one panel with its header pinned, so Logout stays reachable on short and landscape screens. `main` and the drawer add `env(safe-area-inset-bottom)` to their bottom padding.
-- **`PageHeader`:** no band and no module code: optional `PageBreadcrumb`, `Sora` title (`28px`, `32px` from `sm`) + `<Feathers/>`, description, actions on the right, and a hairline underneath.
-- **Dashboard scorecard:** four Hangar Deep cells with navy dividers and `shadow-raised`, sentence-case label, mono `tabular-nums` value and unit. No gauge: there is no target to measure against. Below it, a main column (attention, recent flights) and a side rail (review queue, recent notes) of Astryx `Card` + `List`.
-- **Filter bars:** Astryx `SegmentedControl` (`size="lg"`) for the main category, `Selector` for secondary filters, `TextInput` for search. Form fields stay native (`apps/web/src/components/ui/Input.tsx`), because Astryx has no number or date input.
-- **`StatusChip` / `EnumChip` (strip label):** Inter `12px` `600` in Hangar on `strip`, a hairline frame, `3px` corners. Only the `11px` mark carries color, and each tone has its own silhouette, so status never depends on color alone: circle with a check (`ready`), triangle (`warn`), square with a cross (`danger`), play triangle (`navy`), open ring (`neutral`).
-  - Use `EnumChip status={...}` for any status from the API. It holds the only status-to-tone map in the app.
-  - A tag is for state that changes. Sub-team, category, checklist scope, role, data source and event type are plain text.
-  - The normal case needs no tag: `ActiveState` prints `Active` as text and tags only `Inactive`.
-- **`Banner`:** the same language one size up (`40px` `strip` cell with the mark, white body, ink text) for success, warning and error messages. `err` announces as `alert`, the others as `status`. Add `shadow-rest` when it stands on the canvas, keep it flat inside a panel.
-- **Skeletons (`ui/Skeletons.tsx`):** each one mirrors the layout it replaces: `SkeletonRows` (lists and `Logbook`), `CardSkeletons` (notes, crew), `DetailSkeleton` (flight, battery, pre-flight), `PageSkeleton` (route loading) and a shell-shaped one on reload. Wrap them in `Loading`, which announces the wait. On Hangar add `.skeleton-dark`. Never show a placeholder number such as `0` while loading, never delay data to show a skeleton, and keep the previous list on screen while a filter changes (`keepPreviousData`).
-- **`Tabs`:** wraps Astryx `TabList` with `role="tablist"` and a linked panel. One indicator slides between tabs, and the content enters from the side of travel. Use it for every tabbed page.
-- **`Button`:** renders Astryx `Button`; all sizes are `44px` high with `16px` side padding. `primary` (Signal) is the one main action of a group, `ghost` (outline) the second, `subtle` (text only, fill on hover) the rest. `secondary` (navy) and `danger` stay for their existing uses. `buttonClass()` gives the same look to a link or a file input label. A custom button takes the `.key` class for the same shadow and press.
-- **Knowledge note list:** cards grouped by division under an `h2` with a count, in 1, 2 (`md`) or 3 (`xl`) columns. A card is one link: sub-team as text and the status tag, the title as focal point, then original author with creation date and last editor with update date and version (PRD metadata). No excerpt.
-- **`CrewCard`:** `.panel` with a `#eaf0f6` header strip (`ESPYRO / CREW ID` + `<Star/>`), a framed `56px` square monogram with `<Corners/>`, then NRP, Angkatan and Prodi. The role line names the division only for a Division Leader.
-- **`Logbook` & `DataPlate`:** `Logbook` is a `.panel` with a `#eaf0f6` header strip, hover rows and a **Mobile Card List** below `768px`; `DataPlate` is an Astryx `MetadataList` in columns inside a `Card`.
-- **`ActionIconGroup` (`ui/IconActions.tsx`):** compact row-action bar (`44x44px` icon buttons inside a bordered `.key` group) used in Modular Settings. One sliding semantic highlight glides between icons over `200ms`, icons pop/swap via `.icon-swap` (`180ms`), and a single viewport-clamped Hangar tooltip (`role="tooltip"`, portaled to `document.body`) follows hover/focus without clipping inside table wrappers.
-- **Notion-Style `NoteEditorPage`:** Unified `#ffffff` document sheet (`max-w-[880px]`, a `.panel`) crowned by `#eaf0f6` strip header (`KNOWLEDGE / RESEARCH NOTE`), borderless title that wraps and grows, aligned label/value properties, a `Perlu ditinjau` banner with the review note, and `overflow: visible` BlockNote editor.
-  - *Desktop:* `72px` gutter with the add/drag side menu centered on the first line of a block. The breadcrumb and Save row sticks below the navbar.
-  - *Mobile:* `16px` gutter, no side menu. A fixed bar above the bottom navigation holds `Tambah Blok` and Save (`44px` each). Tables use `14px` text and scroll sideways inside their own wrapper when they have four or more columns.
-  - *Review actions:* `Set Draft` and `Set In Progress` are `subtle`, `Set Needs Review` `ghost`, `Set Verified` `primary`. On phones they form a 2x2 grid; from `sm` the last two sit on the right.
-  - *Panduan Menulis:* a centered `<dialog>` sized to its content (`34rem` wide at most), with a scrolling body on short screens. It closes with `Escape`, the close button or a click on the backdrop.
-  - *Files:* images and attachments need a Bearer token. Load them through `resolveFileUrl` and `downloadFile` in `lib/api.ts`, never with a direct `/api` link.
-- **Dialog, Drawer, Skeleton, EmptyState:** every modal is a native `<dialog>` with `.espyro-dialog` and `showModal()`, which brings the focus trap, `Escape` and focus return. The mobile drawer adds `.espyro-drawer` and enters from the right. Loading uses the shapes in `ui/Skeletons.tsx` (see Skeletons below); `EmptyState` says what is missing and offers one next step.
-- **Form controls:** native `input`, `select` (`.select-chevron`) and `checkbox`, styled in `index.css`. The checkbox check mark grows in; forced-colors mode gets the system control back.
+- **`Tile` (`ui/Tile.tsx`):** a colour block with a tone (`signal`, `hangar`, `navy`, `strip`, `surface`), and an optional label, figure and unit. With `to` it becomes a link with the notch. With `contours` it carries the line decoration.
+- **Navigation (`AppShell`):** on desktop a solid white sticky bar with the links in one `strip` pill. The active link is a hangar pill and the yellow star slides to it. On phones the header keeps the logo, sync state and menu. Below, a floating hangar bar holds four links and a yellow `+` in the middle, which opens a dialog with three shortcuts to existing pages (Pre-Flight, new note, scan a battery). `StatusStrip` lives inside the sticky header. `--strip-h` holds its height and any other sticky element adds it to its own `top`. Keep `overflow-x: clip` on `html` and `body`: `hidden` breaks sticky. `main` reserves the height of the floating bar plus `env(safe-area-inset-bottom)`.
+- **`PageHeader`:** optional `PageBreadcrumb`, title, description, actions on the right. No underline and no ornament.
+- **Dashboard:** a yellow hero that greets the person and says in one sentence what needs attention, a tall hangar tile with total air time and one bar per recent flight, then smaller tiles in navy, strip and white with different widths. Below come attention, review queue, recent flights and recent notes. Bars show only real flights and are hidden when there are fewer than two.
+- **Filter bars:** Astryx `SegmentedControl` (hangar pill for the choice) for the main category, `Selector` for secondary filters, `TextInput` for search. Form fields stay native (`ui/Input.tsx`).
+- **`Button`:** Astryx `Button` as a pill, `44px` high. `primary` (yellow) is the one main action of a group, `secondary` (hangar) the main action on a yellow tile, `ghost` (outline) the second, `subtle` the rest, `danger` for destructive actions. A round icon button is `44px` or larger. `buttonClass()` gives the same look to a link or a file input label.
+- **`StatusChip` / `EnumChip`:** a `strip` pill with a round colored mark. Each tone has its own glyph, so status never depends on color alone: check (`ready`), triangle (`warn`), cross (`danger`), play (`navy`), ring (`neutral`). On a colour tile the chip turns white. Use `EnumChip status={...}` for any status from the API. A tag is for state that changes. Sub-team, category, role and event type are plain text, and `ActiveState` tags only `Inactive`.
+- **`Banner`:** a white or `strip` panel with the round mark, for success, warning and error messages. `err` announces as `alert`, the others as `status`.
+- **`Logbook`:** a white panel with quiet `Inter` headers, hairlines between rows and a hover fill. Below `768px` each row becomes a card. `DataPlate` is a label and value grid.
+- **Batteries:** a card per pack with a charge mark, cycles as the figure and the same actions as before.
+- **Knowledge notes:** notched white cards grouped by division: sub-team and status, title as focal point, then author and last editor. No excerpt.
+- **`CrewCard`:** round monogram, name, role, then NRP, Angkatan and Prodi.
+- **`ActionIconGroup`:** row actions as `44px` round icon buttons in one pill, with a sliding highlight and one clamped tooltip.
+- **`NoteEditorPage`:** a white sheet (`max-w-[880px]`), a borderless title that wraps, aligned properties and a BlockNote editor with `overflow: visible`.
+  - *Desktop:* `72px` gutter with the side menu centered on the first line of a block. The breadcrumb and Save row sticks below the navbar.
+  - *Mobile:* `16px` gutter, no side menu. A fixed bar above the navigation holds `Tambah Blok` and Save. Tables with four or more columns scroll inside their own wrapper.
+  - *Review actions:* `Set Draft` and `Set In Progress` are `subtle`, `Set Needs Review` `ghost`, `Set Verified` `primary`. On phones they form a 2 by 2 grid.
+  - *Files:* images and attachments need a Bearer token. Load them through `resolveFileUrl` and `downloadFile`, never with a direct `/api` link.
+- **Dialog and drawer:** native `<dialog>` with `.espyro-dialog` and `showModal()`, which brings the focus trap, `Escape` and focus return.
+- **Skeletons (`ui/Skeletons.tsx`):** each one mirrors the layout it replaces and is wrapped in `Loading`. On hangar or navy add `.skeleton-dark`. Never show a placeholder `0`, never delay data, and keep the previous list while a filter changes.
+- **`EmptyState`:** says what is missing and offers one next step.
 
-## Operational Motion Standards
+## Motion
 
-- **Route change (`AppRoutes` in `App.tsx`):** direct React Router swap with a single crisp GPU-composited `.page-enter` (`220ms`, `8px` rise + fade) and `scrollbar-gutter: stable` on `html` so short-to-tall page switches never shift horizontally or freeze the compositor (replacing View Transitions). Top navbar, mobile bottom quick nav, and contour ground stay live at all times. `.page-enter` sits inside `Suspense`, so it plays on the page and not on its skeleton. New pages open at the top; going back restores the scroll position. Light routes prefetch during idle time (skipping `NoteEditorPage` and Save-Data connections).
-- **Data arriving (`.content-enter`):** `280ms` opacity only, when data replaces its skeleton.
-- **Tabs and navbar star (`useSlidingMark`):** the mark plays from the old item to the new one over `260ms` on desktop navbar, mobile bottom quick nav (top rail + Star + icon lift), and in-page `Tabs`; tab content follows with `14px` over `220ms`.
-- **Clickable card (`.lift`):** rises `3px` to `shadow-raised` over `200ms` while the `Reticle` corners lock in. The parent link is the hover target and does not move, so the edge never flickers.
-- **Dialog and drawer:** `220ms` in and out, while the backdrop dims to Hangar at 50%. The account menu grows from its button in `160ms`.
-- **Press (`.key`):** down `1px` with an inset shadow, `120ms`. The checklist bar fills over `200ms`; status blocks change color over `200ms`.
-- **No permanent transform** on the page wrapper or any ancestor of a sticky element: it breaks the note toolbar.
-- **Reduced motion:** transitions, shimmer and slides stop under `prefers-reduced-motion: reduce`. State still shows through color, mark and shadow.
-- **Excluded marketing overhead:** No `lenis` smooth-scroll hijacking, no `three.js` 3D canvases, and no slow `800ms` scroll reveals.
+- **Route change:** a single `.page-enter` (`220ms`, `8px` rise and fade). Navigation and ground stay live. `scrollbar-gutter: stable` prevents sideways shifts.
+- **Data arriving (`.content-enter`):** `280ms`, opacity only.
+- **Sliding mark (`useSlidingMark`):** the active marker travels from the old item to the new one (`260ms`) in the desktop nav, the phone bar and `Tabs`.
+- **Clickable card (`.lift`):** rises `3px` in `200ms` while its arrow turns from north east to east.
+- **Press (`.key`):** scales to `0.97` in `120ms`.
+- **Dialog and drawer:** `220ms` in and out over a dimmed hangar backdrop.
+- **No permanent transform** on the page wrapper or an ancestor of a sticky element: it breaks the note toolbar.
+- **Reduced motion:** transitions, shimmer and slides stop under `prefers-reduced-motion: reduce`.
+- No scroll hijacking, no 3D canvas, no endless loops.
 
 ## Do's and Don'ts
 
-- **Do** title panels and page sections with a sentence-case `Sora` heading. The mono uppercase strip header is reserved for the Crew ID cards and the note sheet.
-- **Do** reuse `AviationMotifs` (`Star`, `Feathers`, `Corners`, `Contours`, `PageHeader`) so every operational page unmistakably belongs to ESPYRO.
-- **Do** reserve Hangar Deep (`#0a1e33`) for high-contrast anchor zones (Login hero & Dashboard scorecard) and keep working tables/forms/editors Light Mode.
-- **Do** keep UI copy free of em dashes (`—`), literal markdown backticks, and buzzwords; keep SI units (`mΩ`) `normal-case`.
-- **Do** maintain `min-h-11` (`44px`) touch targets, `cursor: pointer`, visible `:focus-visible`, and zero horizontal scroll at `390px`.
-- **Don't** fall back to rounded-xl SaaS cards, black or colored glow shadows, glass soup, or unstyled empty states.
-- **Don't** use pills, tinted status backgrounds, colored side stripes, or a tag for something that is not a changing state. Don't set status in uppercase mono or tell states apart by color alone.
-- **Don't** add endless pulsing loops or decorative dots on static labels.
+- **Do** give each screen one focal point: the yellow tile, or the largest figure.
+- **Do** vary tile widths by importance. Four equal tiles in a row is a scorecard, not a bento.
+- **Do** keep tables, forms, the editor and dialogs white.
+- **Do** keep `min-h-11` touch targets, `cursor: pointer`, visible `:focus-visible` and zero horizontal scroll at `390px`.
+- **Do** keep UI copy free of em dashes, markdown backticks and buzzwords.
+- **Don't** add a color outside the token list, a gradient, a glow or a glass surface.
+- **Don't** put `muted` text on yellow, or `warn` text on `strip`.
+- **Don't** turn everything into a pill: fields and panels keep their own radius.
+- **Don't** use mono for numbers, headings or table headers.
+- **Don't** tint a card by status, use colored side stripes, or tell states apart by color alone.

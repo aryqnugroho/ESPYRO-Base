@@ -37,7 +37,7 @@ Every agent designing, creating, styling, auditing, polishing, or modifying any 
   - POSIX shell: `impeccable context`
   - If the launcher fails or is unavailable, do not retry; state once that context loading did not run and read `PRODUCT.md` and `DESIGN.md` directly.
 - **Pre-Edit Gate:** Immediately before ANY UI edit (even small refinements), read `C:\Users\aryqn\.gemini\config\skills\impeccable\reference\craft-floor.md` and apply `reference/operate.md` (Operate/Read mode).
-- **Standards Enforced:** Strict Light Mode, exact `DESIGN.md` tokens & sharp `3px` aviation geometry, elevation only through `.panel`, `.key`, `.lift` and the four `shadow-*` tokens, status only through `EnumChip` / `StatusChip` (no hex codes in `.tsx`), `min-h-11` (`44px`) interactive targets, `IBM Plex Mono` `tabular-nums` for telemetry, full component states (`default`, `hover`, `focus-visible`, `active`, `disabled`, `loading` skeletons, `error`), and teaching empty states.
+- **Standards Enforced:** Strict Light Mode on working surfaces, exact `DESIGN.md` tokens (`rounded-tile`, `rounded-panel`, `rounded-field`, pill controls), color blocks only through `Tile`, elevation only through `.panel`, `.lift` and the `shadow-*` tokens, status only through `EnumChip` / `StatusChip` (no hex codes in `.tsx`), `min-h-11` (`44px`) interactive targets, large `Sora` figures, `IBM Plex Mono` only for codes, full component states (`default`, `hover`, `focus-visible`, `active`, `disabled`, `loading` skeletons, `error`), and teaching empty states.
 - **Design Sync:** After changing design tokens or base UI components, run `/impeccable document` so `DESIGN.md` and `.impeccable/design.json` match the implementation.
 
 ## 4. Mandatory Skill #2 — `ponytail` (Level: `full` — Always Active)
@@ -54,7 +54,7 @@ Every agent **MUST** operate in **`ponytail` level `full`** (`C:\Users\aryqn\.ge
 ### Conflict Resolution: `impeccable` × `ponytail`
 
 Ponytail governs **code minimalism, architecture, and dependencies**. It **MUST NEVER** cut:
-- `impeccable` craft quality, `DESIGN.md` tokens, motifs, or Light-Mode Aviation Chart fidelity;
+- `impeccable` craft quality, `DESIGN.md` tokens, motifs, or Light-Mode legibility;
 - Accessibility (`min-h-11` 44px touch targets, outdoor daylight contrast, keyboard `:focus-visible`);
 - Complete interactive component states (skeleton loading, error, empty, disabled);
 - Validation at trust boundaries, security, or offline data-loss/idempotency safeguards;
