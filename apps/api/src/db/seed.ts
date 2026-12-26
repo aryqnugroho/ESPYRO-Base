@@ -15,11 +15,14 @@ import {
   users,
 } from './schema.js';
 import { seedKnowledgeNotes } from './seedNotes.js';
+import { importSnapshot, snapshotFile } from './snapshot.js';
 
 export interface SeedOptions {
   leaderUsername?: string;
   leaderEmail?: string | null;
   leaderPassword?: string;
+  /** Team setup saved by dev:local, loaded into an empty database. Tests leave it out. */
+  snapshot?: string;
 }
 
 const LEADER_PROFILE = {
@@ -36,34 +39,7 @@ export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts
   const leaderEmail = opts.leaderEmail ?? process.env.SEED_LEADER_EMAIL ?? null;
   const leaderPassword = opts.leaderPassword ?? process.env.SEED_LEADER_PASSWORD ?? '12345678';
 
-  // Divisions
-  const divRows = [
-    { name: 'Fixed Wing', code: 'FW', sortOrder: 1 },
-    { name: 'LELA', code: 'LELA', sortOrder: 2 },
-  ];
-  for (const row of divRows) {
-    await db.insert(divisions).values(row).onConflictDoNothing({ target: divisions.code });
-  }
-  const allDivs = await db.select().from(divisions);
-  const divByCode = new Map(allDivs.map((d) => [d.code, d]));
-  const lela = divByCode.get('LELA')!;
-  const fw = divByCode.get('FW')!;
-
-  // Subteams
-  const subteamNames = ['Mechanical', 'Electrical', 'Programming', 'Official'];
-  for (const [idx, name] of subteamNames.entries()) {
-    await db.insert(subteams).values({ name, sortOrder: idx + 1 }).onConflictDoNothing({ target: subteams.name });
-  }
-
-  // Tags
-  const tagRows = [
-    { name: 'KRTI 2026', category: 'SEASON' },
-    { name: 'Autopilot', category: 'TOPIC' },
-    { name: 'Tuning', category: 'TOPIC' },
-  ];
-  for (const row of tagRows) {
-    await db.insert(tags).values(row).onConflictDoNothing({ target: tags.name });
-  }
+  const isEmpty = (await db.select().from(divisions).limit(1)).length === 0;
 
   // Leader account. An existing account is never overwritten, so a changed password survives a re-seed.
   const candidates = await db
@@ -97,6 +73,38 @@ export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts
     }
   }
   const leaderId = leader!.id;
+
+  // Before the defaults below, which then skip whatever the snapshot already brought.
+  if (isEmpty && opts.snapshot) await importSnapshot(db, opts.snapshot, leaderId);
+
+  // Divisions
+  const divRows = [
+    { name: 'Fixed Wing', code: 'FW', sortOrder: 1 },
+    { name: 'LELA', code: 'LELA', sortOrder: 2 },
+  ];
+  for (const row of divRows) {
+    await db.insert(divisions).values(row).onConflictDoNothing({ target: divisions.code });
+  }
+  const allDivs = await db.select().from(divisions);
+  const divByCode = new Map(allDivs.map((d) => [d.code, d]));
+  const lela = divByCode.get('LELA')!;
+  const fw = divByCode.get('FW')!;
+
+  // Subteams
+  const subteamNames = ['Mechanical', 'Electrical', 'Programming', 'Official'];
+  for (const [idx, name] of subteamNames.entries()) {
+    await db.insert(subteams).values({ name, sortOrder: idx + 1 }).onConflictDoNothing({ target: subteams.name });
+  }
+
+  // Tags
+  const tagRows = [
+    { name: 'KRTI 2026', category: 'SEASON' },
+    { name: 'Autopilot', category: 'TOPIC' },
+    { name: 'Tuning', category: 'TOPIC' },
+  ];
+  for (const row of tagRows) {
+    await db.insert(tags).values(row).onConflictDoNothing({ target: tags.name });
+  }
 
   // Pre-flight checklists (only seed when table is empty so Leader edits survive re-seed)
   const existingChecks = await db.select().from(preflightChecklistTemplates).limit(1);
@@ -213,7 +221,7 @@ if (isMain) {
     process.exit(1);
   }
   const { db, pool } = createDb(url);
-  seedDatabase(db, createStorageFromEnv())
+  seedDatabase(db, createStorageFromEnv(), { snapshot: snapshotFile })
     .then((res) => {
       console.log(`Seed complete. Leader account: ${res.leaderUsername}`);
       return pool.end();

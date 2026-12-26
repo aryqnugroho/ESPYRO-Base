@@ -1,4 +1,4 @@
-import { asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import {
   airframeSchema,
@@ -186,7 +186,12 @@ export function createSettingsRoutes(db: AppDatabase, requireAuth: MiddlewareHan
   });
   router.delete('/motors/:id', requireLeader, async (c) => {
     try {
-      const [item] = await db.delete(motors).where(eq(motors.id, c.req.param('id'))).returning({ id: motors.id });
+      const id = c.req.param('id');
+      // An archived airframe is hidden, so its default must not lock the part forever. Flights keep name snapshots.
+      const [item] = await db.transaction(async (tx) => {
+        await tx.update(airframes).set({ defaultMotorId: null }).where(and(eq(airframes.defaultMotorId, id), isNotNull(airframes.archivedAt)));
+        return tx.delete(motors).where(eq(motors.id, id)).returning({ id: motors.id });
+      });
       if (!item) return jsonError(c, 404, 'Motor tidak ditemukan.');
       return c.json({ ok: true, id: item.id });
     } catch (err) {
@@ -226,7 +231,11 @@ export function createSettingsRoutes(db: AppDatabase, requireAuth: MiddlewareHan
   });
   router.delete('/propellers/:id', requireLeader, async (c) => {
     try {
-      const [item] = await db.delete(propellers).where(eq(propellers.id, c.req.param('id'))).returning({ id: propellers.id });
+      const id = c.req.param('id');
+      const [item] = await db.transaction(async (tx) => {
+        await tx.update(airframes).set({ defaultPropellerId: null }).where(and(eq(airframes.defaultPropellerId, id), isNotNull(airframes.archivedAt)));
+        return tx.delete(propellers).where(eq(propellers.id, id)).returning({ id: propellers.id });
+      });
       if (!item) return jsonError(c, 404, 'Propeller tidak ditemukan.');
       return c.json({ ok: true, id: item.id });
     } catch (err) {

@@ -11,6 +11,7 @@ import { createApp } from '../src/app.js';
 import type { AppDatabase } from '../src/db/client.js';
 import * as schema from '../src/db/schema.js';
 import { seedDatabase } from '../src/db/seed.js';
+import { exportSnapshot, snapshotFile } from '../src/db/snapshot.js';
 import { createSubprocessLogParser } from '../src/services/logParserRunner.js';
 import { createLocalDiskStorage } from '../src/services/storage.js';
 import { lockDataDir } from './lockDataDir.js';
@@ -71,7 +72,10 @@ async function main() {
 
   const db = drizzle(client, { schema }) as unknown as AppDatabase;
   const storage = createLocalDiskStorage(storageDir);
-  const { leaderUsername } = await seedDatabase(db, storage);
+  const { leaderUsername } = await seedDatabase(db, storage, { snapshot: snapshotFile });
+  const saveSetup = () =>
+    exportSnapshot(db, snapshotFile).catch((err) => console.error('[dev:local] Setup not saved to seed file:', err));
+  await saveSetup();
 
   const app = createApp({
     db,
@@ -86,11 +90,19 @@ async function main() {
     }),
   });
 
-  const server = serve({ fetch: app.fetch, port }, (info) => {
+  // Every successful change rewrites the seed file, so nothing has to be run before moving to a server.
+  const fetch = async (req: Request, env: unknown) => {
+    const res = await app.fetch(req, env as object);
+    if (req.method !== 'GET' && res.ok) await saveSetup();
+    return res;
+  };
+
+  const server = serve({ fetch, port }, (info) => {
     console.log('');
     console.log(`ESPYRO Base LOCAL PREVIEW API (PGlite) listening on http://localhost:${info.port}`);
     console.log(`Data persisted at : ${dataDir}`);
     console.log(`Leader username   : ${leaderUsername}`);
+    console.log(`Setup saved to    : ${snapshotFile}`);
     console.log('Reset all data    : stop server, delete apps/api/tmp/pglite, run again.');
     console.log('');
   });

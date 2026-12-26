@@ -190,6 +190,8 @@ Semua perintah di bawah dijalankan dari folder `ESPYRO-Base`.
 
 Database memakai **PGlite** yang tersimpan di `apps/api/tmp/`. Migrasi dan seed berjalan otomatis.
 
+**Membawa data ke server.** Selama `dev:api:local` berjalan, setiap perubahan disalin ke `apps/api/seed-assets/master-data.json`: divisi, sub-tim, tag, motor, propeller, wahana, baterai, checklist, template, dan referensi. Commit file itu, lalu `db:seed` di server mengisinya kembali ke database yang masih kosong. Akun, catatan, flight log, dan lampiran tidak ikut. Jam terbang wahana dan siklus baterai ikut apa adanya, termasuk yang bertambah dari penerbangan uji.
+
 1. Pasang dependensi dan build package bersama (cukup sekali):
    ```bash
    pnpm install
