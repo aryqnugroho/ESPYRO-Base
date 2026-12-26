@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog, ModalFrame } from '../../components/ui/ConfirmDialog';
 import { Input, Select } from '../../components/ui/Input';
 
 export interface DivisionItem { id: string; name: string; code: string; sortOrder: number; isActive: boolean }
@@ -62,54 +62,6 @@ function extractTemplateHeadings(contentJson?: unknown[]): string {
     .map((block) => block.content as string)
     .filter(Boolean)
     .join(', ');
-}
-
-function ModalFrame({
-  open,
-  title,
-  onClose,
-  children,
-}: {
-  open: boolean;
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
-    if (open && !el.open) el.showModal();
-    if (!open && el.open) el.close();
-  }, [open]);
-
-  function handleBackdropClick(e: MouseEvent<HTMLDialogElement>) {
-    if (e.target === e.currentTarget) onClose();
-  }
-
-  return (
-    <dialog
-      ref={dialogRef}
-      onClose={onClose}
-      onClick={handleBackdropClick}
-      aria-label={title}
-      className="espyro-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] flex-col overflow-y-auto rounded-tile bg-surface p-0 text-body shadow-overlay open:flex"
-    >
-      <div className="flex items-center justify-between gap-3 px-6 pt-5">
-        <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">{title}</h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Tutup dialog"
-          className="key grid size-11 shrink-0 place-items-center rounded-full bg-strip text-hangar"
-        >
-          <X className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-        </button>
-      </div>
-      <div className="px-6 pt-4 pb-6">{children}</div>
-    </dialog>
-  );
 }
 
 export function SettingsEditDialog({
@@ -456,38 +408,30 @@ export function SettingsDeleteDialog({
 }) {
   const isArchive = Boolean(target?.isArchive);
   return (
-    <ModalFrame
-      open={target !== null}
-      title={target ? (isArchive ? `Arsipkan ${target.kindLabel}` : `Hapus ${target.kindLabel}`) : ''}
+    <ConfirmDialog
+      pending={pending}
       onClose={onClose}
-    >
-      {target && (
-        <div className="space-y-4">
-          <p className="text-sm leading-relaxed text-body">
-            {isArchive ? (
-              <>
-                Airframe <strong className="font-semibold text-ink">{target.name}</strong> akan diarsipkan dan
-                disembunyikan dari pilihan aktif. Riwayat flight log yang sudah tercatat tetap aman.
-              </>
-            ) : (
-              <>
-                Hapus permanen {target.kindLabel.toLowerCase()}{' '}
-                <strong className="font-semibold text-ink">{target.name}</strong>? Tindakan ini tidak dapat dibatalkan.
-                Jika data masih dipakai di catatan, penerbangan, atau airframe lain, sistem akan menolak penghapusan dan
-                Anda bisa menonaktifkannya saja.
-              </>
-            )}
-          </p>
-          <div className="flex flex-wrap justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={onClose} disabled={pending}>
-              Batal
-            </Button>
-            <Button variant="danger" loading={pending} onClick={() => onConfirm(target)}>
-              {isArchive ? 'Arsipkan' : 'Hapus'}
-            </Button>
-          </div>
-        </div>
-      )}
-    </ModalFrame>
+      request={
+        target && {
+          title: `${isArchive ? 'Arsipkan' : 'Hapus'} ${target.kindLabel}`,
+          body: isArchive ? (
+            <>
+              Airframe <strong className="font-semibold text-ink">{target.name}</strong> akan diarsipkan dan
+              disembunyikan dari pilihan aktif. Riwayat flight log yang sudah tercatat tetap aman.
+            </>
+          ) : (
+            <>
+              Hapus permanen {target.kindLabel.toLowerCase()}{' '}
+              <strong className="font-semibold text-ink">{target.name}</strong>? Tindakan ini tidak dapat dibatalkan.
+              Jika data masih dipakai di catatan, penerbangan, atau airframe lain, sistem akan menolak penghapusan dan
+              Anda bisa menonaktifkannya saja.
+            </>
+          ),
+          confirmLabel: isArchive ? 'Arsipkan' : 'Hapus',
+          danger: true,
+          onConfirm: () => onConfirm(target),
+        }
+      }
+    />
   );
 }

@@ -7,6 +7,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { BRAND_ASSETS } from '../../config/brandAssets';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog, type ConfirmRequest } from '../../components/ui/ConfirmDialog';
 import { DataPlate } from '../../components/ui/DataPlate';
 import { Banner } from '../../components/ui/Feedback';
 import { DetailSkeleton } from '../../components/ui/Skeletons';
@@ -64,6 +65,7 @@ export function BatteryDetailPage() {
   const [notes, setNotes] = useState('');
   const [manualCycle, setManualCycle] = useState(false);
   const [clientUuid, setClientUuid] = useState(() => crypto.randomUUID());
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
 
   const detailQ = useQuery({
@@ -140,6 +142,7 @@ export function BatteryDetailPage() {
       qc.invalidateQueries({ queryKey: ['batteries'] });
       navigate('/batteries');
     },
+    onError: (err) => setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Gagal mengarsipkan baterai.' }),
   });
 
   if (detailQ.isLoading) return <DetailSkeleton />;
@@ -199,9 +202,24 @@ export function BatteryDetailPage() {
               {isLeader && (
                 <Button
                   variant="ghost"
-                  onClick={() => {
-                    if (window.confirm(`Arsipkan baterai ${battery.packCode}?`)) archivePack.mutate();
-                  }}
+                  loading={archivePack.isPending}
+                  aria-haspopup="dialog"
+                  onClick={() =>
+                    setConfirm({
+                      title: 'Arsipkan Baterai',
+                      body: (
+                        <>
+                          Arsipkan baterai <strong className="font-semibold text-ink">{battery.packCode}</strong>?
+                        </>
+                      ),
+                      confirmLabel: 'Arsipkan',
+                      danger: true,
+                      onConfirm: () => {
+                        setConfirm(null);
+                        archivePack.mutate();
+                      },
+                    })
+                  }
                   icon={<Archive className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
                 >
                   Archive
@@ -431,6 +449,8 @@ export function BatteryDetailPage() {
           })}
         />
       </section>
+
+      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
     </div>
   );
 }

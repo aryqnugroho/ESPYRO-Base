@@ -5,6 +5,7 @@ import { canManageDivision, formatDurationMmSs, formatIndonesianDate } from '@es
 import { Archive, Download, Upload } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
+import { ConfirmDialog, type ConfirmRequest } from '../../components/ui/ConfirmDialog';
 import { DataPlate } from '../../components/ui/DataPlate';
 import { Banner } from '../../components/ui/Feedback';
 import { DetailSkeleton } from '../../components/ui/Skeletons';
@@ -36,6 +37,7 @@ export function FlightDetailPage() {
     enabled: Boolean(id),
   });
 
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [voltPost, setVoltPost] = useState('');
   const [airSec, setAirSec] = useState('');
   const [distM, setDistM] = useState('');
@@ -242,7 +244,24 @@ export function FlightDetailPage() {
               <Button
                 variant="ghost"
                 loading={archiveMut.isPending}
-                onClick={() => window.confirm(`Arsipkan ${flight.flightCode}? Log ini hilang dari daftar dan statistik tim.`) && archiveMut.mutate()}
+                aria-haspopup="dialog"
+                onClick={() =>
+                  setConfirm({
+                    title: 'Arsipkan Flight Log',
+                    body: (
+                      <>
+                        Arsipkan <strong className="font-semibold text-ink">{flight.flightCode}</strong>? Log ini hilang dari daftar dan
+                        statistik tim.
+                      </>
+                    ),
+                    confirmLabel: 'Arsipkan',
+                    danger: true,
+                    onConfirm: () => {
+                      setConfirm(null);
+                      archiveMut.mutate();
+                    },
+                  })
+                }
                 icon={<Archive className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
               >
                 Archive
@@ -251,6 +270,8 @@ export function FlightDetailPage() {
           </div>
         }
       />
+
+      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-12">
         <Tile

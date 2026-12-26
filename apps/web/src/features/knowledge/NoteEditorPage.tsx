@@ -8,6 +8,7 @@ import { BlockNoteView } from '@blocknote/mantine';
 import { canManageDivision, enumLabel, formatIndonesianDate } from '@espyro/shared';
 import { Archive, Download, HelpCircle, History, Paperclip, Plus, RotateCcw, Save, X } from 'lucide-react';
 import { Button, buttonClass } from '../../components/ui/Button';
+import { ConfirmDialog, type ConfirmRequest } from '../../components/ui/ConfirmDialog';
 import { Banner, EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { Loading } from '../../components/ui/Skeletons';
 import { Input } from '../../components/ui/Input';
@@ -126,6 +127,7 @@ export function NoteEditorPage() {
   const [showRevisions, setShowRevisions] = useState(false);
   const [conflictNote, setConflictNote] = useState<NoteDTO | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err' | 'warn'; text: string } | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [uploadingAttach, setUploadingAttach] = useState(false);
 
   const bootQ = useBootstrap();
@@ -575,7 +577,23 @@ export function NoteEditorPage() {
               <Button
                 variant="ghost"
                 loading={archiveMut.isPending}
-                onClick={() => window.confirm(`Arsipkan catatan "${note!.title}"?`) && archiveMut.mutate()}
+                aria-haspopup="dialog"
+                onClick={() =>
+                  setConfirm({
+                    title: 'Arsipkan Catatan',
+                    body: (
+                      <>
+                        Arsipkan catatan <strong className="font-semibold text-ink">{note!.title}</strong>?
+                      </>
+                    ),
+                    confirmLabel: 'Arsipkan',
+                    danger: true,
+                    onConfirm: () => {
+                      setConfirm(null);
+                      archiveMut.mutate();
+                    },
+                  })
+                }
                 icon={<Archive className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
               >
                 Archive Note
@@ -681,6 +699,8 @@ export function NoteEditorPage() {
           </div>
         </div>
       </dialog>
+
+      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
 
       {/* 409 Optimistic-Locking Conflict Modal */}
       <dialog

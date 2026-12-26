@@ -245,7 +245,7 @@ The palette, the logo and the yellow four-point star are the identity and do not
   - *Mobile:* `16px` gutter, no side menu. A white pill floating above the navigation holds `Tambah Blok` and Save. Tables with four or more columns scroll inside their own wrapper.
   - *Review actions:* `Set Draft` and `Set In Progress` are `subtle`, `Set Needs Review` `ghost`, `Set Verified` `primary`. On phones they form a 2 by 2 grid.
   - *Files:* images and attachments need a Bearer token. Load them through `resolveFileUrl` and `downloadFile`, never with a direct `/api` link.
-- **Dialog and drawer:** native `<dialog>` with `.espyro-dialog` and `showModal()`, which brings the focus trap, `Escape` and focus return.
+- **Dialog and drawer:** native `<dialog>` with `.espyro-dialog` and `showModal()`, which brings the focus trap, `Escape` and focus return. Every confirmation uses `ConfirmDialog` (`ui/ConfirmDialog.tsx`), never `window.confirm`. Its confirm button names the action, and is `danger` for archiving and deleting.
 - **Skeletons (`ui/Skeletons.tsx`):** each one mirrors the layout it replaces and is wrapped in `Loading`. On hangar or navy add `.skeleton-dark`. Never show a placeholder `0`, never delay data, and keep the previous list while a filter changes.
 - **`EmptyState`:** says what is missing and offers one next step. A failed request says so and offers `Coba Lagi`, never "belum ada data".
 - **`AuthFrame`:** the hangar panel with logo, large star and contours beside a white form, shared by Login and Register.

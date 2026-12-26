@@ -4,6 +4,7 @@ import { enumLabel, formatIndonesianDate, type AuthUserDTO, type UpdateUserRoleI
 import { Copy, Link2, Trash2, UserPlus } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog, type ConfirmRequest } from '../../components/ui/ConfirmDialog';
 import { CrewCard } from '../../components/ui/CrewCard';
 import { Banner } from '../../components/ui/Feedback';
 import { CardSkeletons } from '../../components/ui/Skeletons';
@@ -45,6 +46,7 @@ export function CrewPage() {
   const [maxUses, setMaxUses] = useState('1');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [showLeaderForm, setShowLeaderForm] = useState(false);
   const [leaderForm, setLeaderForm] = useState(EMPTY_LEADER);
   const setField = (key: keyof typeof EMPTY_LEADER, value: string) => setLeaderForm((prev) => ({ ...prev, [key]: value }));
@@ -140,31 +142,57 @@ export function CrewPage() {
     e.preventDefault();
     setFeedback(null);
     const former = leaderOf(leaderForm.divisionId);
-    if (former && !window.confirm(`${former.fullName} masih memimpin divisi ini dan akan turun menjadi Member. Lanjutkan?`)) return;
-    createLeader.mutate();
+    if (!former) {
+      createLeader.mutate();
+      return;
+    }
+    askFirst(
+      'Ganti Division Leader',
+      `${former.fullName} masih memimpin divisi ini dan akan turun menjadi Member. Lanjutkan?`,
+      'Buat Akun',
+      () => createLeader.mutate(),
+    );
+  }
+
+  function askFirst(title: string, body: string, confirmLabel: string, run: () => void) {
+    setConfirm({
+      title,
+      body,
+      confirmLabel,
+      onConfirm: () => {
+        setConfirm(null);
+        run();
+      },
+    });
   }
 
   /** `choice` is MEMBER, LEADER, or the id of the division to lead. */
   function handleRoleChange(member: AuthUserDTO, choice: string) {
     setFeedback(null);
     if (choice === 'LEADER') {
-      if (window.confirm(`Serahkan jabatan Leader ke ${member.fullName}? Akun Anda akan turun menjadi Member.`)) {
-        changeRole.mutate({ id: member.id, next: { role: 'LEADER' } });
-      }
+      askFirst(
+        'Serahkan Jabatan Leader',
+        `Serahkan jabatan Leader ke ${member.fullName}? Akun Anda akan turun menjadi Member.`,
+        'Serahkan',
+        () => changeRole.mutate({ id: member.id, next: { role: 'LEADER' } }),
+      );
       return;
     }
     if (choice === 'MEMBER') {
-      if (window.confirm(`Turunkan ${member.fullName} menjadi Member? Divisi ${member.divisionName} tidak punya ketua sampai Anda menunjuk yang baru.`)) {
-        changeRole.mutate({ id: member.id, next: { role: 'MEMBER' } });
-      }
+      askFirst(
+        'Turunkan Menjadi Member',
+        `Turunkan ${member.fullName} menjadi Member? Divisi ${member.divisionName} tidak punya ketua sampai Anda menunjuk yang baru.`,
+        'Turunkan',
+        () => changeRole.mutate({ id: member.id, next: { role: 'MEMBER' } }),
+      );
       return;
     }
     const former = leaderOf(choice);
     const name = divisions.find((d) => d.id === choice)?.name;
     const note = former ? ` ${former.fullName} akan turun menjadi Member.` : '';
-    if (window.confirm(`Tunjuk ${member.fullName} sebagai Division Leader ${name}?${note}`)) {
-      changeRole.mutate({ id: member.id, next: { role: 'DIVISION_LEADER', divisionId: choice } });
-    }
+    askFirst('Tunjuk Division Leader', `Tunjuk ${member.fullName} sebagai Division Leader ${name}?${note}`, 'Tunjuk', () =>
+      changeRole.mutate({ id: member.id, next: { role: 'DIVISION_LEADER', divisionId: choice } }),
+    );
   }
 
   return (
@@ -398,6 +426,8 @@ export function CrewPage() {
             </div>
           </section>
       )}
+
+      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
     </div>
   );
 }
