@@ -57,7 +57,9 @@ export const airframeSchema = z.object({
 export const checklistTemplateSchema = z.object({
   divisionId: z.string().uuid().nullable().optional(),
   label: z.string().trim().min(1).max(200),
+  section: z.string().trim().max(60).default(''),
   sortOrder: z.coerce.number().int().min(0).default(0),
+  isRequired: z.boolean().default(true),
   isActive: z.boolean().default(true),
 });
 
@@ -117,6 +119,7 @@ export const createBatteryLogSchema = z.object({
 export const preflightChecklistEntrySchema = z.object({
   label: z.string().min(1),
   checked: z.boolean(),
+  required: z.boolean().default(true),
 });
 
 export const preflightSchema = z.object({

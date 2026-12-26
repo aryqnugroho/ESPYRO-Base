@@ -105,7 +105,8 @@ export function SettingsPage() {
   const [propName, setPropName] = useState(''); const [propDia, setPropDia] = useState(''); const [propPitch, setPropPitch] = useState('');
   const [afCode, setAfCode] = useState(''); const [afName, setAfName] = useState(''); const [afDiv, setAfDiv] = useState('');
   const [afMotor, setAfMotor] = useState(''); const [afProp, setAfProp] = useState('');
-  const [chkLabel, setChkLabel] = useState(''); const [chkDiv, setChkDiv] = useState(''); const [chkOrder, setChkOrder] = useState('1');
+  const [chkLabel, setChkLabel] = useState(''); const [chkDiv, setChkDiv] = useState(''); const [chkOrder, setChkOrder] = useState('');
+  const [chkSection, setChkSection] = useState(''); const [chkRequired, setChkRequired] = useState('yes');
   const [tplName, setTplName] = useState(''); const [tplDesc, setTplDesc] = useState(''); const [tplSections, setTplSections] = useState('Tujuan, Konfigurasi, Hasil, Kesimpulan');
   const [catName, setCatName] = useState(''); const [catDesc, setCatDesc] = useState('');
 
@@ -245,10 +246,17 @@ export function SettingsPage() {
     mutate.mutate({
       path: '/settings/checklists',
       method: 'POST',
-      body: { label: chkLabel, divisionId: chkDiv || null, sortOrder: Number(chkOrder) || 0 },
+      body: {
+        label: chkLabel,
+        section: chkSection,
+        isRequired: chkRequired === 'yes',
+        divisionId: chkDiv || null,
+        // Blank means last
+        sortOrder: chkOrder ? Number(chkOrder) : Math.max(0, ...(checksQ.data?.items ?? []).map((i) => i.sortOrder)) + 1,
+      },
       successText: 'Item checklist ditambahkan.',
     });
-    setChkLabel('');
+    setChkLabel(''); setChkOrder('');
   }
   function submitTemplate(e: FormEvent) {
     e.preventDefault();
@@ -533,11 +541,21 @@ export function SettingsPage() {
             <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-hangar">Pre-Flight Checklist Builder</h2>
             <form onSubmit={submitChecklist} className="panel grid grid-cols-1 items-end gap-3 p-5 sm:grid-cols-4">
               <div className="sm:col-span-2"><Input id="chk-label" label="Item Checklist" required placeholder="cth. Cek CG pesawat sesuai tanda sayap" value={chkLabel} onChange={(e) => setChkLabel(e.target.value)} /></div>
-              <Select id="chk-div" label="Divisi" value={chkDiv} onChange={(e) => setChkDiv(e.target.value)}>
-                <option value="">Global (Semua Divisi)</option>
-                {activeDivs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              <div className="sm:col-span-2"><Input id="chk-section" label="Kelompok" list="chk-sections" placeholder="cth. Elektrik" value={chkSection} onChange={(e) => setChkSection(e.target.value)} /></div>
+              <div className="sm:col-span-2">
+                <Select id="chk-div" label="Divisi" value={chkDiv} onChange={(e) => setChkDiv(e.target.value)}>
+                  <option value="">Global (Semua Divisi)</option>
+                  {activeDivs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </Select>
+              </div>
+              <Select id="chk-required" label="Sifat" value={chkRequired} onChange={(e) => setChkRequired(e.target.value)}>
+                <option value="yes">Wajib</option>
+                <option value="no">Opsional</option>
               </Select>
-              <Input id="chk-order" label="Urutan" type="number" min={0} value={chkOrder} onChange={(e) => setChkOrder(e.target.value)} />
+              <Input id="chk-order" label="Urutan" type="number" min={0} placeholder="Paling akhir" value={chkOrder} onChange={(e) => setChkOrder(e.target.value)} />
+              <datalist id="chk-sections">
+                {[...new Set((checksQ.data?.items ?? []).map((i) => i.section).filter(Boolean))].map((s) => <option key={s} value={s} />)}
+              </datalist>
               <div className="sm:col-span-4"><Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4 shrink-0" strokeWidth={1.5} />}>Add Checklist Item</Button></div>
             </form>
             <Logbook
@@ -548,7 +566,10 @@ export function SettingsPage() {
                 cells: [
                   <span key="o" className="tabular-nums">{item.sortOrder}</span>,
                   item.divisionId ? (divMap.get(item.divisionId) ?? 'Divisi') : 'Semua divisi',
-                  item.label,
+                  <div key="l" className="min-w-0">
+                    <div>{item.label}</div>
+                    <div className="text-[13px] text-muted">{[item.section, !item.isRequired && 'Opsional'].filter(Boolean).join(', ')}</div>
+                  </div>,
                   <ActiveState key="st" active={item.isActive} />,
                   rowActions(
                     item.label,

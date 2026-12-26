@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { createApp } from '../app.js';
 import type { AppDatabase } from '../db/client.js';
 import { batteries } from '../db/schema.js';
-import { addFleet, createTestApp, loginAsLeader, registerMember } from './testHelper.js';
+import { addFleet, CHECKED, createTestApp, loginAsLeader, registerMember } from './testHelper.js';
 
 describe('M6: Dashboard KPIs, Leader review queue, and offline idempotency', () => {
   let app: ReturnType<typeof createApp>;
@@ -37,6 +37,7 @@ describe('M6: Dashboard KPIs, Leader review queue, and offline idempotency', () 
         missionTitle: 'Offline Endurance Test',
         flightDate: '2026-12-24',
         voltagePreTakeoff: 25.0,
+        preflightChecklist: CHECKED,
       }),
     });
     const pre1Body = (await pre1.json()) as { flight: { id: string } };

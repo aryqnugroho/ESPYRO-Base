@@ -263,7 +263,9 @@ export const preflightChecklistTemplates = pgTable('preflight_checklist_template
   id: uuid('id').defaultRandom().primaryKey(),
   divisionId: uuid('division_id').references(() => divisions.id), // null = global
   label: text('label').notNull(),
+  section: text('section').notNull().default(''),
   sortOrder: integer('sort_order').notNull().default(0),
+  isRequired: boolean('is_required').notNull().default(true), // a flight cannot start while one is unchecked
   isActive: boolean('is_active').notNull().default(true),
 });
 

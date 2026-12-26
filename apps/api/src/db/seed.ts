@@ -2,6 +2,7 @@ import { eq, inArray, or } from 'drizzle-orm';
 import type { StudyProgram } from '@espyro/shared';
 import { hashPassword } from '../lib/crypto.js';
 import { createStorageFromEnv, type ObjectStorage } from '../services/storage.js';
+import { defaultChecklist, OLD_CHECKLIST_LABELS } from './checklist.js';
 import { createDb, type AppDatabase } from './client.js';
 import {
   divisions,
@@ -87,8 +88,8 @@ export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts
   }
   const allDivs = await db.select().from(divisions);
   const divByCode = new Map(allDivs.map((d) => [d.code, d]));
-  const lela = divByCode.get('LELA')!;
-  const fw = divByCode.get('FW')!;
+  const lela = divByCode.get('LELA');
+  const fw = divByCode.get('FW');
 
   // Subteams
   const subteamNames = ['Mechanical', 'Electrical', 'Programming', 'Official'];
@@ -106,16 +107,14 @@ export async function seedDatabase(db: AppDatabase, storage: ObjectStorage, opts
     await db.insert(tags).values(row).onConflictDoNothing({ target: tags.name });
   }
 
-  // Pre-flight checklists (only seed when table is empty so Leader edits survive re-seed)
-  const existingChecks = await db.select().from(preflightChecklistTemplates).limit(1);
-  if (existingChecks.length === 0) {
-    await db.insert(preflightChecklistTemplates).values([
-      { divisionId: null, label: 'Kunci spar sayap, kontrol permukaan, dan clevis aman', sortOrder: 1 },
-      { divisionId: null, label: 'Telemetri GCS terhubung, 3D GPS fix & RSSI/LQ normal', sortOrder: 2 },
-      { divisionId: null, label: 'Cek arah deflect aileron/elevator/rudder (FBWA test)', sortOrder: 3 },
-      { divisionId: lela.id, label: 'Pitot tube terbuka & kalibrasi airspeed sensor diverifikasi', sortOrder: 4 },
-      { divisionId: fw.id, label: 'Mekanisme payload dropping dicoba manual & terkunci rapat', sortOrder: 4 },
-    ]);
+  // Pre-flight checklist: written into an empty table or over the old placeholders, so Leader edits survive re-seed.
+  const existingChecks = await db.select().from(preflightChecklistTemplates);
+  const outdated = existingChecks.filter((c) => OLD_CHECKLIST_LABELS.includes(c.label)).map((c) => c.id);
+  if (existingChecks.length === 0 || outdated.length > 0) {
+    await db.transaction(async (tx) => {
+      if (outdated.length) await tx.delete(preflightChecklistTemplates).where(inArray(preflightChecklistTemplates.id, outdated));
+      await tx.insert(preflightChecklistTemplates).values(defaultChecklist({ LELA: lela?.id, FW: fw?.id }));
+    });
   }
 
   // Note templates

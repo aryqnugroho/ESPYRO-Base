@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AppDatabase } from '../db/client.js';
 import { divisions, users } from '../db/schema.js';
-import { addFleet, createTestApp, loginAsLeader, registerMember } from './testHelper.js';
+import { addFleet, CHECKED, createTestApp, loginAsLeader, registerMember } from './testHelper.js';
 
 const PASSWORD = 'KetuaDivisi1!';
 
@@ -88,6 +88,7 @@ describe('Leader, Division Leader and Member rights', () => {
         missionTitle: code,
         flightDate: '2026-12-25',
         voltagePreTakeoff: 24,
+        preflightChecklist: CHECKED,
       });
       flightIds[code] = pre.body.flight.id;
     }

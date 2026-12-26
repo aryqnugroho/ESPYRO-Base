@@ -112,6 +112,9 @@ export async function registerMember(
   return body;
 }
 
+/** A finished checklist: the API refuses a pre-flight without one. */
+export const CHECKED = [{ label: 'Checklist uji', checked: true }];
+
 /** The seed ships no airframe or battery, so flight tests bring their own. */
 export async function addFleet(db: AppDatabase, divisionCode = 'FW') {
   const [division] = await db.select().from(schema.divisions).where(eq(schema.divisions.code, divisionCode));

@@ -44,7 +44,9 @@ describe('Knowledge seed', () => {
       detail.note.contentJson.filter((b) => b.type === 'image').forEach((b) => urls.add(b.props!.url!));
       detail.attachments.forEach((a) => urls.add(a.url));
     }
-    expect(urls.size).toBe(readdirSync(join(process.cwd(), 'seed-assets')).length);
+    // master-data.json is the team setup dev:local saves next to the note assets.
+    const assets = readdirSync(join(process.cwd(), 'seed-assets')).filter((f) => !f.endsWith('.json'));
+    expect(urls.size).toBe(assets.length);
     for (const url of urls) {
       const res = await app.request(url, auth(accessToken));
       expect(res.status, url).toBe(200);
@@ -149,7 +151,8 @@ describe('Migration 0003 and the real Leader account', () => {
     `);
     const oldId = (await client.query<{ id: string }>('SELECT id FROM users')).rows[0]!.id;
 
-    await runMigration(client, migrationFiles.find((f) => f.startsWith('0003'))!);
+    // The seed always runs after every migration.
+    for (const f of migrationFiles.filter((f) => f >= '0003')) await runMigration(client, f);
     const db = drizzle(client, { schema }) as unknown as AppDatabase;
     const storage = createLocalDiskStorage(mkdtempSync(join(tmpdir(), 'espyro-seed-')));
     await seedDatabase(db, storage, { leaderPassword: 'Pertama123' });

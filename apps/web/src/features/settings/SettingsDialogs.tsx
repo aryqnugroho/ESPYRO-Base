@@ -14,7 +14,7 @@ export interface AirframeItem {
   defaultPropellerId: string | null; defaultPropellerName: string | null;
   status: 'OPERATIONAL' | 'MAINTENANCE' | 'RETIRED';
 }
-export interface ChecklistItemRecord { id: string; divisionId: string | null; label: string; sortOrder: number; isActive: boolean }
+export interface ChecklistItemRecord { id: string; divisionId: string | null; label: string; section: string; sortOrder: number; isRequired: boolean; isActive: boolean }
 export interface NoteTemplateItem { id: string; name: string; description: string; contentJson?: unknown[]; isActive: boolean }
 export interface RefCategoryItem { id: string; name: string; description: string; sortOrder: number; isActive: boolean }
 
@@ -93,6 +93,8 @@ export function SettingsEditDialog({
   const [specB, setSpecB] = useState('');
   const [description, setDescription] = useState('');
   const [sections, setSections] = useState('');
+  const [section, setSection] = useState('');
+  const [required, setRequired] = useState('yes');
 
   useEffect(() => {
     if (!target) return;
@@ -141,6 +143,8 @@ export function SettingsEditDialog({
         break;
       case 'checklist':
         setName(target.item.label);
+        setSection(target.item.section);
+        setRequired(target.item.isRequired ? 'yes' : 'no');
         setDivisionId(target.item.divisionId ?? '');
         setSortOrder(String(target.item.sortOrder));
         break;
@@ -218,7 +222,7 @@ export function SettingsEditDialog({
       case 'checklist':
         onSave(
           `/settings/checklists/${target.item.id}`,
-          { label: name, divisionId: divisionId || null, sortOrder: Number(sortOrder) || 0 },
+          { label: name, section, isRequired: required === 'yes', divisionId: divisionId || null, sortOrder: Number(sortOrder) || 0 },
           'Item checklist diperbarui.',
         );
         break;
@@ -345,6 +349,15 @@ export function SettingsEditDialog({
           {target.kind === 'checklist' && (
             <>
               <Input id="edit-chk-label" label="Item Checklist" required value={name} onChange={(e) => setName(e.target.value)} />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <Input id="edit-chk-section" label="Kelompok" list="chk-sections" value={section} onChange={(e) => setSection(e.target.value)} />
+                </div>
+                <Select id="edit-chk-required" label="Sifat" value={required} onChange={(e) => setRequired(e.target.value)}>
+                  <option value="yes">Wajib</option>
+                  <option value="no">Opsional</option>
+                </Select>
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
                   <Select id="edit-chk-div" label="Divisi" value={divisionId} onChange={(e) => setDivisionId(e.target.value)}>

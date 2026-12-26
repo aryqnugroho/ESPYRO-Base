@@ -17,7 +17,8 @@ export interface BootstrapPayload {
     defaultPropellerId: string | null;
     status: string;
   }[];
-  checklists: { id: string; divisionId: string | null; label: string; sortOrder: number; isActive: boolean }[];
+  // section and isRequired are missing from a cache written before checklists had groups
+  checklists: { id: string; divisionId: string | null; label: string; section?: string; sortOrder: number; isRequired?: boolean; isActive: boolean }[];
   batteries: { id: string; packCode: string; cellConfig: string; chargeState: string; healthStatus: string }[];
   noteTemplates: { id: string; name: string; description: string; contentJson: unknown[]; isActive: boolean }[];
   referenceCategories: { id: string; name: string; description: string; isActive: boolean }[];

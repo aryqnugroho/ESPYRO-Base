@@ -52,6 +52,7 @@ export function PreFlightPage() {
 
   function handleAirframeChange(nextId: string) {
     setAirframeId(nextId);
+    setCheckedMap({}); // another airframe means the checks start over
     const next = airframes.find((a) => a.id === nextId);
     if (next) {
       setMotorId(next.defaultMotorId ?? '');
@@ -62,7 +63,16 @@ export function PreFlightPage() {
   const checklistItems = (bootQ.data?.checklists ?? []).filter(
     (c) => c.isActive && (c.divisionId === null || c.divisionId === selectedAirframe?.divisionId),
   );
-  const checkedCount = checklistItems.filter((c) => checkedMap[c.id]).length;
+  const requiredItems = checklistItems.filter((c) => c.isRequired !== false);
+  const checkedCount = requiredItems.filter((c) => checkedMap[c.id]).length;
+  const missingCount = requiredItems.length - checkedCount;
+  // Numbered in the order they are shown, group by group
+  const groups = new Map<string, typeof checklistItems>();
+  for (const item of checklistItems) {
+    const section = item.section || 'Lainnya';
+    groups.set(section, [...(groups.get(section) ?? []), item]);
+  }
+  const numberOf = new Map([...groups.values()].flat().map((c, i) => [c.id, i + 1]));
 
   const submit = useMutation({
     mutationFn: async () => {
@@ -75,7 +85,11 @@ export function PreFlightPage() {
         missionTitle,
         flightDate,
         voltagePreTakeoff: Number(voltagePre),
-        preflightChecklist: checklistItems.map((c) => ({ label: c.label, checked: Boolean(checkedMap[c.id]) })),
+        preflightChecklist: [...groups.values()].flat().map((c) => ({
+          label: c.label,
+          checked: Boolean(checkedMap[c.id]),
+          required: c.isRequired !== false,
+        })),
         flightNotes,
       };
       try {
@@ -118,7 +132,7 @@ export function PreFlightPage() {
     <div className="content-enter space-y-6">
       <PageHeader
         title="Pre-Flight Session"
-        description="Isi misi dan komponen, lalu centang checklist sebelum terbang."
+        description="Isi misi dan komponen, lalu selesaikan checklist. Sesi baru bisa dimulai setelah semua item wajib dicentang."
         breadcrumb={
           <PageBreadcrumb
             fallbackTo="/flights"
@@ -156,16 +170,9 @@ export function PreFlightPage() {
           }
         />
       ) : (
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
         {/* Left: Mission & Hardware Setup */}
         <section className="panel space-y-5 p-5 sm:p-6 lg:col-span-7">
-          {error && (
-            <Banner tone="err">{error}</Banner>
-          )}
-          {offlineSaved && (
-            <Banner tone="warn">{offlineSaved}</Banner>
-          )}
-
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
               id="pf-title"
@@ -238,29 +245,25 @@ export function PreFlightPage() {
             value={flightNotes}
             onChange={(e) => setFlightNotes(e.target.value)}
           />
-
-          <Button type="submit" variant="primary" loading={submit.isPending} className="w-full sm:w-auto">
-            Start Pre-Flight Session
-          </Button>
         </section>
 
-        {/* Right: Sticky Dynamic Pre-Flight Checklist */}
-        <aside aria-label="Pre-Flight Checklist" className="space-y-3 lg:sticky lg:top-[calc(5.5rem+var(--strip-h,0rem))] lg:col-span-5">
+        {/* Right: Dynamic Pre-Flight Checklist */}
+        <aside aria-label="Pre-Flight Checklist" className="space-y-3 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
           <Tile
             tone="hangar"
             contours
             label="Pre-Flight Checklist"
             figure={
-              <span role="status">
-                {checkedCount} / {checklistItems.length}
+              <span>
+                {checkedCount} / {requiredItems.length}
               </span>
             }
-            unit="selesai"
+            unit="item wajib"
             large
           >
-            {/* One segment per item, so the length shows how much is left */}
-            <div aria-hidden="true" className="mt-5 flex gap-1.5">
-              {checklistItems.map((c, i) => (
+            {/* One segment per required item, so the length shows how much is left */}
+            <div aria-hidden="true" className="mt-5 flex gap-0.5">
+              {requiredItems.map((c, i) => (
                 <span key={c.id} className="h-2 flex-1 overflow-hidden rounded-full bg-navy">
                   <span
                     className={`block h-full origin-left rounded-full bg-signal transition-transform duration-300 ease-out ${i < checkedCount ? '' : 'scale-x-0'}`}
@@ -268,30 +271,69 @@ export function PreFlightPage() {
                 </span>
               ))}
             </div>
-            {checklistItems.length > 0 && checkedCount === checklistItems.length && (
+            {requiredItems.length > 0 && missingCount === 0 && (
               <Star size={36} className="star-land absolute top-5 right-5 text-signal sm:top-6 sm:right-6" />
             )}
           </Tile>
-          <div className="panel divide-y divide-chart/60 overflow-hidden">
+          <div className="panel overflow-hidden">
             {checklistItems.length === 0 ? (
               <p className="px-5 py-4 text-sm text-muted">Belum ada item checklist aktif untuk divisi ini.</p>
             ) : (
-              checklistItems.map((c) => (
-                <label
-                  key={c.id}
-                  className="flex min-h-12 cursor-pointer items-center gap-3.5 px-5 py-3.5 transition-colors duration-150 hover:bg-paper"
-                >
-                  <input
-                    type="checkbox"
-                    checked={Boolean(checkedMap[c.id])}
-                    onChange={(e) => setCheckedMap((prev) => ({ ...prev, [c.id]: e.target.checked }))}
-                  />
-                  <span className={`text-sm transition-colors duration-150 ${checkedMap[c.id] ? 'text-muted' : 'text-ink'}`}>{c.label}</span>
-                </label>
+              [...groups].map(([section, items]) => (
+                <section key={section}>
+                  <h2 className="flex items-baseline justify-between gap-3 bg-strip px-5 py-2.5 font-display text-sm font-semibold text-hangar">
+                    {section}
+                    <span className="font-sans font-medium tabular-nums text-body">
+                      {items.filter((c) => checkedMap[c.id]).length} / {items.length}
+                    </span>
+                  </h2>
+                  <div className="divide-y divide-chart/60">
+                    {items.map((c) => (
+                      <label
+                        key={c.id}
+                        className="flex min-h-12 cursor-pointer items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-paper"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={Boolean(checkedMap[c.id])}
+                          onChange={(e) => setCheckedMap((prev) => ({ ...prev, [c.id]: e.target.checked }))}
+                        />
+                        <span className="w-6 shrink-0 text-right text-sm tabular-nums text-muted">{numberOf.get(c.id)}.</span>
+                        <span className={`min-w-0 text-sm transition-colors duration-150 ${checkedMap[c.id] ? 'text-muted' : 'text-ink'}`}>
+                          {c.label}
+                          {c.isRequired === false && <span className="block text-[13px] text-muted">Opsional</span>}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </section>
               ))
             )}
           </div>
         </aside>
+
+        {/* After the checklist on a phone, under the form on desktop, where it stays in view */}
+        <div className="panel space-y-3 p-5 sm:p-6 lg:sticky lg:top-[calc(5.5rem+var(--strip-h,0rem))] lg:col-span-7">
+          {error && (
+            <Banner tone="err">{error}</Banner>
+          )}
+          {offlineSaved && (
+            <Banner tone="warn">{offlineSaved}</Banner>
+          )}
+          <p id="pf-gate" role="status" className="text-sm text-body">
+            {missingCount > 0 ? `Masih ${missingCount} item wajib yang belum dicentang.` : 'Checklist wajib lengkap. Siap terbang.'}
+          </p>
+          <Button
+            type="submit"
+            variant="primary"
+            loading={submit.isPending}
+            disabled={missingCount > 0}
+            aria-describedby="pf-gate"
+            className="w-full sm:w-auto"
+          >
+            Start Pre-Flight Session
+          </Button>
+        </div>
       </form>
       )}
     </div>

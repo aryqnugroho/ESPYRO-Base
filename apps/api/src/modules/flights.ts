@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { canManageDivision, completeFlightSchema, preflightSchema, updateFlightSchema } from '@espyro/shared';
 import type { AppDatabase } from '../db/client.js';
@@ -9,6 +9,7 @@ import {
   divisions,
   flightLogs,
   motors,
+  preflightChecklistTemplates,
   propellers,
   users,
 } from '../db/schema.js';
@@ -92,7 +93,7 @@ export function createFlightRoutes(
       }
     }
 
-    let result: { error?: string; flight?: typeof flightLogs.$inferSelect } | null = null;
+    let result: { error?: string; status?: 400; flight?: typeof flightLogs.$inferSelect } | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         result = await db.transaction(async (tx) => {
@@ -109,6 +110,23 @@ export function createFlightRoutes(
             .where(and(eq(batteries.id, input.batteryId), isNull(batteries.archivedAt)))
             .limit(1);
           if (!pack) return { error: 'Baterai tidak ditemukan.' as const };
+
+          // Items are not re-matched by label: an offline record must still sync after the list is edited.
+          const [needsList] = await tx
+            .select({ id: preflightChecklistTemplates.id })
+            .from(preflightChecklistTemplates)
+            .where(
+              and(
+                eq(preflightChecklistTemplates.isActive, true),
+                eq(preflightChecklistTemplates.isRequired, true),
+                or(isNull(preflightChecklistTemplates.divisionId), eq(preflightChecklistTemplates.divisionId, af.divisionId)),
+              ),
+            )
+            .limit(1);
+          const required = input.preflightChecklist.filter((item) => item.required);
+          if (required.some((item) => !item.checked) || (needsList && required.length === 0)) {
+            return { error: 'Checklist wajib belum lengkap.' as const, status: 400 as const };
+          }
 
           const motorId = input.motorId ?? af.defaultMotorId;
           const propId = input.propellerId ?? af.defaultPropellerId;
@@ -169,7 +187,7 @@ export function createFlightRoutes(
       }
     }
 
-    if (!result || 'error' in result) return jsonError(c, 404, result?.error ?? 'Data tidak ditemukan.');
+    if (!result || 'error' in result) return jsonError(c, result?.status ?? 404, result?.error ?? 'Data tidak ditemukan.');
     return c.json({ ok: true, idempotent: false, flight: serializeFlight(result.flight!) }, 201);
   });
 

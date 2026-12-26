@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { addFleet, createTestApp, loginAsLeader } from './testHelper.js';
+import { addFleet, CHECKED, createTestApp, loginAsLeader } from './testHelper.js';
 
 describe('Performance, concurrency, and security integrity hardening', () => {
   const cleanups: (() => Promise<void>)[] = [];
@@ -25,7 +25,7 @@ describe('Performance, concurrency, and security integrity hardening', () => {
         missionTitle: 'Race Test',
         flightDate: '2026-12-25',
         voltagePreTakeoff: 25.1,
-        preflightChecklist: [],
+        preflightChecklist: CHECKED,
       }),
     });
     expect(preRes.status).toBe(201);
