@@ -52,7 +52,6 @@ export function FlightDetailPage() {
   const [droppingNotes, setDroppingNotes] = useState('');
   const [flightNotes, setFlightNotes] = useState('');
   const [dataSource, setDataSource] = useState<'MANUAL' | 'BIN_PARSED' | 'TLOG_PARSED'>('MANUAL');
-  const [parsedFields, setParsedFields] = useState<Set<string>>(new Set());
   const [overrideFields, setOverrideFields] = useState<Set<string>>(new Set());
   const [warnings, setWarnings] = useState<string[]>([]);
   const [rawLogKey, setRawLogKey] = useState<string | null>(null);
@@ -85,15 +84,15 @@ export function FlightDetailPage() {
     setRawLogSize(f.rawLogSizeBytes);
   }, [flightQ.data]);
 
-  function fieldTag(key: string): FieldState {
+  function fieldTag(key: string, value: string): FieldState {
     if (overrideFields.has(key)) return 'MANUAL_OVERRIDE';
-    if (parsedFields.has(key) || (dataSource !== 'MANUAL' && !overrideFields.has(key))) return 'AUTO_PARSED';
-    return 'MANUAL';
+    // A blank field means the log had no such data, so nothing was filled in.
+    return dataSource !== 'MANUAL' && value !== '' ? 'AUTO_PARSED' : 'MANUAL';
   }
 
   function trackEdit(key: string, setter: (v: string) => void, val: string) {
     setter(val);
-    if (parsedFields.has(key) || dataSource !== 'MANUAL') {
+    if (dataSource !== 'MANUAL') {
       setOverrideFields((prev) => new Set(prev).add(key));
     }
   }
@@ -114,26 +113,37 @@ export function FlightDetailPage() {
       setRawLogKey(res.storageKey);
       setRawLogName(res.fileName);
       setRawLogSize(res.fileSizeBytes);
-      setDataSource(res.dataSource);
       setWarnings(res.warnings);
 
-      const filled = new Set<string>();
-      if (res.parsedMetrics) {
-        const m = res.parsedMetrics;
-        if (m.voltage_post_landing !== null) { setVoltPost(fmtNum(m.voltage_post_landing, 2)); filled.add('voltage_post_landing'); }
-        if (m.time_on_air_sec !== null) { setAirSec(fmtNum(m.time_on_air_sec, 0)); filled.add('time_on_air_sec'); }
-        if (m.total_distance_m !== null) { setDistM(fmtNum(m.total_distance_m, 1)); filled.add('total_distance_m'); }
-        if (m.max_range_m !== null) { setMaxRangeM(fmtNum(m.max_range_m, 1)); filled.add('max_range_m'); }
-        if (m.power_consumed_mah !== null) { setMah(fmtNum(m.power_consumed_mah, 0)); filled.add('power_consumed_mah'); }
-        if (m.max_altitude_m !== null) { setMaxAlt(fmtNum(m.max_altitude_m, 1)); filled.add('max_altitude_m'); }
-        if (m.avg_speed_ms !== null) { setAvgSpd(fmtNum(m.avg_speed_ms, 1)); filled.add('avg_speed_ms'); }
-        if (m.max_speed_ms !== null) { setMaxSpd(fmtNum(m.max_speed_ms, 1)); filled.add('max_speed_ms'); }
-        if (m.rssi_min !== null) { setRssiMin(fmtNum(m.rssi_min, 0)); filled.add('rssi_min'); }
-        if (m.lq_min !== null) { setLqMin(fmtNum(m.lq_min, 0)); filled.add('lq_min'); }
+      const m = res.parsedMetrics;
+      if (!m || res.dataSource === 'MANUAL') {
+        setFeedback({
+          tone: 'err',
+          text: `File ${res.fileName} tersimpan, tapi isinya tidak terbaca. Lihat keterangan di bagian upload, atau isi angkanya manual.`,
+        });
+        return;
       }
-      setParsedFields(filled);
-      setOverrideFields(new Set());
-      setFeedback({ tone: 'ok', text: `Log ${res.fileName} berhasil diunggah (${res.dataSource}). Periksa mAh sebelum simpan.` });
+
+      const typed = new Set<string>();
+      const fill = (key: keyof typeof m, digits: number, current: string, setter: (v: string) => void) => {
+        if (m[key] !== null) setter(fmtNum(m[key], digits));
+        // No reading in this log: keep what a person typed, drop what an earlier log filled in.
+        else if (current !== '' && fieldTag(key, current) !== 'AUTO_PARSED') typed.add(key);
+        else setter('');
+      };
+      fill('voltage_post_landing', 2, voltPost, setVoltPost);
+      fill('time_on_air_sec', 0, airSec, setAirSec);
+      fill('total_distance_m', 1, distM, setDistM);
+      fill('max_range_m', 1, maxRangeM, setMaxRangeM);
+      fill('power_consumed_mah', 0, mah, setMah);
+      fill('max_altitude_m', 1, maxAlt, setMaxAlt);
+      fill('avg_speed_ms', 1, avgSpd, setAvgSpd);
+      fill('max_speed_ms', 1, maxSpd, setMaxSpd);
+      fill('rssi_min', 0, rssiMin, setRssiMin);
+      fill('lq_min', 0, lqMin, setLqMin);
+      setDataSource(res.dataSource);
+      setOverrideFields(typed);
+      setFeedback({ tone: 'ok', text: `Log ${res.fileName} terbaca dan form sudah terisi. Periksa angkanya, lalu simpan.` });
     } catch (err) {
       setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Upload log gagal.' });
     } finally {
@@ -311,7 +321,7 @@ export function FlightDetailPage() {
           </div>
           <label className={`${buttonClass('secondary')} cursor-pointer self-start sm:self-auto focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy`}>
             <Upload className="h-4 w-4 shrink-0" strokeWidth={1.6} />
-            <span>{uploadProgress !== null ? `Uploading ${uploadProgress}%` : 'Upload Log'}</span>
+            <span>{uploadProgress === null ? 'Upload Log' : uploadProgress === 100 ? 'Membaca log...' : `Mengunggah ${uploadProgress}%`}</span>
             <input type="file" accept=".bin,.tlog" className="sr-only" onChange={handleLogUpload} disabled={uploadProgress !== null} />
           </label>
         </div>
@@ -334,24 +344,24 @@ export function FlightDetailPage() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <FieldGroup title="Waktu dan jarak">
-            <MetricField id="fl-air" label="Time on Air (s)" state={fieldTag('time_on_air_sec')} value={airSec} onChange={(v) => trackEdit('time_on_air_sec', setAirSec, v)} />
-            <MetricField id="fl-dist" label="Distance (m)" state={fieldTag('total_distance_m')} value={distM} onChange={(v) => trackEdit('total_distance_m', setDistM, v)} step="0.1" />
-            <MetricField id="fl-rng" label="Max Range (m)" state={fieldTag('max_range_m')} value={maxRangeM} onChange={(v) => trackEdit('max_range_m', setMaxRangeM, v)} step="0.1" />
-            <MetricField id="fl-alt" label="Max Altitude (m)" state={fieldTag('max_altitude_m')} value={maxAlt} onChange={(v) => trackEdit('max_altitude_m', setMaxAlt, v)} step="0.1" />
+            <MetricField id="fl-air" label="Time on Air (s)" state={fieldTag('time_on_air_sec', airSec)} value={airSec} onChange={(v) => trackEdit('time_on_air_sec', setAirSec, v)} />
+            <MetricField id="fl-dist" label="Distance (m)" state={fieldTag('total_distance_m', distM)} value={distM} onChange={(v) => trackEdit('total_distance_m', setDistM, v)} step="0.1" />
+            <MetricField id="fl-rng" label="Max Range (m)" state={fieldTag('max_range_m', maxRangeM)} value={maxRangeM} onChange={(v) => trackEdit('max_range_m', setMaxRangeM, v)} step="0.1" />
+            <MetricField id="fl-alt" label="Max Altitude (m)" state={fieldTag('max_altitude_m', maxAlt)} value={maxAlt} onChange={(v) => trackEdit('max_altitude_m', setMaxAlt, v)} step="0.1" hint="Dihitung dari home, bukan dari permukaan laut." />
           </FieldGroup>
           <div className="grid content-start gap-4">
             <FieldGroup title="Baterai">
-              <MetricField id="fl-vpost" label="Post-Landing (V)" state={fieldTag('voltage_post_landing')} value={voltPost} onChange={(v) => trackEdit('voltage_post_landing', setVoltPost, v)} step="0.01" />
-              <MetricField id="fl-mah" label="Power (mAh)" state={fieldTag('power_consumed_mah')} value={mah} onChange={(v) => trackEdit('power_consumed_mah', setMah, v)} hint="Koreksi manual jika power module meleset." />
+              <MetricField id="fl-vpost" label="Post-Landing (V)" state={fieldTag('voltage_post_landing', voltPost)} value={voltPost} onChange={(v) => trackEdit('voltage_post_landing', setVoltPost, v)} step="0.01" />
+              <MetricField id="fl-mah" label="Power (mAh)" state={fieldTag('power_consumed_mah', mah)} value={mah} onChange={(v) => trackEdit('power_consumed_mah', setMah, v)} hint="Koreksi manual jika power module meleset." />
             </FieldGroup>
             <FieldGroup title="Kecepatan">
-              <MetricField id="fl-avgspd" label="Avg Speed (m/s)" state={fieldTag('avg_speed_ms')} value={avgSpd} onChange={(v) => trackEdit('avg_speed_ms', setAvgSpd, v)} step="0.1" />
-              <MetricField id="fl-maxspd" label="Max Speed (m/s)" state={fieldTag('max_speed_ms')} value={maxSpd} onChange={(v) => trackEdit('max_speed_ms', setMaxSpd, v)} step="0.1" />
+              <MetricField id="fl-avgspd" label="Avg Speed (m/s)" state={fieldTag('avg_speed_ms', avgSpd)} value={avgSpd} onChange={(v) => trackEdit('avg_speed_ms', setAvgSpd, v)} step="0.1" />
+              <MetricField id="fl-maxspd" label="Max Speed (m/s)" state={fieldTag('max_speed_ms', maxSpd)} value={maxSpd} onChange={(v) => trackEdit('max_speed_ms', setMaxSpd, v)} step="0.1" />
             </FieldGroup>
           </div>
           <FieldGroup title="Kualitas link">
-            <MetricField id="fl-rssi" label="RSSI Min" state={fieldTag('rssi_min')} value={rssiMin} onChange={(v) => trackEdit('rssi_min', setRssiMin, v)} />
-            <MetricField id="fl-lq" label="LQ Min" state={fieldTag('lq_min')} value={lqMin} onChange={(v) => trackEdit('lq_min', setLqMin, v)} />
+            <MetricField id="fl-rssi" label="RSSI Min (dBm)" state={fieldTag('rssi_min', rssiMin)} value={rssiMin} onChange={(v) => trackEdit('rssi_min', setRssiMin, v)} />
+            <MetricField id="fl-lq" label="LQ Min (%)" state={fieldTag('lq_min', lqMin)} value={lqMin} onChange={(v) => trackEdit('lq_min', setLqMin, v)} hint="0 berarti link sempat putus saat terbang." />
           </FieldGroup>
           <FieldGroup title="Dropping Accuracy (Strictly Manual)">
             <Select

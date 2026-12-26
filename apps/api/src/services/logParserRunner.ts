@@ -56,7 +56,7 @@ export function createSubprocessLogParser(opts: {
       const format = detectLogFormat(fileName);
       const baseWarnings =
         format === 'TLOG'
-          ? ['Telemetry log (.tlog) may contain RF packet-loss gaps; verify metrics against DataFlash (.bin) or charger readings.']
+          ? ['Telemetry log (.tlog) bisa bolong saat sinyal putus. Cocokkan angkanya dengan DataFlash (.bin) atau hasil charger.']
           : [];
 
       const proc = spawn(opts.pythonBin, [opts.scriptPath, '--file', filePath], {
@@ -75,7 +75,7 @@ export function createSubprocessLogParser(opts: {
           ok: false,
           format,
           metrics: emptyMetrics(),
-          warnings: [...baseWarnings, 'Log parser timed out after 60s. Fill metrics manually or re-upload later.'],
+          warnings: [...baseWarnings, 'Pembacaan log melewati batas 60 detik. Isi angkanya manual atau unggah ulang nanti.'],
         });
       }, timeoutMs);
 
@@ -94,7 +94,7 @@ export function createSubprocessLogParser(opts: {
           ok: false,
           format,
           metrics: emptyMetrics(),
-          warnings: [...baseWarnings, `Parser unavailable (${err.message}). File saved; enter metrics manually.`],
+          warnings: [...baseWarnings, `Python untuk membaca log tidak ditemukan (${err.message}). Periksa PYTHON_BIN, atau isi angkanya manual.`],
         });
       });
 
@@ -117,14 +117,14 @@ export function createSubprocessLogParser(opts: {
             ok: false,
             format,
             metrics: emptyMetrics(),
-            warnings: [...baseWarnings, parsed.error ?? (stderr.trim() || 'Log parser returned no metrics.')],
+            warnings: [...baseWarnings, parsed.error ?? (stderr.trim() || 'Parser tidak menghasilkan angka dari log ini.')],
           });
         } catch {
           resolve({
             ok: false,
             format,
             metrics: emptyMetrics(),
-            warnings: [...baseWarnings, 'Failed to decode parser JSON output. File saved; enter metrics manually.'],
+            warnings: [...baseWarnings, 'Hasil parser tidak bisa dibaca. Isi angkanya manual.'],
           });
         }
       });

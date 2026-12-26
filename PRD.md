@@ -122,9 +122,9 @@ User opens the active `IN_FLIGHT` session (or creates a direct retrospective ent
 | Time on Air (`seconds` / `mm:ss`) | Parser (`EV`/arm-disarm or `GPS` speed) / Manual | Effective flight time, excluding bench/idle time |
 | Total Distance (`m` / `km`) | Parser (`GPS` Haversine sum) / Manual | Cumulative ground track |
 | Max Range from Home (`m` / `km`) | Parser (`GPS` max distance from Home) / Manual | Key metric for LELA & telemetry evaluation |
-| Power Consumption (`mAh`) | Parser (`BAT.CurrTot`) / Manual | **Explicitly editable** to correct power module drift |
-| Max Altitude (`m`), Avg/Max Groundspeed (`m/s`) | Parser / Manual | Optional metrics extracted when available |
-| Signal Quality (`RSSI` / `LQ` min & avg) | Parser (`RCIN`/`RF` messages) / Manual | Extracted if present in log; nullable |
+| Power Consumption (`mAh`) | Parser (`BAT.CurrTot`) / Manual | **Explicitly editable** to correct power module drift. Left blank with a warning when the log has no current data or the sensor is stuck on one value |
+| Max Altitude (`m`), Avg/Max Groundspeed (`m/s`) | Parser (`POS.RelHomeAlt`, `GPS.Spd`) / Manual | Altitude is above home, not sea level |
+| Signal Quality (`RSSI` dBm / `LQ` % minimum) | Parser (`RAD` from ELRS MAVLink mode, else `RSSI.RXLQ`) / Manual | Lowest value while flying, bench time excluded; nullable |
 | **Dropping Accuracy** | **Strictly Manual** | Enum: `TEPAT`, `MELESET`, or `NONE` (displayed as `-`, default). Never auto-parsed. Optional deviation note |
 | Raw Log File (`.bin` / `.tlog`) | Permanent MinIO Storage | Searchable & downloadable by all members |
 | Flight Notes / Incident Remarks | Manual | Free text for anomalies, vibration, weather, etc. |
@@ -369,7 +369,7 @@ Invoked via `python3 parse_log.py --file /path/to/log.bin` with a strict executi
     "lq_min": 85
   },
   "warnings": [
-    "Power module current reading detected; verify mAh against charger recharge if uncalibrated."
+    "mAh berasal dari power module. Cocokkan dengan mAh yang masuk saat charging jika belum dikalibrasi."
   ]
 }
 ```

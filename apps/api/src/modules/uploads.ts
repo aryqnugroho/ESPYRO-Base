@@ -128,7 +128,10 @@ export function createUploadRoutes(
     if (session.completedAt) return jsonError(c, 409, 'Sesi upload sudah diselesaikan.');
 
     const chunkDir = join(opts.tempUploadDir, uploadId);
-    const assembledPath = join(chunkDir, 'assembled');
+    const safeName = sanitizeSegment(session.fileName);
+    const ext = safeName.match(/(\.[a-zA-Z0-9]+)$/)?.[1]?.toLowerCase() ?? '';
+    // The log parser picks its format from the extension, so the temp file has to carry it.
+    const assembledPath = join(chunkDir, `assembled${ext}`);
 
     // Verify chunk presence directly on disk so parallel chunk PUTs cannot drop indexes.
     for (let i = 0; i < session.totalChunks; i++) {
@@ -153,9 +156,6 @@ export function createUploadRoutes(
       }
 
       const { size: fileSizeBytes } = await stat(assembledPath);
-      const safeName = sanitizeSegment(session.fileName);
-      const extMatch = safeName.match(/(\.[a-zA-Z0-9]+)$/);
-      const ext = extMatch?.[1]?.toLowerCase() ?? '';
 
       let storageKey: string;
       if (session.purpose === 'FLIGHT_LOG') {

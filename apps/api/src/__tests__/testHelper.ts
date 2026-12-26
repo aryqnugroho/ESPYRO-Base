@@ -35,8 +35,8 @@ export async function createTestApp(opts: { logParser?: LogParserRunner } = {}) 
 
   const defaultParser: LogParserRunner =
     opts.logParser ??
-    (async (_filePath, fileName) => ({
-      ok: true,
+    (async (filePath, fileName) => ({
+      ok: /\.(bin|tlog)$/.test(filePath), // parse_log.py rejects a path without one of these
       format: fileName.toLowerCase().endsWith('.tlog') ? 'TLOG' : 'BIN',
       metrics: {
         voltage_pre_takeoff: 24.82,

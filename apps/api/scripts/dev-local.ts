@@ -2,7 +2,7 @@
  * Local UI/UX preview API server backed by persistent PGlite (no Docker/PostgreSQL needed).
  * Lives outside src/ so production builds never depend on @electric-sql/pglite.
  */
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { serve } from '@hono/node-server';
 import { PGlite } from '@electric-sql/pglite';
@@ -26,6 +26,10 @@ const dataDir = resolve(process.env.PGLITE_DATA_DIR ?? './tmp/pglite');
 const storageDir = resolve(process.env.LOCAL_STORAGE_DIR ?? './tmp/local-storage');
 const tempUploadDir = resolve('./tmp/uploads');
 const port = Number(process.env.PORT ?? 3001);
+const venvPython = resolve(
+  '../../services/log-parser/.venv',
+  process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
+);
 
 async function applyMigrations(client: PGlite) {
   await client.exec(`
@@ -85,7 +89,7 @@ async function main() {
     storage,
     tempUploadDir,
     logParser: createSubprocessLogParser({
-      pythonBin: process.env.PYTHON_BIN ?? 'python',
+      pythonBin: process.env.PYTHON_BIN ?? (existsSync(venvPython) ? venvPython : 'python'),
       scriptPath: resolve(process.env.LOG_PARSER_SCRIPT ?? '../../services/log-parser/parse_log.py'),
     }),
   });

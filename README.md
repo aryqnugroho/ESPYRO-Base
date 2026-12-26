@@ -292,7 +292,26 @@ Untuk membaca file `.bin` dan `.tlog`, pasang Python 3.10 atau lebih baru, lalu:
   services/log-parser/.venv/bin/python -m pip install -r services/log-parser/requirements.txt
   ```
 
-Isi `PYTHON_BIN` di file `.env` dengan path **lengkap** executable Python di dalam `.venv`. Cara 1 membaca `.env` di folder utama, Cara 3 membaca `apps/api/.env`. Pada Cara 2 parser sudah terpasang di image.
+Cukup sekali. Cara 1 menemukan `.venv` itu sendiri, jadi tinggal jalankan ulang `pnpm dev:api:local`. Untuk Cara 3, isi `PYTHON_BIN` di `apps/api/.env` dengan path **lengkap** executable Python di dalam `.venv`. Pada Cara 2 parser sudah terpasang di image.
+
+Parser juga bisa dijalankan langsung, tanpa web, untuk melihat isi satu log dalam bentuk JSON:
+
+- Windows PowerShell:
+  ```powershell
+  services/log-parser/.venv/Scripts/python.exe services/log-parser/parse_log.py --file "docs/flight-log/nama-file.BIN"
+  ```
+- Linux atau macOS:
+  ```bash
+  services/log-parser/.venv/bin/python services/log-parser/parse_log.py --file "docs/flight-log/nama-file.BIN"
+  ```
+
+| Angka | Sumber di log `.bin` |
+| :--- | :--- |
+| Time on Air, jarak, range, kecepatan | `GPS` (kecepatan darat, dihitung saat bergerak minimal 2 m/s) |
+| Max Altitude | `POS.RelHomeAlt`, dihitung dari home |
+| Post-Landing (V) | `BAT.Volt` terakhir di log |
+| mAh | `BAT.CurrTot`. Kosong jika arus tidak terekam (`BATT_MONITOR` bukan 4) atau sensornya macet di satu angka |
+| RSSI dan LQ minimum | `RAD` dari receiver ELRS mode MAVLink, selama terbang saja. Receiver lain hanya mengisi LQ (`RSSI.RXLQ`) |
 
 ### Masalah yang sering muncul
 
@@ -322,4 +341,4 @@ pnpm build
 - **Browser:** alur utama diklik langsung, termasuk pre-flight sampai flight selesai, quick log baterai, catatan, undangan, Settings, dan antrean offline.
 - **Role:** tampilan Leader, Division Leader, dan Member diperiksa sesuai hak akses.
 - **Tampilan:** halaman pada lebar `1440px`, `768px`, dan `390px` tanpa scroll horizontal.
-- **Belum diuji:** HP sungguhan, scan QR dengan kamera asli, upload log `.bin`/`.tlog` lewat UI, dan Cara 2 (Docker).
+- **Belum diuji:** HP sungguhan, scan QR dengan kamera asli, upload log `.tlog` lewat UI, dan Cara 2 (Docker). Upload `.bin` lewat UI diuji 26 Des 2026 dengan empat log LELA asli.

@@ -2,7 +2,9 @@ import json
 import os
 import subprocess
 import sys
+import types
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import parse_log
@@ -24,8 +26,8 @@ class TestParseLog(unittest.TestCase):
                 (30, -7.2746, 112.7937, 124.6, 18.0),
                 (40, -7.2756, 112.7937, 15.0, 14.0),
             ],
-            "rssi_values": [-72, -88, -80],
-            "lq_values": [100, 85, 92],
+            "rssi_values": [(5, -110), (20, -72), (30, -88), (40, -80)],  # t=5 is still on the bench
+            "lq_values": [(5, 0), (20, 100), (30, 85), (40, 92)],
             "armed_intervals": [(0, 120)],
         }
         res = parse_log.compute_metrics("BIN", samples)
@@ -50,6 +52,42 @@ class TestParseLog(unittest.TestCase):
         for val in res["metrics"].values():
             self.assertIsNone(val)
         self.assertTrue(any(".tlog" in w for w in res["warnings"]))
+
+    def test_stuck_current_sensor_is_not_reported_as_mah(self):
+        samples = {"voltages": [(0, 24.0)], "curr_tot_mah": [32136, 68348], "currents": [119.99] * 200}
+        res = parse_log.compute_metrics("BIN", samples)
+        self.assertIsNone(res["metrics"]["power_consumed_mah"])
+        self.assertTrue(any("120.0 A" in w for w in res["warnings"]))
+
+    def test_voltage_only_log_explains_missing_mah(self):
+        nan = float("nan")
+        res = parse_log.compute_metrics("BIN", {"voltages": [(0, 24.0)], "curr_tot_mah": [nan], "currents": [nan]})
+        self.assertIsNone(res["metrics"]["power_consumed_mah"])
+        self.assertIn(parse_log.CURRENT_MISSING_WARNING, res["warnings"])
+
+    def test_bin_messages_map_to_samples(self):
+        def msg(mtype, t, **fields):
+            return types.SimpleNamespace(get_type=lambda: mtype, _timestamp=t, **fields)
+
+        gps = {"Status": 3, "Lat": -7.6, "Lng": 112.8, "Alt": 154.4, "Spd": 20.0}
+        messages = iter([
+            msg("BARO", 1, Alt=5.0),
+            msg("POS", 1, RelHomeAlt=122.4),
+            msg("BARO", 1, Alt=9.0),
+            msg("GPS", 2, I=0, **gps),
+            msg("GPS", 2, I=1, **gps),
+            msg("RAD", 3, RSSI=252, RemRSSI=103, RemNoise=0),
+            msg("RAD", 3, RSSI=180, RemRSSI=170, RemNoise=45),  # SiK radio: other units
+            msg("RSSI", 3, RXRSSI=1.0, RXLQ=-1.0),
+            None,
+        ])
+        conn = types.SimpleNamespace(recv_match=lambda **_: next(messages))
+        mavutil = types.SimpleNamespace(mavlink_connection=lambda _path: conn)
+        with mock.patch.dict(sys.modules, {"pymavlink": types.SimpleNamespace(mavutil=mavutil)}):
+            samples = parse_log.extract_with_pymavlink("x.bin", "BIN")
+        self.assertEqual(samples["gps_points"], [(2.0, -7.6, 112.8, 122.4, 20.0)])
+        self.assertEqual(samples["lq_values"], [(3.0, 99.0)])
+        self.assertEqual(samples["rssi_values"], [(3.0, -103.0)])
 
     def test_cli_missing_file_returns_json_error(self):
         script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "parse_log.py")
