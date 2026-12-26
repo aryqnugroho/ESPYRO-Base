@@ -549,6 +549,45 @@
   animation: espyro-content-in 280ms ease-out backwards;
 }
 
+/* Dashboard flight bars: the trails climb from the runway line, oldest first, then the star appears on the longest.
+   A clip instead of a scale keeps the rounded tip in shape. */
+@keyframes espyro-climb {
+  from {
+    clip-path: inset(100% 0 0 round var(--radius-mark) var(--radius-mark) 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 round var(--radius-mark) var(--radius-mark) 0 0);
+  }
+}
+.flight-trail {
+  animation: espyro-climb 520ms var(--ease-out) backwards;
+}
+.flight-bars > :nth-child(2) .flight-trail {
+  animation-delay: 60ms;
+}
+.flight-bars > :nth-child(3) .flight-trail {
+  animation-delay: 120ms;
+}
+.flight-bars > :nth-child(4) .flight-trail {
+  animation-delay: 180ms;
+}
+.flight-bars > :nth-child(n + 5) .flight-trail {
+  animation-delay: 240ms;
+}
+.flight-mark {
+  opacity: 0;
+  transition: opacity 150ms var(--ease-out);
+}
+/* One mark at a time, so two times never overlap */
+.flight-bars:not(:has(a:is(:hover, :focus-visible))) [data-longest] .flight-mark,
+.flight-bars a:hover .flight-mark,
+.flight-bars:not(:has(a:hover)) a:focus-visible .flight-mark {
+  opacity: 1;
+}
+[data-longest] .flight-mark {
+  animation: espyro-content-in 280ms ease-out 480ms backwards;
+}
+
 /* Cards arriving as a set, read from first to last. Every item is in place after 0.5s, however long the list.
    Transform is safe here because it ends at none and no card holds anything sticky. */
 @keyframes espyro-settle {

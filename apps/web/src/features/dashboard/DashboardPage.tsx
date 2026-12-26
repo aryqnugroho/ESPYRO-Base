@@ -333,24 +333,32 @@ function Panel({
   );
 }
 
-// Answers "how long were the last flights?". The total sits above, so the bars need no axis.
+// Answers "how long were the last flights?". Each bar is a trail climbing from the runway line. The star and
+// the time mark the longest one, and move to any bar under the pointer or focus.
 function FlightBars({ flights }: { flights: DashboardResponse['recentFlights'] }) {
-  const longest = Math.max(...flights.map((f) => f.timeOnAirSec ?? 0));
+  const longest = flights.reduce((a, b) => ((b.timeOnAirSec ?? 0) > (a.timeOnAirSec ?? 0) ? b : a));
   return (
-    <figure className="m-0 mt-6">
-      <ul className="flex h-20 items-end gap-2">
+    <figure className="m-0 mt-2">
+      <ul className="flight-bars flex h-32 items-end border-b border-haze/40 pt-11">
         {flights.map((f) => (
-          <li key={f.id} className="flex h-full flex-1 items-end">
+          <li key={f.id} className="h-full flex-1">
             <Link
               to={`/flights/${f.id}`}
               title={`${f.flightCode}: ${formatDurationMmSs(f.timeOnAirSec)}`}
               aria-label={`${f.flightCode}, ${formatDurationMmSs(f.timeOnAirSec)}`}
-              className="flex h-full w-full items-end rounded-mark focus-visible:outline-signal"
+              data-longest={f === longest || undefined}
+              className="group flex h-full items-end justify-center rounded-mark focus-visible:outline-signal"
             >
               <span
-                className="w-full rounded-mark bg-haze transition-colors duration-150 hover:bg-signal"
-                style={{ height: `${Math.max(12, ((f.timeOnAirSec ?? 0) / longest) * 100)}%` }}
-              />
+                className="relative w-3/5 max-w-10"
+                style={{ height: `${Math.max(12, ((f.timeOnAirSec ?? 0) / (longest.timeOnAirSec ?? 1)) * 100)}%` }}
+              >
+                <span className="flight-trail block h-full rounded-t-mark bg-linear-to-t from-navy to-haze transition-colors duration-150 group-hover:to-signal group-focus-visible:to-signal" />
+                <span className="flight-mark absolute bottom-full left-1/2 flex -translate-x-1/2 flex-col items-center gap-1 pb-1.5 text-[13px] leading-none font-semibold tabular-nums">
+                  {formatDurationMmSs(f.timeOnAirSec)}
+                  <Star size={16} className="text-signal" />
+                </span>
+              </span>
             </Link>
           </li>
         ))}
