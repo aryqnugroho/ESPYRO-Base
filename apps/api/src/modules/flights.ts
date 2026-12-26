@@ -39,6 +39,68 @@ function serializeFlight(row: typeof flightLogs.$inferSelect, extra?: { division
   };
 }
 
+type Tx = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
+type Flight = typeof flightLogs.$inferSelect;
+
+/** Locked, so two edits at once cannot both correct the cycle and air-time totals. */
+async function lockFlight(tx: Tx, id: string): Promise<Flight | undefined> {
+  const [flight] = await tx
+    .select()
+    .from(flightLogs)
+    .where(and(eq(flightLogs.id, id), isNull(flightLogs.archivedAt)))
+    .for('update');
+  return flight;
+}
+
+const usageOf = (flightId: string) =>
+  and(eq(batteryLogs.flightLogId, flightId), eq(batteryLogs.actionType, 'FLIGHT_USAGE'));
+
+async function addAirTime(tx: Tx, airframeId: string, seconds: number) {
+  if (seconds === 0) return;
+  await tx
+    .update(airframes)
+    .set({ totalFlightSeconds: sql`greatest(${airframes.totalFlightSeconds} + ${seconds}, 0)`, updatedAt: new Date() })
+    .where(eq(airframes.id, airframeId));
+}
+
+async function addCycles(tx: Tx, batteryId: string, cycles: number) {
+  if (cycles === 0) return;
+  await tx
+    .update(batteries)
+    .set({ totalCycles: sql`greatest(${batteries.totalCycles} + ${cycles}, 0)`, updatedAt: new Date() })
+    .where(eq(batteries.id, batteryId));
+}
+
+/** A pack taken out of a session that never flew is still charged. */
+async function releaseBattery(tx: Tx, batteryId: string) {
+  const now = new Date();
+  await tx
+    .update(batteries)
+    .set({ chargeState: 'CHARGED', lastStateChangedAt: now, updatedAt: now })
+    .where(and(eq(batteries.id, batteryId), eq(batteries.chargeState, 'IN_FLIGHT')));
+}
+
+async function moveBattery(tx: Tx, flight: Flight, toId: string) {
+  if (flight.status === 'IN_FLIGHT') {
+    await releaseBattery(tx, flight.batteryId);
+    const now = new Date();
+    await tx
+      .update(batteries)
+      .set({ chargeState: 'IN_FLIGHT', lastStateChangedAt: now, updatedAt: now })
+      .where(eq(batteries.id, toId));
+    return;
+  }
+  // The charge state stays as it is: the packs may have been charged since this flight.
+  const moved = await tx
+    .update(batteryLogs)
+    .set({ batteryId: toId })
+    .where(usageOf(flight.id))
+    .returning({ n: batteryLogs.cycleIncrement });
+  const cycles = moved.reduce((sum, r) => sum + r.n, 0);
+  await addCycles(tx, flight.batteryId, -cycles);
+  await addCycles(tx, toId, cycles);
+}
+
 export function createFlightRoutes(
   db: AppDatabase,
   requireAuth: MiddlewareHandler<{ Variables: AppVariables }>,
@@ -335,33 +397,105 @@ export function createFlightRoutes(
     if (input.rawLogSizeBytes !== undefined) updates.rawLogSizeBytes = input.rawLogSizeBytes;
     if (input.parserWarnings !== undefined) updates.parserWarningsJson = input.parserWarnings;
     if (input.flightNotes !== undefined) updates.flightNotes = input.flightNotes;
+    if (input.flightDate !== undefined) updates.flightDate = input.flightDate;
 
-    const [updated] = await db
-      .update(flightLogs)
-      .set(updates)
-      .where(and(eq(flightLogs.id, id), isNull(flightLogs.archivedAt)))
-      .returning();
-    if (!updated) return jsonError(c, 404, 'Flight log tidak ditemukan.');
-    return c.json({ ok: true, flight: serializeFlight(updated) });
+    const editsIdentity = [
+      input.missionTitle,
+      input.flightDate,
+      input.voltagePreTakeoff,
+      input.airframeId,
+      input.batteryId,
+      input.motorId,
+      input.propellerId,
+    ].some((v) => v !== undefined);
+
+    const result = await db.transaction(async (tx) => {
+      const flight = await lockFlight(tx, id);
+      if (!flight) return { status: 404 as const, error: 'Flight log tidak ditemukan.' };
+      const authUser = c.get('authUser');
+      if (editsIdentity && flight.pilotOrLoggerId !== authUser.id && !canManageDivision(authUser, flight.divisionId)) {
+        return {
+          status: 403 as const,
+          error: 'Data dasar flight hanya bisa diubah oleh pencatatnya, ketua divisinya, atau Leader.',
+        };
+      }
+
+      const snapshot = { ...(flight.componentSnapshotJson as Record<string, string>) };
+      if (input.airframeId && input.airframeId !== flight.airframeId) {
+        const [af] = await tx
+          .select()
+          .from(airframes)
+          .where(and(eq(airframes.id, input.airframeId), isNull(airframes.archivedAt)));
+        if (!af) return { status: 404 as const, error: 'Airframe tidak ditemukan.' };
+        updates.airframeId = af.id;
+        updates.divisionId = af.divisionId;
+        snapshot.airframeRegCode = af.regCode;
+        snapshot.airframeName = af.name;
+      }
+      if (input.batteryId && input.batteryId !== flight.batteryId) {
+        const [pack] = await tx
+          .select()
+          .from(batteries)
+          .where(and(eq(batteries.id, input.batteryId), isNull(batteries.archivedAt)));
+        if (!pack) return { status: 404 as const, error: 'Baterai tidak ditemukan.' };
+        updates.batteryId = pack.id;
+        snapshot.batteryCode = pack.packCode;
+      }
+      if (input.motorId !== undefined) {
+        const [motor] = input.motorId ? await tx.select().from(motors).where(eq(motors.id, input.motorId)) : [];
+        if (input.motorId && !motor) return { status: 404 as const, error: 'Motor tidak ditemukan.' };
+        snapshot.motorName = motor?.name ?? '-';
+      }
+      if (input.propellerId !== undefined) {
+        const [prop] = input.propellerId
+          ? await tx.select().from(propellers).where(eq(propellers.id, input.propellerId))
+          : [];
+        if (input.propellerId && !prop) return { status: 404 as const, error: 'Propeller tidak ditemukan.' };
+        snapshot.propellerName = prop?.name ?? '-';
+      }
+      updates.componentSnapshotJson = snapshot;
+
+      // Writes start here, after every check: returning an error does not roll the transaction back.
+      if (updates.batteryId) await moveBattery(tx, flight, updates.batteryId);
+      if (flight.status === 'COMPLETED') {
+        const seconds = input.timeOnAirSec === undefined ? flight.timeOnAirSec : input.timeOnAirSec;
+        await addAirTime(tx, flight.airframeId, -(flight.timeOnAirSec ?? 0));
+        await addAirTime(tx, updates.airframeId ?? flight.airframeId, seconds ?? 0);
+      }
+
+      const [updated] = await tx.update(flightLogs).set(updates).where(eq(flightLogs.id, id)).returning();
+      return { flight: updated! };
+    });
+
+    if ('error' in result) return jsonError(c, result.status!, result.error!);
+    return c.json({ ok: true, flight: serializeFlight(result.flight) });
   });
 
+  // Soft delete. `?undoUsage=true` is for test or mistyped flights: it also takes back the cycle and air time.
   router.delete('/:id', async (c) => {
-    const [flight] = await db
-      .select({ divisionId: flightLogs.divisionId })
-      .from(flightLogs)
-      .where(and(eq(flightLogs.id, c.req.param('id')), isNull(flightLogs.archivedAt)))
-      .limit(1);
-    if (!flight) return jsonError(c, 404, 'Flight log tidak ditemukan.');
-    if (!canManageDivision(c.get('authUser'), flight.divisionId)) {
-      return jsonError(c, 403, 'Hanya Leader atau ketua divisi penerbangan ini yang dapat mengarsipkannya.');
-    }
-    const [archived] = await db
-      .update(flightLogs)
-      .set({ archivedAt: new Date(), updatedAt: new Date() })
-      .where(eq(flightLogs.id, c.req.param('id')))
-      .returning({ id: flightLogs.id });
-    if (!archived) return jsonError(c, 404, 'Flight log tidak ditemukan.');
-    return c.json({ ok: true, id: archived.id });
+    const undoUsage = c.req.query('undoUsage') === 'true';
+    const result = await db.transaction(async (tx) => {
+      const flight = await lockFlight(tx, c.req.param('id'));
+      if (!flight) return { status: 404 as const, error: 'Flight log tidak ditemukan.' };
+      if (!canManageDivision(c.get('authUser'), flight.divisionId)) {
+        return {
+          status: 403 as const,
+          error: 'Hanya Leader atau ketua divisi penerbangan ini yang dapat menghapusnya.',
+        };
+      }
+      const now = new Date();
+      if (flight.status === 'IN_FLIGHT') {
+        await releaseBattery(tx, flight.batteryId);
+      } else if (undoUsage) {
+        const removed = await tx.delete(batteryLogs).where(usageOf(flight.id)).returning({ n: batteryLogs.cycleIncrement });
+        await addCycles(tx, flight.batteryId, -removed.reduce((sum, r) => sum + r.n, 0));
+        await addAirTime(tx, flight.airframeId, -(flight.timeOnAirSec ?? 0));
+      }
+      await tx.update(flightLogs).set({ archivedAt: now, updatedAt: now }).where(eq(flightLogs.id, flight.id));
+      return { id: flight.id };
+    });
+    if ('error' in result) return jsonError(c, result.status!, result.error!);
+    return c.json({ ok: true, id: result.id });
   });
 
   router.get('/:id/download-log', async (c) => {

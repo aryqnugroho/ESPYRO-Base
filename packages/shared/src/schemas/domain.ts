@@ -161,6 +161,11 @@ export const completeFlightSchema = z.object({
 export const updateFlightSchema = completeFlightSchema.partial().extend({
   missionTitle: z.string().trim().min(1).max(160).optional(),
   voltagePreTakeoff: z.coerce.number().min(0).max(120).optional(),
+  flightDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Tanggal terbang tidak valid.').optional(),
+  airframeId: z.string().uuid().optional(),
+  batteryId: z.string().uuid().optional(),
+  motorId: z.string().uuid().nullable().optional(),
+  propellerId: z.string().uuid().nullable().optional(),
 });
 
 // Research Notes

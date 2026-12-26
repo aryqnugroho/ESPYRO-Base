@@ -36,7 +36,8 @@ One team Leader, at most one Division Leader per division, and Members. Members 
 | :--- | :---: | :---: | :---: |
 | View all Research Notes (including `Draft`), References, Flight Logs, Battery Logs | Yes | Yes | Yes |
 | Create & Edit Research Notes | Yes | Yes | Yes |
-| Archive Research Notes and completed Flight Logs (Soft Delete) | Yes | Own division | **No** |
+| Archive Research Notes, delete Flight Logs (both Soft Delete) | Yes | Own division | **No** |
+| Edit a Flight Log's basics (title, date, voltage, airframe, battery, motor, propeller) | Yes | Own division | Only flights they logged |
 | Archive Assets (Airframes, Batteries, Components) | Yes | **No** | **No** |
 | Change Research Note Status (`Draft`, `In Progress`, `Verified`, `Needs Review`) | Yes | Own division | **No** *(auto-transitions `Verified` -> `Needs Review` on edit)* |
 | Leave Review Comments & Restore Note Revisions | Yes | Own division | No |
@@ -105,7 +106,7 @@ The landing screen after login displays real-time operational awareness:
 
 #### Stage 2: Post-Flight Completion (`COMPLETED`)
 
-User opens the active `IN_FLIGHT` session (or creates a direct retrospective entry). Airframe, Battery, Motor, Propeller, and Pre-Takeoff Voltage are already filled and stored as **immutable component snapshots** so future hardware swaps never corrupt historical logs.
+User opens the active `IN_FLIGHT` session (or creates a direct retrospective entry). Airframe, Battery, Motor, Propeller, and Pre-Takeoff Voltage are already filled and stored as **immutable component snapshots** so future hardware swaps never corrupt historical logs. Only an explicit **Edit** of that flight changes its snapshot; a corrected battery, airframe or air time also moves the cycle and flight hours. **Hapus** is a soft delete that keeps the cycle and flight hours, unless the user ticks the option to take them back (test or mistyped flights). Deleting an open session frees its battery as `CHARGED`.
 
 * **Modular Input Modes:**
 
@@ -334,7 +335,7 @@ All primary keys use `UUID` (`gen_random_uuid()`). Operational tables include `c
 * **Flight Logs & Chunked Log Parsing:**
   * `POST /flights/preflight` *(creates `IN_FLIGHT` session + sets battery `IN_FLIGHT`)*
   * `POST /flights/:id/complete` *(completes log + atomically increments battery `total_cycles += 1` + creates `FLIGHT_USAGE` battery log + sets battery `NEEDS_CHARGE`)*
-  * `GET /flights`, `GET /flights/:id`, `PATCH /flights/:id`, `GET /flights/:id/download-log`
+  * `GET /flights`, `GET /flights/:id`, `PATCH /flights/:id`, `DELETE /flights/:id` *(`?undoUsage=true` also takes back the cycle and air time)*, `GET /flights/:id/download-log`
   * **Chunked Upload (Cloudflare <100 MB safe):**
     * `POST /uploads/init` -> returns `uploadId`, `chunkSize` (e.g., 15 MB)
     * `PUT /uploads/:uploadId/chunk/:index` -> streams chunk to temp storage / MinIO multipart

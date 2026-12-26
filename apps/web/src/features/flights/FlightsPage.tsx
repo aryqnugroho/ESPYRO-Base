@@ -19,6 +19,9 @@ export interface FlightRecord {
   flightCode: string;
   status: 'IN_FLIGHT' | 'COMPLETED';
   divisionId: string;
+  airframeId: string;
+  batteryId: string;
+  pilotOrLoggerId: string;
   divisionName?: string;
   pilotName?: string;
   missionTitle: string;

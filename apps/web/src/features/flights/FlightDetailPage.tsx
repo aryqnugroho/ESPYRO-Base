@@ -1,8 +1,8 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { canManageDivision, formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
-import { Archive, Download, Upload } from 'lucide-react';
+import { Download, Pencil, Trash2, Upload } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { ConfirmDialog, type ConfirmRequest } from '../../components/ui/ConfirmDialog';
@@ -16,6 +16,7 @@ import { Tile } from '../../components/ui/Tile';
 import { ApiError, apiRequest, downloadFile } from '../../lib/api';
 import { uploadFileChunked } from '../../lib/chunkedUpload';
 import { useAuth } from '../auth/AuthContext';
+import { FlightEditDialog } from './FlightEditDialog';
 import type { FlightRecord } from './FlightsPage';
 
 type FieldState = 'AUTO_PARSED' | 'MANUAL_OVERRIDE' | 'MANUAL';
@@ -60,9 +61,18 @@ export function FlightDetailPage() {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
 
+  const [editing, setEditing] = useState(false);
+  const undoUsage = useRef(false);
+  // Set by the edit dialog, whose save must not wipe unsaved results in the form below
+  const keepForm = useRef(false);
+
   useEffect(() => {
     const f = flightQ.data?.flight;
     if (!f) return;
+    if (keepForm.current) {
+      keepForm.current = false;
+      return;
+    }
     setVoltPost(fmtNum(f.voltagePostLanding, 2));
     setAirSec(fmtNum(f.timeOnAirSec, 0));
     setDistM(fmtNum(f.totalDistanceM, 1));
@@ -197,14 +207,26 @@ export function FlightDetailPage() {
     onError: (err) => setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Gagal menyimpan flight log.' }),
   });
 
-  const archiveMut = useMutation({
-    mutationFn: () => apiRequest(`/flights/${id}`, { method: 'DELETE' }),
+  const refreshLists = () => {
+    for (const key of ['flights', 'batteries', 'dashboard', 'bootstrap']) qc.invalidateQueries({ queryKey: [key] });
+  };
+
+  const deleteMut = useMutation({
+    mutationFn: () => apiRequest(`/flights/${id}?undoUsage=${undoUsage.current}`, { method: 'DELETE' }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['flights'] });
+      refreshLists();
       navigate('/flights', { replace: true });
     },
-    onError: (err) => setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Gagal mengarsipkan flight log.' }),
+    onError: (err) => setFeedback({ tone: 'err', text: err instanceof ApiError ? err.message : 'Gagal menghapus flight log. Periksa koneksi lalu coba lagi.' }),
   });
+
+  function handleEdited(saved: FlightRecord) {
+    keepForm.current = true;
+    qc.setQueryData<{ flight: FlightRecord }>(['flight', id], (old) => ({ flight: { ...old?.flight, ...saved } }));
+    refreshLists();
+    setEditing(false);
+    setFeedback({ tone: 'ok', text: 'Data dasar flight berhasil diubah.' });
+  }
 
   if (flightQ.isLoading) return <DetailSkeleton />;
 
@@ -217,6 +239,43 @@ export function FlightDetailPage() {
     e.preventDefault();
     setFeedback(null);
     saveFlight.mutate(flight!.status === 'IN_FLIGHT');
+  }
+
+  const canManage = canManageDivision(user, flight.divisionId);
+
+  function askDelete() {
+    const { flightCode, missionTitle, status, timeOnAirSec, componentSnapshotJson: snap } = flight!;
+    undoUsage.current = false;
+    setConfirm({
+      title: 'Hapus Flight Log',
+      body: (
+        <>
+          Hapus <strong className="font-semibold text-ink">{flightCode}</strong> ({missionTitle})? Log ini hilang dari daftar dan
+          statistik tim.
+          {status === 'IN_FLIGHT' ? (
+            ` Baterai ${snap.batteryCode} kembali berstatus Charged.`
+          ) : (
+            <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3.5 rounded-field bg-paper px-4 py-3.5">
+              <input type="checkbox" onChange={(e) => (undoUsage.current = e.target.checked)} />
+              <span className="min-w-0">
+                <span className="block font-semibold text-ink">Batalkan juga hitungannya</span>
+                <span className="block text-[13px] text-muted">
+                  Siklus {snap.batteryCode} berkurang 1
+                  {timeOnAirSec ? ` dan jam terbang airframe berkurang ${formatDurationMmSs(timeOnAirSec)}` : ''}. Centang hanya untuk
+                  flight uji atau salah input.
+                </span>
+              </span>
+            </label>
+          )}
+        </>
+      ),
+      confirmLabel: 'Hapus',
+      danger: true,
+      onConfirm: () => {
+        setConfirm(null);
+        deleteMut.mutate();
+      },
+    });
   }
 
   return (
@@ -249,32 +308,25 @@ export function FlightDetailPage() {
                 Download Raw Log
               </Button>
             )}
-            {/* An open session still holds its battery, so it has to be completed first */}
-            {flight.status === 'COMPLETED' && canManageDivision(user, flight.divisionId) && (
+            {(canManage || flight.pilotOrLoggerId === user?.id) && (
               <Button
                 variant="ghost"
-                loading={archiveMut.isPending}
                 aria-haspopup="dialog"
-                onClick={() =>
-                  setConfirm({
-                    title: 'Arsipkan Flight Log',
-                    body: (
-                      <>
-                        Arsipkan <strong className="font-semibold text-ink">{flight.flightCode}</strong>? Log ini hilang dari daftar dan
-                        statistik tim.
-                      </>
-                    ),
-                    confirmLabel: 'Arsipkan',
-                    danger: true,
-                    onConfirm: () => {
-                      setConfirm(null);
-                      archiveMut.mutate();
-                    },
-                  })
-                }
-                icon={<Archive className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
+                onClick={() => setEditing(true)}
+                icon={<Pencil className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
               >
-                Archive
+                Edit
+              </Button>
+            )}
+            {canManage && (
+              <Button
+                variant="ghost"
+                loading={deleteMut.isPending}
+                aria-haspopup="dialog"
+                onClick={askDelete}
+                icon={<Trash2 className="h-4 w-4 shrink-0 text-danger" strokeWidth={1.6} aria-hidden="true" />}
+              >
+                Hapus
               </Button>
             )}
           </div>
@@ -282,6 +334,7 @@ export function FlightDetailPage() {
       />
 
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
+      <FlightEditDialog flight={flight} open={editing} onClose={() => setEditing(false)} onSaved={handleEdited} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-12">
         <Tile
