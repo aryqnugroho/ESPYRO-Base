@@ -1,5 +1,5 @@
 import { enumLabel } from '@espyro/shared';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader, Star } from '../../components/ui/AviationMotifs';
@@ -13,7 +13,10 @@ import { ApiError, apiRequest } from '../../lib/api';
 import { enqueueOutbox, isNetworkFailure } from '../../offline/syncEngine';
 import { useBootstrap } from '../../offline/useBootstrap';
 import { useAuth } from '../auth/AuthContext';
-import { clearDraft, readDraft, saveDraft } from './checklistDraft';
+import { clearDraft, readDraft, saveDraft } from './preflightDraft';
+
+// Local date as YYYY-MM-DD; toISOString() gives yesterday before 07:00 WIB
+const today = () => new Date().toLocaleDateString('sv-SE');
 
 export function PreFlightPage() {
   const navigate = useNavigate();
@@ -26,13 +29,15 @@ export function PreFlightPage() {
   const [motorId, setMotorId] = useState('');
   const [propellerId, setPropellerId] = useState('');
   const [missionTitle, setMissionTitle] = useState('');
-  // Local date as YYYY-MM-DD; toISOString() gives yesterday before 07:00 WIB
-  const [flightDate, setFlightDate] = useState(() => new Date().toLocaleDateString('sv-SE'));
+  const [flightDate, setFlightDate] = useState(today);
   const [voltagePre, setVoltagePre] = useState('');
   const [flightNotes, setFlightNotes] = useState('');
   const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>({});
   const [restored, setRestored] = useState(false);
-  const [clientUuid] = useState(() => crypto.randomUUID());
+  const [clientUuid, setClientUuid] = useState<string>(() => crypto.randomUUID());
+  // The draft is written only after the person changes something, so a mere reload does not extend its life
+  const touched = useRef(false);
+  const sent = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [offlineSaved, setOfflineSaved] = useState<string | null>(null);
 
@@ -41,39 +46,60 @@ export function PreFlightPage() {
   const fleetMissing = [airframes.length === 0 && 'airframe', batteries.length === 0 && 'baterai'].filter(Boolean);
   const selectedAirframe = airframes.find((a) => a.id === airframeId);
 
+  // First fill of the form: a saved draft wins over the defaults
   useEffect(() => {
-    if (!airframeId && airframes[0]) {
-      const draft = user ? readDraft(user.id) : null;
-      const first = airframes.find((a) => a.id === draft?.airframeId) ?? airframes[0];
-      setAirframeId(first.id);
-      setMotorId(first.defaultMotorId ?? '');
-      setPropellerId(first.defaultPropellerId ?? '');
-      // Ticks belong to the airframe they were made on
-      if (draft && draft.airframeId === first.id) {
-        setCheckedMap(draft.checked);
-        setRestored(true);
-      }
-    }
-    if (!batteryId && batteries[0]) {
-      setBatteryId(batteries[0].id);
-    }
-  }, [airframeId, airframes, batteryId, batteries, user]);
+    if (airframeId || !airframes[0] || !batteries[0]) return;
+    const draft = user ? readDraft(user.id) : null;
+    const airframe = airframes.find((a) => a.id === draft?.airframeId) ?? airframes[0];
+    const battery = batteries.find((b) => b.id === draft?.batteryId) ?? batteries[0];
+    // Ticks and parts belong to their airframe, the voltage to the pack it was read from
+    const same = draft?.airframeId === airframe.id ? draft : null;
+    setAirframeId(airframe.id);
+    setBatteryId(battery.id);
+    setMotorId(same ? same.motorId : (airframe.defaultMotorId ?? ''));
+    setPropellerId(same ? same.propellerId : (airframe.defaultPropellerId ?? ''));
+    if (!draft) return;
+    setMissionTitle(draft.missionTitle);
+    setFlightDate(draft.flightDate);
+    setFlightNotes(draft.flightNotes);
+    setClientUuid(draft.clientUuid);
+    if (draft.batteryId === battery.id) setVoltagePre(draft.voltagePre);
+    if (same) setCheckedMap(same.checked);
+    setRestored(true);
+  }, [airframeId, airframes, batteries, user]);
 
-  function resetChecks() {
-    setCheckedMap({});
-    setRestored(false);
+  useEffect(() => {
+    if (!user || !touched.current || sent.current) return;
+    saveDraft(user.id, {
+      airframeId,
+      batteryId,
+      motorId,
+      propellerId,
+      missionTitle,
+      flightDate,
+      voltagePre,
+      flightNotes,
+      clientUuid,
+      checked: checkedMap,
+    });
+  }, [user, airframeId, batteryId, motorId, propellerId, missionTitle, flightDate, voltagePre, flightNotes, clientUuid, checkedMap]);
+
+  function startOver() {
     if (user) clearDraft(user.id);
-  }
-
-  function toggleCheck(id: string, checked: boolean) {
-    const next = { ...checkedMap, [id]: checked };
-    setCheckedMap(next);
-    if (user) saveDraft(user.id, airframeId, next);
+    touched.current = false;
+    setAirframeId(''); // the first-fill effect picks the defaults again
+    setMissionTitle('');
+    setFlightDate(today());
+    setVoltagePre('');
+    setFlightNotes('');
+    setCheckedMap({});
+    setClientUuid(crypto.randomUUID());
+    setRestored(false);
   }
 
   function handleAirframeChange(nextId: string) {
     setAirframeId(nextId);
-    resetChecks(); // another airframe means the checks start over
+    setCheckedMap({}); // another airframe means the checks start over
     const next = airframes.find((a) => a.id === nextId);
     if (next) {
       setMotorId(next.defaultMotorId ?? '');
@@ -130,7 +156,9 @@ export function PreFlightPage() {
       }
     },
     onSuccess: (outcome) => {
-      // These ticks are used up, whether the session went to the server or to the offline queue
+      // The draft is used up, whether the session went to the server or to the offline queue
+      sent.current = true;
+      setRestored(false);
       if (user) clearDraft(user.id);
       if (outcome.offline) {
         setOfflineSaved('Sedang offline: data disimpan ke antrean lokal dan akan disinkronkan otomatis saat online.');
@@ -193,7 +221,22 @@ export function PreFlightPage() {
           }
         />
       ) : (
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
+      <>
+      {restored && (
+        <div className="panel flex flex-wrap items-center justify-between gap-3 py-3 pr-3 pl-5">
+          <p className="text-sm text-body">Isian dan centang sebelumnya dipulihkan dari perangkat ini.</p>
+          <Button type="button" variant="ghost" onClick={startOver}>
+            Mulai dari awal
+          </Button>
+        </div>
+      )}
+      <form
+        onSubmit={handleSubmit}
+        onChange={() => {
+          touched.current = true;
+        }}
+        className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr]"
+      >
         {/* Left: Mission & Hardware Setup */}
         <section className="panel space-y-5 p-5 sm:p-6 lg:col-span-7">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -298,14 +341,6 @@ export function PreFlightPage() {
               <Star size={36} className="star-land absolute top-5 right-5 text-signal sm:top-6 sm:right-6" />
             )}
           </Tile>
-          {restored && (
-            <div className="panel flex flex-wrap items-center justify-between gap-3 py-3 pr-3 pl-5">
-              <p className="text-sm text-body">Centang sebelumnya dipulihkan dari perangkat ini.</p>
-              <Button type="button" variant="ghost" onClick={resetChecks}>
-                Kosongkan
-              </Button>
-            </div>
-          )}
           <div className="panel overflow-hidden">
             {checklistItems.length === 0 ? (
               <p className="px-5 py-4 text-sm text-muted">Belum ada item checklist aktif untuk divisi ini.</p>
@@ -327,7 +362,7 @@ export function PreFlightPage() {
                         <input
                           type="checkbox"
                           checked={Boolean(checkedMap[c.id])}
-                          onChange={(e) => toggleCheck(c.id, e.target.checked)}
+                          onChange={(e) => setCheckedMap((prev) => ({ ...prev, [c.id]: e.target.checked }))}
                         />
                         <span className="w-6 shrink-0 text-right text-sm tabular-nums text-muted">{numberOf.get(c.id)}.</span>
                         <span className={`min-w-0 text-sm transition-colors duration-150 ${checkedMap[c.id] ? 'text-muted' : 'text-ink'}`}>
@@ -366,6 +401,7 @@ export function PreFlightPage() {
           </Button>
         </div>
       </form>
+      </>
       )}
     </div>
   );
