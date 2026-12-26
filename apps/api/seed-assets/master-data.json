@@ -1,0 +1,626 @@
+{
+  "divisions": [
+    {
+      "id": "348e2b68-d794-49be-997a-a74931d21f5c",
+      "name": "LELA",
+      "code": "LELA",
+      "isActive": true,
+      "sortOrder": 2,
+      "createdAt": "2026-12-24T13:26:06.901Z",
+      "updatedAt": "2026-12-24T13:26:06.901Z"
+    },
+    {
+      "id": "7b76aa79-09ff-40f7-95ad-d2912e8f8191",
+      "name": "Fixed Wing",
+      "code": "FW",
+      "isActive": true,
+      "sortOrder": 1,
+      "createdAt": "2026-12-24T13:26:06.895Z",
+      "updatedAt": "2026-12-24T13:26:06.895Z"
+    }
+  ],
+  "subteams": [
+    {
+      "id": "05bca3ed-0826-443f-a345-681ce7ca1d30",
+      "name": "Electrical",
+      "isActive": true,
+      "sortOrder": 2,
+      "createdAt": "2026-12-24T13:26:06.919Z",
+      "updatedAt": "2026-12-24T13:26:06.919Z"
+    },
+    {
+      "id": "2a6948f0-56f9-4ba8-9dcc-766b4a945381",
+      "name": "Official",
+      "isActive": true,
+      "sortOrder": 4,
+      "createdAt": "2026-12-24T17:03:01.608Z",
+      "updatedAt": "2026-12-24T17:03:01.608Z"
+    },
+    {
+      "id": "42ab89b4-bd81-425a-9264-cfbecfcd298b",
+      "name": "Mechanical",
+      "isActive": true,
+      "sortOrder": 1,
+      "createdAt": "2026-12-24T13:26:06.914Z",
+      "updatedAt": "2026-12-24T13:26:06.914Z"
+    },
+    {
+      "id": "a74a607b-25f8-4a59-a7f6-9e5d9a9e1e06",
+      "name": "Programming",
+      "isActive": true,
+      "sortOrder": 3,
+      "createdAt": "2026-12-24T13:26:06.922Z",
+      "updatedAt": "2026-12-24T17:03:01.446Z"
+    }
+  ],
+  "tags": [
+    {
+      "id": "1405e3fb-91a3-4aa5-a851-88dfd6d14a4a",
+      "name": "Tuning",
+      "category": "TOPIC",
+      "isActive": true,
+      "createdAt": "2026-12-24T13:26:06.940Z"
+    },
+    {
+      "id": "218909cf-af93-49c5-a991-7b38481a4916",
+      "name": "Autopilot",
+      "category": "TOPIC",
+      "isActive": true,
+      "createdAt": "2026-12-24T13:26:06.937Z"
+    },
+    {
+      "id": "8e654430-cf92-45cb-afbb-bb5c21172cdc",
+      "name": "KRTI 2026",
+      "category": "SEASON",
+      "isActive": true,
+      "createdAt": "2026-12-24T13:26:06.932Z"
+    }
+  ],
+  "motors": [
+    {
+      "id": "17ecc381-73e1-449d-98b9-e66c44ec340c",
+      "name": "T-Motor AT3520 850KV",
+      "specsJson": {
+        "kv": 850,
+        "maxPowerW": 1100
+      },
+      "isActive": true,
+      "createdAt": "2026-12-26T12:15:22.357Z"
+    },
+    {
+      "id": "27f219b8-7c81-4902-ad9e-087208e79c2e",
+      "name": "T-Motor AT3520 550KV",
+      "specsJson": {
+        "kv": 550,
+        "maxPowerW": 1100
+      },
+      "isActive": true,
+      "createdAt": "2026-12-26T12:13:58.773Z"
+    },
+    {
+      "id": "2a2263ff-25e5-4715-a9ef-cd0d96f3cef7",
+      "name": "T-Motor AT4130 450KV",
+      "specsJson": {
+        "kv": 450,
+        "maxPowerW": 1800
+      },
+      "isActive": true,
+      "createdAt": "2026-12-26T12:17:20.461Z"
+    },
+    {
+      "id": "33929068-3b84-4a40-897a-009202c8d1cf",
+      "name": "T-Motor AT4125 540KV",
+      "specsJson": {
+        "kv": 540,
+        "maxPowerW": 2000
+      },
+      "isActive": true,
+      "createdAt": "2026-12-26T12:16:34.062Z"
+    },
+    {
+      "id": "de81a1ee-3f0b-4f4d-87aa-18b425baecd2",
+      "name": "SunnySky X4120 480KV",
+      "specsJson": {
+        "kv": 480,
+        "maxPowerW": 2425
+      },
+      "isActive": true,
+      "createdAt": "2026-12-26T11:59:07.361Z"
+    }
+  ],
+  "propellers": [
+    {
+      "id": "40abf28b-af5a-4c8e-8ec0-f078ff0d2358",
+      "name": "EOLO 14x8E",
+      "specsJson": {
+        "pitchIn": 8,
+        "diameterIn": 14
+      },
+      "isActive": true,
+      "createdAt": "2026-12-26T12:10:13.079Z"
+    },
+    {
+      "id": "e42268e5-6d55-4ec9-ae68-baf4f17b0b31",
+      "name": "APC 13x8E",
+      "specsJson": {
+        "pitchIn": 8,
+        "diameterIn": 13
+      },
+      "isActive": true,
+      "createdAt": "2026-12-26T12:10:27.762Z"
+    },
+    {
+      "id": "f4959598-2861-4e1a-81b4-c57ade9cea08",
+      "name": "APC 14x7E",
+      "specsJson": {
+        "pitchIn": 7,
+        "diameterIn": 14
+      },
+      "isActive": true,
+      "createdAt": "2026-12-26T12:09:58.366Z"
+    },
+    {
+      "id": "f5bd297b-9d66-4826-a881-40fefb54d597",
+      "name": "APC 15x8E",
+      "specsJson": {
+        "pitchIn": 8,
+        "diameterIn": 15
+      },
+      "isActive": true,
+      "createdAt": "2026-12-26T12:17:44.549Z"
+    }
+  ],
+  "airframes": [
+    {
+      "id": "1f5e270a-0033-4152-919c-04d8fb433b35",
+      "regCode": "LL-2026-V3",
+      "name": "PRIGRATEIR",
+      "divisionId": "348e2b68-d794-49be-997a-a74931d21f5c",
+      "defaultMotorId": null,
+      "defaultPropellerId": null,
+      "status": "OPERATIONAL",
+      "specsJson": {},
+      "totalFlightSeconds": 3091,
+      "archivedAt": null,
+      "createdAt": "2026-12-26T11:46:15.910Z",
+      "updatedAt": "2026-12-26T13:51:42.486Z"
+    },
+    {
+      "id": "bc1f5d31-0931-4655-a12a-dec3d2412c39",
+      "regCode": "FW-2026-V3",
+      "name": "SADYA NADYANTARA",
+      "divisionId": "7b76aa79-09ff-40f7-95ad-d2912e8f8191",
+      "defaultMotorId": null,
+      "defaultPropellerId": null,
+      "status": "OPERATIONAL",
+      "specsJson": {},
+      "totalFlightSeconds": 0,
+      "archivedAt": null,
+      "createdAt": "2026-12-26T11:56:29.558Z",
+      "updatedAt": "2026-12-26T11:56:29.558Z"
+    }
+  ],
+  "batteries": [
+    {
+      "id": "aada4d12-ca25-4e26-8378-e852e9a275cd",
+      "packCode": "EVE-LELA-01",
+      "chemistry": "LI_ION",
+      "cellConfig": "6S4P",
+      "ratedCapacityMah": 20000,
+      "purchaseDate": "2026-09-08",
+      "totalCycles": 4,
+      "chargeState": "NEEDS_CHARGE",
+      "healthStatus": "HEALTHY",
+      "lastIrMohmJson": null,
+      "lastStateChangedAt": "2026-12-26T13:51:42.486Z",
+      "notes": "",
+      "archivedAt": null,
+      "createdAt": "2026-12-26T12:20:28.375Z",
+      "updatedAt": "2026-12-26T13:51:42.486Z"
+    },
+    {
+      "id": "dd54ddb8-0dbd-47e4-8f80-c32d6e93bce5",
+      "packCode": "LG-LELA-01",
+      "chemistry": "LI_ION",
+      "cellConfig": "6S4P",
+      "ratedCapacityMah": 20000,
+      "purchaseDate": "2026-04-26",
+      "totalCycles": 0,
+      "chargeState": "STORAGE",
+      "healthStatus": "HEALTHY",
+      "lastIrMohmJson": null,
+      "lastStateChangedAt": "2026-12-26T12:21:27.826Z",
+      "notes": "",
+      "archivedAt": null,
+      "createdAt": "2026-12-26T12:21:27.826Z",
+      "updatedAt": "2026-12-26T12:21:27.826Z"
+    }
+  ],
+  "preflightChecklistTemplates": [
+    {
+      "id": "09598b07-f3ed-4dbb-83c5-471c67e99d23",
+      "divisionId": null,
+      "label": "Reboot FC",
+      "section": "Final Check",
+      "sortOrder": 22,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "1ffd8b0c-b49b-40ed-a52e-3cc9e050d5a8",
+      "divisionId": null,
+      "label": "Terpal digelar, area kerja dan jalur takeoff aman",
+      "section": "Persiapan",
+      "sortOrder": 1,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "25071ef4-9f87-4837-b429-477a9546476b",
+      "divisionId": null,
+      "label": "OBS Studio sudah record",
+      "section": "Final Check",
+      "sortOrder": 24,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "2c8c02d1-8104-4116-ac51-883ab33d4287",
+      "divisionId": null,
+      "label": "Jarak antena HM dan ELRS aman, tidak saling ganggu",
+      "section": "Elektrik",
+      "sortOrder": 10,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "3c9b3598-561d-4595-a83a-5b7579199d87",
+      "divisionId": "7b76aa79-09ff-40f7-95ad-d2912e8f8191",
+      "label": "Posisi motor: netral, lurus di center",
+      "section": "Airframe",
+      "sortOrder": 5,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "53882e8c-c457-4acf-ae7a-70cbd85745f8",
+      "divisionId": null,
+      "label": "FC menyala normal",
+      "section": "Elektrik",
+      "sortOrder": 9,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "5bff7ce5-630c-4125-9f91-0d3d5e430c61",
+      "divisionId": null,
+      "label": "Thrust motor normal, tanpa getaran aneh, area propeller kosong",
+      "section": "Pilot",
+      "sortOrder": 20,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "83bd8d86-9700-4198-a645-d5ba27ca324f",
+      "divisionId": null,
+      "label": "Helm K3 sudah dipakai",
+      "section": "Persiapan",
+      "sortOrder": 2,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "8d99dfd9-0125-4797-9f98-93a7564f82c5",
+      "divisionId": null,
+      "label": "Semua servo di posisi netral",
+      "section": "Elektrik",
+      "sortOrder": 12,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "91df5d1e-b853-4631-a8c0-39bcab82321d",
+      "divisionId": null,
+      "label": "Mekanisme dropping sudah dites",
+      "section": "Program",
+      "sortOrder": 18,
+      "isRequired": false,
+      "isActive": true
+    },
+    {
+      "id": "922e91a4-8191-48a6-89ae-a7b4cc315dcc",
+      "divisionId": null,
+      "label": "Double check CG setelah semua komponen terpasang",
+      "section": "Final Check",
+      "sortOrder": 25,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "9607de59-8640-4f8c-95d2-2afba7a376ff",
+      "divisionId": null,
+      "label": "Mode AUTO dan waypoint sudah dicek",
+      "section": "Program",
+      "sortOrder": 17,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "a42e9a50-c9d7-4e4e-8aaf-400e91754374",
+      "divisionId": null,
+      "label": "Jaring penangkap wahana siap",
+      "section": "Persiapan",
+      "sortOrder": 3,
+      "isRequired": false,
+      "isActive": true
+    },
+    {
+      "id": "ad4496d4-b1a3-4e9b-8c2f-2fd1d5c53804",
+      "divisionId": null,
+      "label": "Program dan parameter sudah sesuai misi",
+      "section": "Program",
+      "sortOrder": 15,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "af72eeb8-a457-4b63-aff2-25c9de34d040",
+      "divisionId": null,
+      "label": "Kamera terpasang dan dilakban kuat",
+      "section": "Final Check",
+      "sortOrder": 21,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "afbf87b2-b863-4746-9a03-5b88cf098b9a",
+      "divisionId": null,
+      "label": "Antena remote dan telemetry sudah di luar bodi",
+      "section": "Elektrik",
+      "sortOrder": 11,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "bfe58caa-aa9f-46f5-b97f-dd756d7d8f12",
+      "divisionId": "348e2b68-d794-49be-997a-a74931d21f5c",
+      "label": "Posisi motor: offset 3° ke kanan dari center",
+      "section": "Airframe",
+      "sortOrder": 5,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "c0c33a26-adbc-4973-bd8d-08c020a4e834",
+      "divisionId": null,
+      "label": "GPS sudah fix dan telemetry tersambung",
+      "section": "Final Check",
+      "sortOrder": 23,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "c2dbc234-87c4-4e10-80cf-38650d432d9d",
+      "divisionId": null,
+      "label": "Servo out dan trim: arah benar, tidak miring",
+      "section": "Program",
+      "sortOrder": 16,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "cce66c70-44ea-41e0-977d-412799c5d764",
+      "divisionId": null,
+      "label": "Kalibrasi accel dan level selesai",
+      "section": "Program",
+      "sortOrder": 13,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "cf9fc183-e4f4-4b32-9a72-bf89558e0111",
+      "divisionId": null,
+      "label": "Semua kru konfirmasi siap, area takeoff clear",
+      "section": "Final Check",
+      "sortOrder": 26,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "d2bd755d-a66a-42f5-ae02-68f089f88cd7",
+      "divisionId": null,
+      "label": "Pitot tube bersih, airspeed terkalibrasi (jika terpasang)",
+      "section": "Airframe",
+      "sortOrder": 7,
+      "isRequired": false,
+      "isActive": true
+    },
+    {
+      "id": "d33021ea-14c6-43b1-99db-a2d497f5c06f",
+      "divisionId": null,
+      "label": "Body terpasang kuat: sayap, spar, ekor, dan clevis tidak goyang",
+      "section": "Airframe",
+      "sortOrder": 4,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "d7b0c246-0e75-4e02-b3c2-e3e6c07ba918",
+      "divisionId": null,
+      "label": "Kalibrasi kompas: mulai hadap utara, putar searah jarum jam",
+      "section": "Program",
+      "sortOrder": 14,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "e199bb4f-78d0-4712-b6e1-95d1ce497023",
+      "divisionId": null,
+      "label": "FBWA: tarik stik, elevator naik. Angkat hidung 90°, elevator melawan ke bawah",
+      "section": "Pilot",
+      "sortOrder": 19,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "e40d6c91-5239-4dc1-9b38-05d80150f6eb",
+      "divisionId": null,
+      "label": "CG dan balancing pas di titik",
+      "section": "Airframe",
+      "sortOrder": 6,
+      "isRequired": true,
+      "isActive": true
+    },
+    {
+      "id": "fa8e3f43-b0e0-4c53-af8d-e30cbd6668ef",
+      "divisionId": null,
+      "label": "Wiring dan konektor rapi, terkunci, tidak ada kabel terkelupas",
+      "section": "Elektrik",
+      "sortOrder": 8,
+      "isRequired": true,
+      "isActive": true
+    }
+  ],
+  "noteTemplates": [
+    {
+      "id": "22852fde-8a40-4e27-8d8f-dbcca4cb3777",
+      "name": "Hardware Wiring & Spec",
+      "description": "Spesifikasi konektor, pinout flight controller, BEC, dan distribusi daya.",
+      "contentJson": [
+        {
+          "type": "heading",
+          "content": "Ringkasan Komponen"
+        },
+        {
+          "type": "paragraph",
+          "content": "Cantumkan spesifikasi tegangan, arus maksimum, dan berat."
+        },
+        {
+          "type": "heading",
+          "content": "Pinout & Skema Kabel"
+        },
+        {
+          "type": "paragraph",
+          "content": "Tempel diagram wiring dengan Ctrl+V."
+        }
+      ],
+      "isActive": true,
+      "createdBy": "0cc22a8c-5255-4804-b795-23786e17297a",
+      "updatedAt": "2026-12-24T13:26:07.042Z"
+    },
+    {
+      "id": "7aa38ae4-94aa-49e5-9683-244b9c76bfce",
+      "name": "Experiment Log",
+      "description": "Dokumentasi eksperimen R&D lengkap dengan hipotesis, metode uji, hasil, dan kesimpulan.",
+      "contentJson": [
+        {
+          "type": "heading",
+          "content": "Tujuan & Hipotesis"
+        },
+        {
+          "type": "paragraph",
+          "content": "Jelaskan masalah teknis dan target pengukuran."
+        },
+        {
+          "type": "heading",
+          "content": "Konfigurasi & Metode Uji"
+        },
+        {
+          "type": "paragraph",
+          "content": "Airframe, baterai, sensor, dan parameter yang diuji."
+        },
+        {
+          "type": "heading",
+          "content": "Hasil & Analisis"
+        },
+        {
+          "type": "paragraph",
+          "content": "Catat angka terukur, anomali, atau tautan Flight Log."
+        },
+        {
+          "type": "heading",
+          "content": "Kesimpulan & Tindak Lanjut"
+        },
+        {
+          "type": "paragraph",
+          "content": "Rekomendasi langkah berikutnya."
+        }
+      ],
+      "isActive": true,
+      "createdBy": "0cc22a8c-5255-4804-b795-23786e17297a",
+      "updatedAt": "2026-12-24T13:26:07.042Z"
+    },
+    {
+      "id": "c3efae8e-23f3-4413-91f8-b5572cb56044",
+      "name": "ArduPilot Tuning Note",
+      "description": "Catatan parameter ArduPlane/PID, hasil AUTOTUNE, dan perbandingan log.",
+      "contentJson": [
+        {
+          "type": "heading",
+          "content": "Parameter Awal vs Akhir"
+        },
+        {
+          "type": "paragraph",
+          "content": "Lampirkan file .param dan ringkas nilai yang berubah."
+        },
+        {
+          "type": "heading",
+          "content": "Evaluasi Respons Terbang"
+        },
+        {
+          "type": "paragraph",
+          "content": "Ringkas pitch/roll oscillation, airspeed tracking, dan konsumsi mAh."
+        }
+      ],
+      "isActive": true,
+      "createdBy": "0cc22a8c-5255-4804-b795-23786e17297a",
+      "updatedAt": "2026-12-24T13:26:07.042Z"
+    }
+  ],
+  "referenceCategories": [
+    {
+      "id": "2ffd6f25-cef2-458d-b9a6-2e06693c7d90",
+      "name": "ArduPlane Setup",
+      "description": "Panduan resmi konfigurasi, tuning, dan analisis log ArduPilot.",
+      "sortOrder": 1,
+      "isActive": true
+    },
+    {
+      "id": "7daf754c-8148-40c7-80a8-91ad2150bee5",
+      "name": "ExpressLRS & RF Link",
+      "description": "Konfigurasi RC link, telemetri, dan optimasi jarak jauh.",
+      "sortOrder": 2,
+      "isActive": true
+    }
+  ],
+  "references": [
+    {
+      "id": "3d6b5469-b473-45bb-9ba7-079975e97c1e",
+      "categoryId": "2ffd6f25-cef2-458d-b9a6-2e06693c7d90",
+      "divisionId": null,
+      "subteamId": null,
+      "title": "ArduPlane First Time Setup",
+      "externalUrl": "https://ardupilot.org/plane/docs/arduplane-setup.html",
+      "sourceName": "ArduPilot Docs",
+      "internalNotes": "Pastikan kalibrasi akselerometer dan airspeed dilakukan ulang setelah perubahan posisi mounting flight controller.",
+      "sortOrder": 1,
+      "createdBy": "0cc22a8c-5255-4804-b795-23786e17297a",
+      "archivedAt": null,
+      "updatedAt": "2026-12-24T13:26:07.057Z"
+    },
+    {
+      "id": "9245a030-7ca1-4e8f-9ff3-b9d1f5d35025",
+      "categoryId": "7daf754c-8148-40c7-80a8-91ad2150bee5",
+      "divisionId": null,
+      "subteamId": null,
+      "title": "ExpressLRS Quick Start",
+      "externalUrl": "https://www.expresslrs.org/quick-start/getting-started/",
+      "sourceName": "ExpressLRS Docs",
+      "internalNotes": "Catat versi firmware TX/RX dan binding phrase di Hardware Wiring note sebelum uji jarak.",
+      "sortOrder": 1,
+      "createdBy": "0cc22a8c-5255-4804-b795-23786e17297a",
+      "archivedAt": null,
+      "updatedAt": "2026-12-24T13:26:07.062Z"
+    }
+  ]
+}
