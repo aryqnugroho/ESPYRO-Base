@@ -8,7 +8,7 @@ import { List, ListItem } from '@astryxdesign/core/List';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Link } from 'react-router';
 import { ArrowUpRight, PlaneTakeoff, Plus } from 'lucide-react';
-import { Contours, Star } from '../../components/ui/AviationMotifs';
+import { Star } from '../../components/ui/AviationMotifs';
 import { buttonClass } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Feedback';
 import { Loading, SkeletonRows } from '../../components/ui/Skeletons';
@@ -128,10 +128,9 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-12">
         {/* The one yellow tile of the app's first screen: who, what needs doing, and the main action */}
-        <section className="relative isolate col-span-2 flex min-h-[260px] flex-col justify-between gap-8 overflow-hidden rounded-tile bg-signal p-6 text-ink sm:p-8 lg:col-span-8">
-          <Contours className="-z-10 opacity-15" />
+        <section className="relative isolate flex flex-col justify-between gap-6 overflow-hidden rounded-tile bg-signal p-6 text-ink sm:col-span-3 sm:min-h-[260px] sm:gap-8 sm:p-8 lg:col-span-8">
           <Star size={132} className="absolute -top-8 -right-8 -z-10 text-signal-hover sm:-top-6 sm:right-6 sm:size-40" />
           <div className="max-w-[30rem] pr-10 sm:pr-0">
             <h1 className="font-display text-[32px] leading-[1.05] font-semibold tracking-[-0.04em] text-balance sm:text-[44px]">
@@ -145,7 +144,8 @@ export function DashboardPage() {
                 : 'Prioritas terbang, status baterai, dan catatan riset terbaru.'}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Phones: three controls of one width, stacked */}
+          <div className="grid gap-2 sm:flex sm:items-center">
             <Link to="/flights/preflight" className={buttonClass('secondary')}>
               <PlaneTakeoff className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
               Start Pre-Flight
@@ -154,11 +154,11 @@ export function DashboardPage() {
               <Plus className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
               New Note
             </Link>
-            <span className="sm:ml-auto">
+            <span className="sm:ml-auto sm:w-45">
               <Selector
                 label="Filter divisi"
                 isLabelHidden
-                width={180}
+                width="100%"
                 options={divisionOptions}
                 value={divisionId || 'all'}
                 onChange={(v) => setDivisionId(!v || v === 'all' ? '' : v)}
@@ -175,31 +175,31 @@ export function DashboardPage() {
               label="Total waktu terbang"
               figure={dashQ.isLoading ? bone : formatDurationMmSs(kpi?.cumulativeTimeOnAirSec ?? 0)}
               unit={dashQ.isLoading ? undefined : 'mm:ss'}
-              className="col-span-2 min-h-[260px] lg:col-span-4"
+              className="min-h-44 sm:col-span-3 lg:col-span-4 lg:min-h-[260px]"
               large
             >
               {flown.length > 1 && <FlightBars flights={flown} />}
             </Tile>
             <Tile
-              tone="navy"
+              tone="surface"
               to="/flights"
               label="Penerbangan selesai"
               figure={dashQ.isLoading ? bone : kpi?.totalFlights ?? 0}
-              className="min-h-40 lg:col-span-3"
+              className="lg:col-span-4 lg:min-h-40"
             />
             <Tile
-              tone="haze"
+              tone="surface"
               label="Jarak terjauh"
               figure={dashQ.isLoading ? <Skeleton className="h-9 w-24" /> : ((kpi?.maxRangeM ?? 0) / 1000).toFixed(2)}
               unit={dashQ.isLoading ? undefined : 'km'}
-              className="min-h-40 lg:col-span-5"
+              className="lg:col-span-4 lg:min-h-40"
             />
             <Tile
               tone="surface"
               to="/knowledge"
               label="Catatan terverifikasi"
               figure={dashQ.isLoading ? <Skeleton className="h-9 w-24" /> : kpi?.verifiedNotesCount ?? 0}
-              className="col-span-2 min-h-32 lg:col-span-4 lg:min-h-40"
+              className="lg:col-span-4 lg:min-h-40"
             />
           </>
         )}

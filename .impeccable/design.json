@@ -96,7 +96,7 @@
       "Bento, pills and rounded corners are an owner decision based on four reference images.",
       "Desktop nav is a pill with a hangar active item and a sliding yellow star; phones get a floating hangar bar with a yellow plus button.",
       "Status is a strip pill with a round colored mark and a glyph per tone, never color alone.",
-      "The Dashboard opens with a yellow hero and tiles of different width.",
+      "The Dashboard opens with a yellow hero and a hangar tile, followed by three equal white tiles.",
       "The note editor sheet stays unified, white and overflow-visible."
     ],
     "rules": [

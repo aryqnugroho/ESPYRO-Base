@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { enumLabel, formatIndonesianDate, NOTE_STATUSES } from '@espyro/shared';
 import { Check, ExternalLink, FilePlus2, Plus } from 'lucide-react';
+import { FilterScroller } from '../../components/ui/FilterScroller';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { Banner, EmptyState } from '../../components/ui/Feedback';
@@ -212,7 +213,7 @@ export function KnowledgePage() {
               onChange={setSearch}
             />
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="max-w-full overflow-x-auto [&>*]:min-w-max">
+              <FilterScroller>
                 <SegmentedControl
                   size="lg"
                   label="Filter divisi"
@@ -224,7 +225,7 @@ export function KnowledgePage() {
                     <SegmentedControlItem key={d.id} value={d.id} label={d.name} />
                   ))}
                 </SegmentedControl>
-              </div>
+              </FilterScroller>
               <div className="flex flex-wrap gap-2">
                 <Selector
                   label="Filter sub-tim"

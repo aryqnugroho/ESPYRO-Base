@@ -261,6 +261,11 @@
   .astryx-segmented-control-item {
     padding-inline: 1.125rem;
   }
+  /* Astryx leaves a finger only vertical panning, which pins a filter wider than the phone. !important beats
+     the value its gesture host writes inline. A tap, and a drag with nothing left to scroll, still animate. */
+  .astryx-segmented-control {
+    touch-action: pan-x pan-y pinch-zoom !important;
+  }
   .astryx-segmented-control-item[aria-checked="true"] {
     background-color: var(--color-hangar);
     box-shadow: none;

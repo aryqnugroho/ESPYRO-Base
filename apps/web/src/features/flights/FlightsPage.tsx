@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { formatDurationMmSs, formatIndonesianDate } from '@espyro/shared';
 import { PlaneTakeoff } from 'lucide-react';
+import { FilterScroller } from '../../components/ui/FilterScroller';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { Logbook } from '../../components/ui/Logbook';
@@ -122,7 +123,7 @@ export function FlightsPage() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="max-w-full overflow-x-auto [&>*]:min-w-max">
+        <FilterScroller>
           <SegmentedControl
             size="lg"
             label="Filter status"
@@ -133,7 +134,7 @@ export function FlightsPage() {
             <SegmentedControlItem value="IN_FLIGHT" label="In Flight" />
             <SegmentedControlItem value="COMPLETED" label="Completed" />
           </SegmentedControl>
-        </div>
+        </FilterScroller>
         <Selector
           label="Filter divisi"
           isLabelHidden

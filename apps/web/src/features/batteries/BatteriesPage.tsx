@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, QrCode } from 'lucide-react';
+import { FilterScroller } from '../../components/ui/FilterScroller';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { Banner, EmptyState, Skeleton } from '../../components/ui/Feedback';
@@ -198,13 +199,13 @@ export function BatteriesPage() {
         </form>
       )}
 
-      <div className="max-w-full overflow-x-auto [&>*]:min-w-max">
+      <FilterScroller>
         <SegmentedControl size="lg" label="Filter kondisi pack" value={filter} onChange={setFilter}>
           {Object.entries(PACK_FILTERS).map(([value, label]) => (
             <SegmentedControlItem key={value} value={value} label={label} />
           ))}
         </SegmentedControl>
-      </div>
+      </FilterScroller>
 
       {listQ.isLoading ? (
         <CardSkeletons count={3} className={PACK_GRID} />
