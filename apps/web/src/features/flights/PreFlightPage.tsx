@@ -13,6 +13,7 @@ import { ApiError, apiRequest } from '../../lib/api';
 import { enqueueOutbox, isNetworkFailure } from '../../offline/syncEngine';
 import { useBootstrap } from '../../offline/useBootstrap';
 import { useAuth } from '../auth/AuthContext';
+import { clearDraft, readDraft, saveDraft } from './checklistDraft';
 
 export function PreFlightPage() {
   const navigate = useNavigate();
@@ -30,6 +31,7 @@ export function PreFlightPage() {
   const [voltagePre, setVoltagePre] = useState('');
   const [flightNotes, setFlightNotes] = useState('');
   const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>({});
+  const [restored, setRestored] = useState(false);
   const [clientUuid] = useState(() => crypto.randomUUID());
   const [error, setError] = useState<string | null>(null);
   const [offlineSaved, setOfflineSaved] = useState<string | null>(null);
@@ -41,18 +43,37 @@ export function PreFlightPage() {
 
   useEffect(() => {
     if (!airframeId && airframes[0]) {
-      setAirframeId(airframes[0].id);
-      setMotorId(airframes[0].defaultMotorId ?? '');
-      setPropellerId(airframes[0].defaultPropellerId ?? '');
+      const draft = user ? readDraft(user.id) : null;
+      const first = airframes.find((a) => a.id === draft?.airframeId) ?? airframes[0];
+      setAirframeId(first.id);
+      setMotorId(first.defaultMotorId ?? '');
+      setPropellerId(first.defaultPropellerId ?? '');
+      // Ticks belong to the airframe they were made on
+      if (draft && draft.airframeId === first.id) {
+        setCheckedMap(draft.checked);
+        setRestored(true);
+      }
     }
     if (!batteryId && batteries[0]) {
       setBatteryId(batteries[0].id);
     }
-  }, [airframeId, airframes, batteryId, batteries]);
+  }, [airframeId, airframes, batteryId, batteries, user]);
+
+  function resetChecks() {
+    setCheckedMap({});
+    setRestored(false);
+    if (user) clearDraft(user.id);
+  }
+
+  function toggleCheck(id: string, checked: boolean) {
+    const next = { ...checkedMap, [id]: checked };
+    setCheckedMap(next);
+    if (user) saveDraft(user.id, airframeId, next);
+  }
 
   function handleAirframeChange(nextId: string) {
     setAirframeId(nextId);
-    setCheckedMap({}); // another airframe means the checks start over
+    resetChecks(); // another airframe means the checks start over
     const next = airframes.find((a) => a.id === nextId);
     if (next) {
       setMotorId(next.defaultMotorId ?? '');
@@ -109,6 +130,8 @@ export function PreFlightPage() {
       }
     },
     onSuccess: (outcome) => {
+      // These ticks are used up, whether the session went to the server or to the offline queue
+      if (user) clearDraft(user.id);
       if (outcome.offline) {
         setOfflineSaved('Sedang offline: data disimpan ke antrean lokal dan akan disinkronkan otomatis saat online.');
         return;
@@ -275,6 +298,14 @@ export function PreFlightPage() {
               <Star size={36} className="star-land absolute top-5 right-5 text-signal sm:top-6 sm:right-6" />
             )}
           </Tile>
+          {restored && (
+            <div className="panel flex flex-wrap items-center justify-between gap-3 py-3 pr-3 pl-5">
+              <p className="text-sm text-body">Centang sebelumnya dipulihkan dari perangkat ini.</p>
+              <Button type="button" variant="ghost" onClick={resetChecks}>
+                Kosongkan
+              </Button>
+            </div>
+          )}
           <div className="panel overflow-hidden">
             {checklistItems.length === 0 ? (
               <p className="px-5 py-4 text-sm text-muted">Belum ada item checklist aktif untuk divisi ini.</p>
@@ -296,7 +327,7 @@ export function PreFlightPage() {
                         <input
                           type="checkbox"
                           checked={Boolean(checkedMap[c.id])}
-                          onChange={(e) => setCheckedMap((prev) => ({ ...prev, [c.id]: e.target.checked }))}
+                          onChange={(e) => toggleCheck(c.id, e.target.checked)}
                         />
                         <span className="w-6 shrink-0 text-right text-sm tabular-nums text-muted">{numberOf.get(c.id)}.</span>
                         <span className={`min-w-0 text-sm transition-colors duration-150 ${checkedMap[c.id] ? 'text-muted' : 'text-ink'}`}>

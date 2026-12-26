@@ -100,7 +100,7 @@ The landing screen after login displays real-time operational awareness:
 
 1. User selects an **Airframe** (e.g., `ESP-LL-26`). System auto-populates its current default **Motor** and **Propeller** configuration (overridable for that specific flight).
 2. User selects the installed **Battery Pack** (via dropdown or QR code scan) and records **Pre-Takeoff Voltage (V)**.
-3. User checks off the dynamic, division-specific **Pre-Flight Checklist**, shown in numbered groups. Every required item must be checked before the session can start (web button and API both refuse); optional items never block. The API does not re-match items by label, so an offline record still syncs after the list is edited.
+3. User checks off the dynamic, division-specific **Pre-Flight Checklist**, shown in numbered groups. Every required item must be checked before the session can start (web button and API both refuse); optional items never block. Ticks are kept on the device per account for 2 hours after the last one, together with the airframe they belong to, and are cleared when the session starts or the airframe changes. The API does not re-match items by label, so an offline record still syncs after the list is edited.
 4. Submitting creates a Flight Log record in state `IN_FLIGHT` and marks the battery's operational status as `In Flight`.
 
 #### Stage 2: Post-Flight Completion (`COMPLETED`)
