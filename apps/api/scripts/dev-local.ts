@@ -13,6 +13,7 @@ import * as schema from '../src/db/schema.js';
 import { seedDatabase } from '../src/db/seed.js';
 import { createSubprocessLogParser } from '../src/services/logParserRunner.js';
 import { createLocalDiskStorage } from '../src/services/storage.js';
+import { lockDataDir } from './lockDataDir.js';
 
 try {
   process.loadEnvFile?.(resolve('../../.env'));
@@ -59,7 +60,13 @@ async function main() {
   mkdirSync(storageDir, { recursive: true });
   mkdirSync(tempUploadDir, { recursive: true });
 
+  await lockDataDir(dataDir); // before PGlite opens the folder, not after the HTTP port fails
   const client = new PGlite(dataDir);
+  await client.waitReady.catch((err) => {
+    throw new Error(`PGlite cannot open ${dataDir}; the folder is likely damaged. Move it aside to start fresh.`, {
+      cause: err,
+    });
+  });
   await applyMigrations(client);
 
   const db = drizzle(client, { schema }) as unknown as AppDatabase;
