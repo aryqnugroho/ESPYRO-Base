@@ -154,16 +154,36 @@ export function CrewPage() {
     );
   }
 
-  function askFirst(title: string, body: string, confirmLabel: string, run: () => void) {
+  function askFirst(title: string, body: string, confirmLabel: string, run: () => void, danger = false) {
     setConfirm({
       title,
       body,
       confirmLabel,
+      danger,
       onConfirm: () => {
         setConfirm(null);
         run();
       },
     });
+  }
+
+  function handleToggleActive(member: AuthUserDTO) {
+    setFeedback(null);
+    if (!member.isActive) {
+      toggleActive.mutate({ id: member.id, isActive: true });
+      return;
+    }
+    const post =
+      member.role === 'DIVISION_LEADER'
+        ? ` Jabatan ketua divisi ${member.divisionName} juga dilepas dan tidak kembali otomatis.`
+        : '';
+    askFirst(
+      'Arsipkan Anggota',
+      `Arsipkan ${member.fullName}? Akun ini tidak bisa masuk lagi sampai Anda menekan Restore.${post}`,
+      'Arsipkan',
+      () => toggleActive.mutate({ id: member.id, isActive: false }),
+      true,
+    );
   }
 
   /** `choice` is MEMBER, LEADER, or the id of the division to lead. */
@@ -245,7 +265,9 @@ export function CrewPage() {
                       )}
                       <Button
                         variant={m.isActive ? 'ghost' : 'secondary'}
-                        onClick={() => toggleActive.mutate({ id: m.id, isActive: !m.isActive })}
+                        aria-haspopup={m.isActive ? 'dialog' : undefined}
+                        disabled={toggleActive.isPending}
+                        onClick={() => handleToggleActive(m)}
                       >
                         {m.isActive ? 'Archive' : 'Restore'}
                       </Button>
