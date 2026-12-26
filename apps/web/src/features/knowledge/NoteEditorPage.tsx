@@ -6,7 +6,7 @@ import { SuggestionMenu } from '@blocknote/core/extensions';
 import { SideMenuController, useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import { canManageDivision, enumLabel, formatIndonesianDate } from '@espyro/shared';
-import { Archive, ChevronDown, Download, HelpCircle, History, Paperclip, Plus, RotateCcw, Save, X } from 'lucide-react';
+import { Archive, Download, HelpCircle, History, Paperclip, Plus, RotateCcw, Save, X } from 'lucide-react';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { Banner, EmptyState, Skeleton } from '../../components/ui/Feedback';
 import { Loading } from '../../components/ui/Skeletons';
@@ -96,15 +96,10 @@ function Property({ label, children }: { label: string; children: ReactNode }) {
 
 function PropertySelect(props: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <span className="group relative -ml-2 block">
+    <span className="-ml-2 block">
       <select
         {...props}
-        className="min-h-11 w-full appearance-none rounded-field border border-transparent bg-transparent pr-8 pl-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface focus-visible:border-navy"
-      />
-      <ChevronDown
-        className="pointer-events-none absolute top-1/2 right-2 h-4 w-4 -translate-y-1/2 text-muted group-hover:text-navy"
-        strokeWidth={1.6}
-        aria-hidden="true"
+        className="select-chevron min-h-11 w-full rounded-field border border-transparent bg-transparent pl-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface focus-visible:border-navy"
       />
     </span>
   );

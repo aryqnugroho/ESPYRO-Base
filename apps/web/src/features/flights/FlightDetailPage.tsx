@@ -261,7 +261,7 @@ export function FlightDetailPage() {
           className="min-h-40 lg:col-span-3"
         />
         <Tile
-          tone="haze"
+          tone="surface"
           label="Pre-Takeoff Voltage"
           figure={flight.voltagePreTakeoff.toFixed(2)}
           unit="V"

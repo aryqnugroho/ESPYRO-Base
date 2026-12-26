@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 export function FilterScroller({ children }: { children: ReactNode }) {
   return (
     <div
-      className="max-w-full overflow-x-auto rounded-full [&>*]:min-w-max"
+      className="w-full overflow-x-auto rounded-full sm:w-auto sm:max-w-full [&>*]:min-w-max"
       onTouchMoveCapture={(e) => {
         const box = e.currentTarget;
         if (box.scrollWidth > box.clientWidth) e.stopPropagation();

@@ -17,7 +17,9 @@ export function Tabs<T extends string>({
   children: ReactNode;
 }) {
   const panelId = useId();
-  const root = useSlidingMark<HTMLDivElement>(value, '[data-tab-value]', '.astryx-tab-indicator', `[id="${panelId}"]`);
+  const root = useSlidingMark<HTMLDivElement>(value, '[data-tab-value]', '.astryx-tab-indicator', {
+    panelSelector: `[id="${panelId}"]`,
+  });
   const activeIndex = items.findIndex((t) => t.id === value);
   useGroundTabShift(activeIndex);
 

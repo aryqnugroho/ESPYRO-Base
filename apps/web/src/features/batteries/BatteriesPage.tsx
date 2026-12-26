@@ -153,7 +153,7 @@ export function BatteriesPage() {
       )}
 
       {allPacks.length > 0 && (
-        <section aria-label="Ringkasan pack" className="content-enter grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <section aria-label="Ringkasan pack" className="stagger grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Tile
             tone={attentionCount > 0 ? 'signal' : 'haze'}
             contours
@@ -231,7 +231,7 @@ export function BatteriesPage() {
           }
         />
       ) : (
-        <ul className={`content-enter ${PACK_GRID}`}>
+        <ul className={`stagger ${PACK_GRID}`}>
           {filtered.map((b) => (
             <li key={b.id} className="panel flex flex-col p-5">
               <div className="flex items-start justify-between gap-3">

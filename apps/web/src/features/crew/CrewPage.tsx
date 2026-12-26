@@ -188,7 +188,7 @@ export function CrewPage() {
         {usersQuery.isLoading ? (
           <CardSkeletons count={3} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" />
         ) : (
-          <div className="content-enter grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {members.map((m) => (
               <CrewCard
                 key={m.id}

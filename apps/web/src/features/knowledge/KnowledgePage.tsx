@@ -226,11 +226,12 @@ export function KnowledgePage() {
                   ))}
                 </SegmentedControl>
               </FilterScroller>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid w-full grid-cols-2 gap-3 sm:w-88">
                 <Selector
                   label="Filter sub-tim"
                   isLabelHidden
-                  width={170}
+                  placement="below"
+                  width="100%"
                   options={[
                     { value: 'all', label: 'Semua Sub-tim' },
                     ...(bootQ.data?.subteams ?? []).filter((t) => t.isActive).map((t) => ({ value: t.id, label: t.name })),
@@ -241,7 +242,8 @@ export function KnowledgePage() {
                 <Selector
                   label="Filter status"
                   isLabelHidden
-                  width={170}
+                  placement="below"
+                  width="100%"
                   options={[
                     { value: 'all', label: 'Semua Status' },
                     ...NOTE_STATUSES.map((st) => ({ value: st, label: enumLabel(st) })),
@@ -278,7 +280,7 @@ export function KnowledgePage() {
                     <h2 className="font-display text-2xl font-semibold tracking-[-0.025em] text-hangar">{division}</h2>
                     <span className="text-sm text-body tabular-nums">{items.length} catatan</span>
                   </div>
-                  <ul className={NOTE_GRID}>
+                  <ul className={`stagger ${NOTE_GRID}`}>
                     {items.map((n) => (
                       <li key={n.id}>
                         <Tile

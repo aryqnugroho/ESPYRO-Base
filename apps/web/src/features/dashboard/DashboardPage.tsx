@@ -158,6 +158,7 @@ export function DashboardPage() {
               <Selector
                 label="Filter divisi"
                 isLabelHidden
+                placement="below"
                 width="100%"
                 options={divisionOptions}
                 value={divisionId || 'all'}

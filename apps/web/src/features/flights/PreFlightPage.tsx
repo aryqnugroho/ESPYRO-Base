@@ -2,7 +2,7 @@ import { enumLabel } from '@espyro/shared';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { PageHeader } from '../../components/ui/AviationMotifs';
+import { PageHeader, Star } from '../../components/ui/AviationMotifs';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { Banner, EmptyState } from '../../components/ui/Feedback';
 import { DetailSkeleton } from '../../components/ui/Skeletons';
@@ -261,12 +261,16 @@ export function PreFlightPage() {
             {/* One segment per item, so the length shows how much is left */}
             <div aria-hidden="true" className="mt-5 flex gap-1.5">
               {checklistItems.map((c, i) => (
-                <span
-                  key={c.id}
-                  className={`h-2 flex-1 rounded-full transition-colors duration-200 ${i < checkedCount ? 'bg-signal' : 'bg-navy'}`}
-                />
+                <span key={c.id} className="h-2 flex-1 overflow-hidden rounded-full bg-navy">
+                  <span
+                    className={`block h-full origin-left rounded-full bg-signal transition-transform duration-300 ease-out ${i < checkedCount ? '' : 'scale-x-0'}`}
+                  />
+                </span>
               ))}
             </div>
+            {checklistItems.length > 0 && checkedCount === checklistItems.length && (
+              <Star size={36} className="star-land absolute top-5 right-5 text-signal sm:top-6 sm:right-6" />
+            )}
           </Tile>
           <div className="panel divide-y divide-chart/60 overflow-hidden">
             {checklistItems.length === 0 ? (

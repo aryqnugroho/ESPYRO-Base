@@ -74,7 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const drawerRef = useRef<HTMLDialogElement>(null);
   const quickRef = useRef<HTMLDialogElement>(null);
   const navRef = useSlidingMark<HTMLElement>(location.pathname, 'a', '[data-nav-mark]');
-  const mobileNavRef = useSlidingMark<HTMLElement>(location.pathname, 'a', '[data-mobile-mark]');
+  const mobileNavRef = useSlidingMark<HTMLElement>(location.pathname, 'a', '[data-mobile-mark]', { arc: 9 });
   const { state: syncState, pendingCount, syncNow } = useSyncStatus();
 
   const tabShift = tabState.pathname === location.pathname ? tabState.index : 0;
@@ -148,7 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         {({ isActive }) => (
           <>
-            <span className={`relative grid h-7 w-12 place-items-center ${isActive ? 'text-ink' : ''}`}>
+            <span className={`relative grid h-7 w-12 place-items-center transition-colors duration-100 ${isActive ? 'text-ink delay-150' : ''}`}>
               {isActive && (
                 <span data-mobile-mark aria-hidden="true" className="absolute inset-0 rounded-full bg-signal" />
               )}
@@ -214,7 +214,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   `relative inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 lg:px-4 ${
-                    isActive ? 'text-surface' : 'text-hangar hover:text-navy'
+                    // The label turns white as the sliding mark reaches it, not before
+                    isActive ? 'text-surface delay-150' : 'text-hangar hover:text-navy'
                   }`
                 }
               >
@@ -361,7 +362,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           onClick={() => quickRef.current?.showModal()}
           aria-label="Buka pintasan"
           aria-haspopup="dialog"
-          className="key grid size-[52px] place-items-center justify-self-center rounded-full bg-signal text-ink focus-visible:outline-surface"
+          className="key plus-key relative z-10 grid size-[52px] place-items-center justify-self-center rounded-full bg-signal text-ink focus-visible:outline-surface"
         >
           <Plus className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
         </button>
@@ -372,7 +373,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ref={quickRef}
         aria-labelledby="quick-actions-title"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="espyro-dialog mx-auto mt-auto mb-[calc(0.75rem+env(safe-area-inset-bottom))] w-[calc(100%-1.5rem)] max-w-md rounded-tile bg-surface p-3 text-ink shadow-overlay"
+        className="espyro-dialog quick-sheet mx-auto mt-auto mb-[calc(0.75rem+env(safe-area-inset-bottom))] w-[calc(100%-1.5rem)] max-w-md rounded-tile bg-surface p-3 text-ink shadow-overlay"
       >
         <div className="flex items-center justify-between pl-3">
           <h2 id="quick-actions-title" className="font-display text-lg font-semibold tracking-[-0.02em] text-hangar">

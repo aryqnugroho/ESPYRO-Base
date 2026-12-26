@@ -230,7 +230,8 @@ The palette, the logo and the yellow four-point star are the identity and do not
 - **Navigation (`AppShell`):** on desktop a solid white sticky bar with the links in one `strip` pill. The active link is a hangar pill and the yellow star slides to it. On phones the header keeps the logo, sync state and menu. Below, a floating hangar bar holds four links and a yellow `+` in the middle, which opens a dialog with three shortcuts to existing pages (Pre-Flight, new note, scan a battery). `StatusStrip` lives inside the sticky header. `--strip-h` holds its height and any other sticky element adds it to its own `top`. Keep `overflow-x: clip` on `html` and `body`: `hidden` breaks sticky. `main` reserves the height of the floating bar plus `env(safe-area-inset-bottom)`.
 - **`PageHeader`:** optional `PageBreadcrumb`, title, description, actions on the right. No underline and no ornament.
 - **Dashboard:** a yellow hero that greets the person and says in one sentence what needs attention, a tall hangar tile with total air time and one bar per recent flight, then three equal white tiles. Yellow and hangar are the only colour blocks and only the hangar tile carries contours (owner, 2026-12-26: five colours read as noise). On phones the hero controls stack at one width. Below come attention, review queue, recent flights and recent notes. Bars show only real flights and are hidden when there are fewer than two.
-- **Filter bars:** Astryx `SegmentedControl` (hangar pill for the choice) for the main category, `Selector` for secondary filters, `TextInput` for search. All are pills, and `Tabs` is a pill strip. Wrap every `SegmentedControl` in `FilterScroller`, or a filter wider than the phone cannot be swiped. Form fields stay native (`ui/Input.tsx`).
+- **Filter bars:** Astryx `SegmentedControl` (hangar pill for the choice) for the main category, `Selector` for secondary filters, `TextInput` for search. All are pills, and `Tabs` is a pill strip. Wrap every `SegmentedControl` in `FilterScroller`, or a filter wider than the phone cannot be swiped. On phones search, tabs, segmented filter and selectors share both edges: one control per row, or two equal selectors side by side.
+- **Dropdowns:** one look everywhere. A filter is an Astryx `Selector` (pill) with `placement="below"`, so the list never covers its trigger. A form field is `Select` in `ui/Input.tsx`, a native `<select>` styled through `appearance: base-select` (`.select-chevron`). Both open a white `rounded-panel` list with `44px` rows, a `strip` fill and a check on the choice. Browsers without `base-select` show their system list. Never write a bare `<select>` without `.select-chevron`.
 - **`Button`:** Astryx `Button` as a pill, `44px` high. `primary` (yellow) is the one main action of a group, `secondary` (hangar) the main action on a yellow tile, `ghost` (outline) the second, `subtle` the rest, `danger` for destructive actions. A round icon button is `44px` or larger. `buttonClass()` gives the same look to a link or a file input label.
 - **`StatusChip` / `EnumChip`:** a `strip` pill with a round colored mark. Each tone has its own glyph, so status never depends on color alone: check (`ready`), exclamation mark (`warn`), cross (`danger`), play (`navy`), ring (`neutral`). It keeps the `strip` fill on colour tiles. Use `EnumChip status={...}` for any status from the API. A tag is for state that changes. Sub-team, category, role and event type are plain text, and `ActiveState` tags only `Inactive`.
 - **`Banner`:** a white or `strip` panel with the round mark, for success, warning and error messages. `err` announces as `alert`, the others as `status`.
@@ -253,13 +254,18 @@ The palette, the logo and the yellow four-point star are the identity and do not
 ## Motion
 
 - **Route change:** a single `.page-enter` (`220ms`, `8px` rise and fade). Navigation and ground stay live. `scrollbar-gutter: stable` prevents sideways shifts.
-- **Data arriving (`.content-enter`):** `280ms`, opacity only.
-- **Sliding mark (`useSlidingMark`):** the active marker travels from the old item to the new one (`260ms`) in the desktop nav, the phone bar and `Tabs`.
-- **Clickable card (`.lift`):** rises `3px` in `200ms` while its arrow turns from north east to east.
-- **Press (`.key`):** scales to `0.97` in `120ms`.
+Motion follows the star of the logo: it takes off, flies an arc and lands (owner, 2026-12-26). `--ease-spring` overshoots once by a few percent and is only for things the hand sets in motion. Everything else uses `--ease-out`.
+
+- **Data arriving (`.content-enter`):** `280ms`, opacity only. Card grids use `.stagger` instead: first to last, `35ms` apart, all in place within `0.5s`.
+- **Sliding mark (`useSlidingMark`):** a short wind-up, a stretch at full speed, a squash on landing (`360ms`) in the desktop nav, the phone bar and `Tabs`. In the phone bar it hops in an arc behind the yellow plus. In the desktop nav its star swings past and settles last. The new label changes color as the mark arrives.
+- **Clickable card (`.lift`):** rises `3px` in `200ms`, its arrow follows `40ms` later. Pressing shrinks it to `0.985`.
+- **Press (`.key`):** squashes to `1.01 × 0.94` in `90ms` and springs back in `320ms`. A checkbox dips to `0.8` the same way.
+- **Dropdown and account menu:** unfold from their trigger in `240ms` and close in `120ms`.
+- **Shortcuts sheet (`.quick-sheet`):** grows out of the yellow plus in `360ms` while the page dims, and its three rows swing up one after the other.
+- **Pre-Flight complete (`.star-land`):** when the last item is checked the star flies onto the checklist tile (`620ms`). This is the one celebration in the app.
 - **Dialog and drawer:** `220ms` in and out over a dimmed hangar backdrop.
 - **No permanent transform** on the page wrapper or an ancestor of a sticky element: it breaks the note toolbar.
-- **Reduced motion:** transitions, shimmer and slides stop under `prefers-reduced-motion: reduce`.
+- **Reduced motion:** transitions, delays, shimmer, arcs and slides stop under `prefers-reduced-motion: reduce`.
 - No scroll hijacking, no 3D canvas, no endless loops.
 
 ## Do's and Don'ts

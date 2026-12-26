@@ -15,7 +15,7 @@ export function DataPlate({
   className?: string;
 }) {
   return (
-    <Card className={className}>
+    <Card className={`p-5 sm:p-6 ${className}`}>
       <MetadataList columns="multi" label={{ position: 'top' }}>
         {rows.map((row) => (
           <MetadataListItem key={row.label} label={row.label}>

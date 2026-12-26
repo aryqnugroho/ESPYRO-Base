@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { enumLabel, formatIndonesianDate } from '@espyro/shared';
-import { Printer, Trash2 } from 'lucide-react';
+import { Archive, Printer } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { BRAND_ASSETS } from '../../config/brandAssets';
 import { PageHeader } from '../../components/ui/AviationMotifs';
@@ -173,35 +173,41 @@ export function BatteryDetailPage() {
           />
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <EnumChip status={battery.chargeState} />
-            {battery.storageOverdue && (
-              <StatusChip tone="warn">
-                &gt;72 jam
-              </StatusChip>
-            )}
-            <Select
-              id="bat-health-select"
-              aria-label="Health status"
-              value={battery.healthStatus}
-              onChange={(e) => updateHealth.mutate(e.target.value as BatteryItem['healthStatus'])}
-            >
-              <option value="HEALTHY">Healthy</option>
-              <option value="PRACTICE_ONLY">Practice Only</option>
-              <option value="NEEDS_CHECK">Needs Check</option>
-              <option value="RETIRED">Retired</option>
-            </Select>
-            {isLeader && (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  if (window.confirm(`Arsipkan baterai ${battery.packCode}?`)) archivePack.mutate();
-                }}
-                icon={<Trash2 className="h-4 w-4 shrink-0 text-danger" strokeWidth={1.6} aria-hidden="true" />}
-              >
-                Archive
-              </Button>
-            )}
+          <div className="grid w-full gap-3 sm:flex sm:w-auto sm:items-center">
+            <div className="flex flex-wrap items-center gap-2">
+              <EnumChip status={battery.chargeState} />
+              {battery.storageOverdue && (
+                <StatusChip tone="warn">
+                  &gt;72 jam
+                </StatusChip>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1 sm:w-44">
+                <Select
+                  id="bat-health-select"
+                  aria-label="Health status"
+                  value={battery.healthStatus}
+                  onChange={(e) => updateHealth.mutate(e.target.value as BatteryItem['healthStatus'])}
+                >
+                  <option value="HEALTHY">Healthy</option>
+                  <option value="PRACTICE_ONLY">Practice Only</option>
+                  <option value="NEEDS_CHECK">Needs Check</option>
+                  <option value="RETIRED">Retired</option>
+                </Select>
+              </div>
+              {isLeader && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    if (window.confirm(`Arsipkan baterai ${battery.packCode}?`)) archivePack.mutate();
+                  }}
+                  icon={<Archive className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />}
+                >
+                  Archive
+                </Button>
+              )}
+            </div>
           </div>
         }
       />
@@ -219,7 +225,7 @@ export function BatteryDetailPage() {
             className="min-h-44"
           />
           <Tile
-            tone="haze"
+            tone="surface"
             label="Avg IR (Latest)"
             figure={battery.avgIrMohm !== null ? battery.avgIrMohm.toFixed(2) : '-'}
             unit={battery.avgIrMohm !== null ? 'mΩ / cell' : undefined}

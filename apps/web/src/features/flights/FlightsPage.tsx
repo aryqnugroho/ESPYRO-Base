@@ -135,17 +135,20 @@ export function FlightsPage() {
             <SegmentedControlItem value="COMPLETED" label="Completed" />
           </SegmentedControl>
         </FilterScroller>
-        <Selector
-          label="Filter divisi"
-          isLabelHidden
-          width={180}
-          options={[
-            { value: 'all', label: 'Semua Divisi' },
-            ...(bootQ.data?.divisions ?? []).filter((d) => d.isActive).map((d) => ({ value: d.id, label: d.name })),
-          ]}
-          value={divisionFilter || 'all'}
-          onChange={(v) => setDivisionFilter(!v || v === 'all' ? '' : v)}
-        />
+        <div className="w-full sm:w-45">
+          <Selector
+            label="Filter divisi"
+            isLabelHidden
+            placement="below"
+            width="100%"
+            options={[
+              { value: 'all', label: 'Semua Divisi' },
+              ...(bootQ.data?.divisions ?? []).filter((d) => d.isActive).map((d) => ({ value: d.id, label: d.name })),
+            ]}
+            value={divisionFilter || 'all'}
+            onChange={(v) => setDivisionFilter(!v || v === 'all' ? '' : v)}
+          />
+        </div>
       </div>
 
       <Logbook
@@ -250,7 +253,7 @@ export function FlightsPage() {
                   <div>
                     <div className="text-[13px] text-muted">Range</div>
                     <div className="font-semibold text-ink tabular-nums">
-                      {f.maxRangeM !== null ? `${(f.maxRangeM / 1000).toFixed(1)}k` : '-'}
+                      {f.maxRangeM !== null ? `${(f.maxRangeM / 1000).toFixed(2)} km` : '-'}
                     </div>
                   </div>
                   <div>

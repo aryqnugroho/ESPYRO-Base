@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { enumLabel } from '@espyro/shared';
-import { Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
 import { PageHeader } from '../../components/ui/AviationMotifs';
 import { Button } from '../../components/ui/Button';
 import { Banner } from '../../components/ui/Feedback';
@@ -161,7 +161,9 @@ export function SettingsPage() {
               label: del.isArchive ? 'Arsipkan Airframe' : 'Hapus',
               iconKey: 'delete',
               tone: 'danger',
-              icon: <Trash2 className="h-4 w-4" strokeWidth={1.65} />,
+              icon: del.isArchive
+                ? <Archive className="h-4 w-4" strokeWidth={1.65} />
+                : <Trash2 className="h-4 w-4" strokeWidth={1.65} />,
               onClick: () => setDeleteTarget(del),
             },
           ]}

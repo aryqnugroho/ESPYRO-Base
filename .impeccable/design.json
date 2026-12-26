@@ -48,10 +48,14 @@
     "motion": [
       { "name": "page-enter", "value": "220ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Single crisp GPU-composited opacity and 8px lift on route change, opened forms, and banners." },
       { "name": "content-enter", "value": "280ms ease-out", "purpose": "Opacity only, when data replaces its skeleton." },
-      { "name": "sliding-mark", "value": "260ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Tab indicator, desktop nav star and phone bar marker travel between items." },
+      { "name": "sliding-mark", "value": "360ms, five keyframes", "purpose": "Tab indicator, desktop nav mark and phone bar marker wind up, stretch and land. The phone marker hops in an arc." },
+      { "name": "stagger", "value": "320ms cubic-bezier(0.22, 1, 0.36, 1), 35ms apart, 140ms at most", "purpose": "Card grids arrive from first to last." },
+      { "name": "dropdown", "value": "240ms cubic-bezier(0.34, 1.45, 0.64, 1)", "purpose": "Select lists, Selector popups and the account menu unfold from their trigger. Select lists close in 120ms." },
+      { "name": "quick-sheet", "value": "360ms cubic-bezier(0.34, 1.45, 0.64, 1)", "purpose": "Shortcuts grow out of the yellow plus, rows follow 45ms apart in an arc." },
+      { "name": "star-land", "value": "620ms cubic-bezier(0.34, 1.45, 0.64, 1)", "purpose": "The star lands on the Pre-Flight tile when the checklist is complete." },
       { "name": "ground-shift", "value": "560ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Ground stars pan along a weighted arc on route and tab changes." },
       { "name": "lift", "value": "200ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Clickable card rises 3px and its arrow turns east." },
-      { "name": "press", "value": "120ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Keys scale to 0.97." },
+      { "name": "press", "value": "90ms ease-out down, 320ms cubic-bezier(0.34, 1.45, 0.64, 1) back", "purpose": "Keys squash to 1.01 by 0.94 and spring back." },
       { "name": "dialog", "value": "220ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Dialog and drawer, open and close." },
       { "name": "reduced-motion", "value": "0.01ms", "purpose": "Respects prefers-reduced-motion: reduce." }
     ],

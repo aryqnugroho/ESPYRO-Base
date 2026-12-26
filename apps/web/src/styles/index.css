@@ -47,6 +47,8 @@
   --inset-shadow-field: inset 0 1px 2px rgb(10 30 51 / 0.07);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Passes its target by a few percent and settles. Only for things the hand moves: a released button, an opened menu. */
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
 
   /* Typography */
   --font-sans: "Inter", system-ui, sans-serif;
@@ -195,8 +197,9 @@
       background-color 200ms ease-out,
       color 200ms ease-out;
   }
+  /* Follow through: the arrow turns just after the card starts to rise */
   .notch-arrow > svg {
-    transition: rotate 200ms var(--ease-out);
+    transition: rotate 320ms var(--ease-spring) 40ms;
   }
   @media (hover: hover) {
     .group:hover .notch-arrow > svg {
@@ -204,21 +207,33 @@
     }
   }
 
+  /* Pressing squashes the button (flatter, a touch wider), letting go stretches it back with one overshoot */
   .key,
   .astryx-button {
     transition:
-      transform 120ms var(--ease-out),
+      transform 320ms var(--ease-spring),
       background-color 150ms ease-out,
       border-color 150ms ease-out,
       opacity 150ms ease-out;
   }
   .key:active:not(:disabled),
   .astryx-button:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(1.01, 0.94);
+    transition-duration: 90ms;
+    transition-timing-function: ease-out;
   }
   .astryx-button {
     border-radius: 999px;
     padding-inline: 1.25rem;
+    font-weight: 600;
+  }
+  /* The plus winds up against the turn it makes on release */
+  .plus-key > svg {
+    transition: rotate 380ms var(--ease-spring);
+  }
+  .plus-key:active > svg {
+    rotate: -35deg;
+    transition-duration: 90ms;
   }
 
   /* Clickable card. The parent link is the hover target and stays still, so the edge cannot flicker. */
@@ -236,7 +251,8 @@
     }
   }
   .group:active > .lift {
-    transform: none;
+    transform: scale(0.985);
+    transition-duration: 90ms;
   }
 
   /* Astryx controls that pick a view or a filter are pills. Form fields keep rounded-field. */
@@ -272,7 +288,7 @@
     color: var(--color-surface);
   }
   .astryx-tab-strip {
-    width: fit-content;
+    flex: 0 1 auto;
     max-width: 100%;
     gap: 0;
     border-radius: 999px;
@@ -301,12 +317,170 @@
   .astryx-tab[aria-selected="true"] > .astryx-tab-indicator {
     background-color: var(--color-hangar);
   }
+  /* On phones a filter or tab strip fills the row, so stacked controls share both edges */
+  @media (max-width: 639px) {
+    .astryx-segmented-control {
+      width: 100%;
+    }
+    .astryx-tab-strip {
+      flex-grow: 1;
+    }
+    .astryx-segmented-control-item,
+    .astryx-tab {
+      flex: 1 0 auto;
+      justify-content: center;
+    }
+  }
   .select-chevron {
     appearance: none;
     padding-right: 2.5rem;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2316497b' stroke-width='1.6'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E");
     background-position: right 1rem center;
     background-repeat: no-repeat;
+  }
+
+  /* One dropdown look: the list of a form <select> and the popup of an Astryx Selector.
+     The select stays native, so forms, `required`, keyboard and screen readers are untouched.
+     Browsers without base-select (Safari, Firefox) keep the system list. */
+  .astryx-selector-popup {
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-overlay);
+    transform-origin: top;
+    animation: espyro-dropdown-in 240ms var(--ease-spring);
+  }
+  .astryx-selector-option-row {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+  .astryx-selector-option-row[aria-selected="true"] {
+    background-color: var(--color-strip);
+    font-weight: 600;
+  }
+  @supports (appearance: base-select) {
+    .select-chevron,
+    .select-chevron::picker(select) {
+      appearance: base-select;
+    }
+    .select-chevron {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      overflow: hidden;
+      padding-right: 1rem;
+      background-image: none;
+      white-space: nowrap;
+    }
+    .select-chevron::picker-icon {
+      content: "";
+      flex: none;
+      width: 0.75rem;
+      height: 0.75rem;
+      background: var(--color-navy);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+      transition: rotate 280ms var(--ease-spring);
+    }
+    .select-chevron:open::picker-icon {
+      rotate: 180deg;
+    }
+    .select-chevron::picker(select) {
+      box-sizing: border-box;
+      /* Opens downwards whenever it fits; the default picks the taller side */
+      position-try-order: normal;
+      min-width: anchor-size(width);
+      max-width: max(anchor-size(width), 16rem);
+      max-height: min(22rem, 60dvh);
+      margin-block: 0.375rem;
+      padding: 0.3125rem;
+      border: 0;
+      border-radius: var(--radius-panel);
+      background-color: var(--color-surface);
+      box-shadow: var(--shadow-overlay);
+      color: var(--color-ink);
+      overscroll-behavior: contain;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98, 0.9);
+      transform-origin: top;
+      transition:
+        opacity 120ms ease-out,
+        transform 120ms ease-out,
+        overlay 120ms allow-discrete,
+        display 120ms allow-discrete;
+    }
+    .select-chevron:open::picker(select) {
+      opacity: 1;
+      transform: none;
+      transition:
+        opacity 120ms ease-out,
+        transform 240ms var(--ease-spring),
+        overlay 240ms allow-discrete,
+        display 240ms allow-discrete;
+    }
+    @starting-style {
+      .select-chevron:open::picker(select) {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98, 0.9);
+      }
+    }
+    .select-chevron option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 2.75rem;
+      padding: 0.375rem 0.75rem;
+      border-radius: var(--radius-field);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 400;
+      white-space: normal;
+      cursor: pointer;
+      transition: background-color 120ms ease-out;
+    }
+    .select-chevron option:is(:hover, :focus-visible) {
+      outline: 0;
+      background-color: var(--color-strip);
+    }
+    .select-chevron option:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--color-navy);
+    }
+    .select-chevron option:checked {
+      background-color: var(--color-strip);
+      font-weight: 600;
+    }
+    .select-chevron option:disabled {
+      background-color: transparent;
+      color: var(--color-muted);
+      font-weight: 400;
+      cursor: default;
+    }
+    .select-chevron option::checkmark {
+      content: "";
+      order: 1;
+      flex: none;
+      width: 0.875rem;
+      height: 0.875rem;
+      background: var(--color-navy);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='m2.2 6.3 2.6 2.6 5-5.6'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+    .select-chevron optgroup {
+      padding-top: 0.5rem;
+      color: var(--color-muted);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+    }
+    .select-chevron optgroup option {
+      color: var(--color-ink);
+    }
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    width: 1.125rem;
+    height: 1.125rem;
+    padding: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316497b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E") center / contain no-repeat;
+    cursor: pointer;
   }
 
   input[type="checkbox"] {
@@ -321,7 +495,13 @@
     transition:
       background-color 140ms ease-out,
       border-color 140ms ease-out,
-      background-size 180ms var(--ease-out);
+      background-size 180ms var(--ease-out),
+      scale 300ms var(--ease-spring);
+  }
+  /* A press on the label counts too */
+  input[type="checkbox"]:active:not(:disabled) {
+    scale: 0.8;
+    transition-duration: 90ms;
   }
   input[type="checkbox"]:checked {
     border-color: var(--color-navy);
@@ -369,16 +549,74 @@
   animation: espyro-content-in 280ms ease-out backwards;
 }
 
+/* Cards arriving as a set, read from first to last. Every item is in place after 0.5s, however long the list.
+   Transform is safe here because it ends at none and no card holds anything sticky. */
+@keyframes espyro-settle {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-1.5px);
+  }
+}
+.stagger > * {
+  animation: espyro-settle 320ms var(--ease-out) backwards;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 35ms;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 70ms;
+}
+.stagger > :nth-child(4) {
+  animation-delay: 105ms;
+}
+.stagger > :nth-child(n + 5) {
+  animation-delay: 140ms;
+}
+
+@keyframes espyro-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98, 0.9);
+  }
+}
+
+/* Moving in an arc: sideways and upward travel run on separate properties with different easings */
+@keyframes espyro-arc-x {
+  from {
+    translate: var(--arc-x) 0;
+  }
+}
+@keyframes espyro-arc-y {
+  from {
+    opacity: 0;
+    transform: translateY(var(--arc-y)) rotate(var(--arc-turn, 0deg)) scale(var(--arc-scale, 1));
+  }
+}
+/* The checklist is complete: the star flies in and lands on the tile */
+.star-land {
+  --arc-x: -9rem;
+  --arc-y: 4.5rem;
+  --arc-turn: -140deg;
+  --arc-scale: 0.3;
+  animation:
+    espyro-arc-x 620ms cubic-bezier(0.5, 0, 0.3, 1) backwards,
+    espyro-arc-y 620ms var(--ease-spring) backwards;
+}
+
 /* Account menu grows out of its button */
 @keyframes espyro-menu-in {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.98);
+    transform: translateY(-6px) scale(0.94);
   }
 }
 .menu-enter {
   transform-origin: top right;
-  animation: espyro-menu-in 160ms var(--ease-out);
+  animation: espyro-menu-in 240ms var(--ease-spring);
 }
 
 /* Micro-pop when a toggle action button swaps icons (e.g. EyeOff <-> Eye) */
@@ -455,6 +693,32 @@
 .espyro-drawer {
   --dialog-from: translateX(100%);
 }
+/* Shortcuts sheet: grows out of the yellow plus below it, then its three rows swing up one after the other.
+   Closing uses the plain, faster dialog exit. */
+.quick-sheet {
+  --dialog-from: translateY(28px) scale(0.86, 0.8);
+  transform-origin: bottom;
+}
+.quick-sheet[open] {
+  transition-duration: 140ms, 360ms, 360ms, 360ms;
+  transition-timing-function: ease-out, var(--ease-spring), ease-out, ease-out;
+}
+.quick-sheet[open] li {
+  /* No wider than the sheet's padding, or the rows are cut off at its edge */
+  --arc-x: -0.625rem;
+  --arc-y: 2.5rem;
+  --arc-turn: 1.5deg;
+  animation:
+    espyro-arc-x 380ms cubic-bezier(0.5, 0, 0.3, 1) backwards,
+    espyro-arc-y 380ms var(--ease-spring) backwards;
+  animation-delay: 40ms;
+}
+.quick-sheet[open] li:nth-child(2) {
+  animation-delay: 85ms;
+}
+.quick-sheet[open] li:nth-child(3) {
+  animation-delay: 130ms;
+}
 @starting-style {
   .espyro-dialog[open] {
     opacity: 0;
@@ -471,9 +735,16 @@
   *::after,
   *::backdrop {
     animation-duration: 0.01ms !important;
+    /* A delayed entrance would keep its item hidden while it waits */
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+  /* The global rule above does not reach this pseudo-element */
+  .select-chevron::picker(select) {
+    transition: none !important;
   }
   .page-enter,
   .content-enter,
@@ -485,6 +756,11 @@
   .astryx-button,
   .lift {
     transform: none !important;
+  }
+  .plus-key > svg,
+  input[type="checkbox"] {
+    rotate: none !important;
+    scale: none !important;
   }
   .chart-ground::before {
     translate: none;
